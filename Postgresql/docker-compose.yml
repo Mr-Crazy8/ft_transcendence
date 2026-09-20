@@ -1,0 +1,29 @@
+services:
+  postgresql:
+    image: postgres:bookworm
+    restart: on-failure
+
+    environment:
+      POSTGRES_USER: TEST
+      POSTGRES_PASSWORD: TSET
+      POSTGRES_DB: testdb
+
+    volumes:
+      - postgres:/var/lib/postgresql
+
+    network_mode: host
+      # - test
+    # ports:
+    #   - "5432:5432" because i use codespace
+
+volumes:
+  postgres:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/codespace/data/Posrgres
+
+# networks:
+#   test:
+#     driver: bridge
