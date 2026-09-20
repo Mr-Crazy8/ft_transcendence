@@ -17,8 +17,11 @@ unin.sh file will remove (uninstall) uv
 these cmd are the one's that used to add libraries with uv for this project:
 uv add sqlalchemy psycopg fastapi uvicorn[standard] python-dotenv
 
+uv add slowapi cryptography itsdangerous
+ 
 for frontend:
 npm install tailwindcss @tailwindcss/vite react-router-dom -D @types/node pwdlib[argon2]
+
 
 npx shadcn@latest init
 
