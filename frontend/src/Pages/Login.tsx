@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -9,17 +10,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { api } from "@/lib/api";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
+    setLoading(true);
 
-    console.log("email:", email);
-    console.log("password:", password);
+    try {
+      const user = await api.login({ email, password });
+      localStorage.setItem("user", JSON.stringify(user));
+      navigate("/users");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Login failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -27,9 +40,7 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Welcome back</CardTitle>
-          <CardDescription>
-            Log in to your account.
-          </CardDescription>
+          <CardDescription>Log in to your account.</CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -41,8 +52,10 @@ export default function Login() {
                 name="email"
                 type="email"
                 placeholder="you@example.com"
+                autoComplete="email"
+                required
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
@@ -53,13 +66,21 @@ export default function Login() {
                 name="password"
                 type="password"
                 placeholder="••••••••"
+                autoComplete="current-password"
+                required
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </div>
 
-            <Button type="submit" className="w-full">
-              Login
+            {error && (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "Logging in…" : "Login"}
             </Button>
           </form>
 
