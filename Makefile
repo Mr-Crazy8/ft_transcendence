@@ -9,12 +9,12 @@ up: build
 	done
 	@echo "PostgreSQL is ready!"
 	@echo "Starting FastAPI and React..."
-	@(cd auth && uv run uvicorn auth.main:app --reload --host 0.0.0.0 --port 8000) & \
+	@(cd backend && uv run uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000) & \
 	(cd frontend && npm run dev -- --host 0.0.0.0)
 
 
 backend:
-	@cd auth && uv run uvicorn auth.main:app --reload --host 0.0.0.0 --port 8000
+	@cd backend && uv run uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 
 frontend:
 	@cd frontend && npm run dev -- --host 0.0.0.0
@@ -27,11 +27,11 @@ db-down:
 
 down:
 	docker compose -f ./Postgresql/docker-compose.yml down
-	@pkill -f "uvicorn auth.main:app" || true
+	@pkill -f "uvicorn backend.main:app" || true
 	@pkill -f "vite" || true
 
 stop-backend:
-	@pkill -f "uvicorn auth.main:app" || true
+	@pkill -f "uvicorn backend.main:app" || true
 
 stop-frontend:
 	@pkill -f "vite" || true
