@@ -1,0 +1,27 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "abdelali rami", email = "106558621+alijr2018@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "cryptography>=50.0.1",
+    "fastapi>=0.141.1",
+    "itsdangerous>=2.2.0",
+    "psycopg>=3.3.6",
+    "pwdlib[argon2]>=0.3.1",
+    "python-dotenv>=1.2.3",
+    "slowapi>=0.1.10",
+    "sqlalchemy>=2.0.54",
+    "uvicorn[standard]>=0.53.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
