@@ -1,51 +1,28 @@
 import os
+
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, String, select, or_
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker, DeclarativeBase, Session, Mapped, mapped_column
-from fastapi import FastAPI, Depends, HTTPException, status, Request, Response, Cookie
-from fastapi.responses import HTMLResponse, PlainTextResponse
+
+from fastapi import (FastAPI,Depends,HTTPException,status,Request,Response,Cookie)
+
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+
 from pydantic import BaseModel, Field, ValidationError
+
+from sqlalchemy import select, or_
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+
 from .auth import hash_pass, verify_pass
 from .crypto import PUBLIC_KEY_PEM, decrypt_envelope
 from .session import COOKIE_NAME, MAX_AGE_SECONDS, make_token, read_token
-
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not set — check auth/.env")
-
-engine = create_engine(DATABASE_URL, echo=os.getenv("SQL_ECHO") == "1")
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-COOKIE_SECURE = os.getenv("COOKIE_SECURE") == "1"
-
-
-class Base(DeclarativeBase):
-    pass
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-class User(Base):
-    __tablename__ = "Users"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(50), unique=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True)
-    password: Mapped[str] = mapped_column(String(255))
-
+from .db import User, get_db, init_db
 
 # --- Pydantic schemas -------------------------------------------------------
 
@@ -120,7 +97,8 @@ def get_current_user(
 
 # --- App + middleware -------------------------------------------------------
 
-Base.metadata.create_all(engine)
+#Base.metadata.create_all(engine)
+init_db()
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -153,6 +131,11 @@ def get_public_key() -> str:
 @app.get("/", response_class=HTMLResponse)
 def root():
     return "<h1>World War III</h1>"
+
+#@app.get("/")
+#def root():
+#    return RedirectResponse(url="/login")
+
 
 
 @app.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)

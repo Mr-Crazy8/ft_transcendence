@@ -1,13 +1,12 @@
 import os
 from dotenv import load_dotenv
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 load_dotenv()
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-
 SECRET_KEY = os.getenv("SESSION_SECRET")
 if not SECRET_KEY:
-    raise RuntimeError("SESSION_SECRET is not set — add it to auth/.env")
+    raise RuntimeError("SESSION_SECRET is not set — add it to backend/.env")
 
 COOKIE_NAME = "session"
 MAX_AGE_SECONDS = 60 * 60 * 24 * 7  # 7 days
