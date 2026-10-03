@@ -28,6 +28,14 @@ npx shadcn@latest init
 npx shadcn@latest add button input label card
 
 
+Done :
+-  ** single PostgreSQL database**
+- **Location**: `backend/app/database.py`
+Still:  
+-  **single SQLAlchemy Engine**, and a **single set of Alembic migrations**.
+- **Shared Base**: Defines the declarative `Base = declarative_base()`, which every module's `models.py` must import and inherit from.
+- **Engine & Session**: Configured centrally using the `.env` database URL.
+
 # FT Transcendence — Architecture & Repo Structure
 
 ## 1. Architecture overview
