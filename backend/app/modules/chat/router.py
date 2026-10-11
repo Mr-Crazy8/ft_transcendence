@@ -1,9 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from auth.main import get_db, get_current_user, User
+# from auth.main import get_db, get_current_user, User
+from app.database import get_db
+from app.modules.auth.sessions import get_current_user, User
 from .service import ConversationService, MessageService, NotificationService
 from .schemas import ConversationResponse, MessageResponse, NotificationResponse, ConversationCreate
-from auth.socket_manager import sio
+# from auth.socket_manager import sio
+from app.socket_manager import sio
+
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
