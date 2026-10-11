@@ -19,12 +19,12 @@ export default function LoginPage() {
   const [checking, setChecking] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    api.me()
-      .then(() => router.replace("/users"))
-      .catch(() => {})
-      .finally(() => setChecking(false));
-  }, [router]);
+  // useEffect(() => {
+  //   api.me()
+  //     .then(() => router.replace("/users"))
+  //     .catch(() => {})
+  //     .finally(() => setChecking(false));
+  // }, [router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +40,8 @@ export default function LoginPage() {
     }
   }
 
-  if (checking) return <main className="p-6">Loading…</main>;
+  // if (checking)
+  //   return <main className="p-6">Loading…</main>;
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6">

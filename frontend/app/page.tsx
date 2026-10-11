@@ -3,11 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from "@/components/ui/card";
 
 export default function HomePage() {
@@ -22,12 +18,21 @@ export default function HomePage() {
         </CardHeader>
 
         <CardContent className="flex flex-col gap-3">
-          <Button asChild className="w-full">
-            <Link href="/login">Login</Link>
+          <Button
+            render={<Link href="/login" />}
+            nativeButton={false}
+            className="w-full"
+          >
+            Login
           </Button>
 
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/register">Create an account</Link>
+          <Button
+            render={<Link href="/register" />}
+            nativeButton={false}
+            variant="outline"
+            className="w-full"
+          >
+            Create an account
           </Button>
         </CardContent>
       </Card>
