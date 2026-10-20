@@ -1,3 +1,4 @@
-learn/.venv
 
-ft_transcendence/.venv
+backend/app/.venv
+backend/app/.env
+backend/app/__pycache__

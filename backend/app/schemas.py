@@ -1,0 +1,27 @@
+# define the shape of data returned by an API.
+from databases import Base
+from sqlalchemy import String, DateTime
+from sqlalchemy.orm import mapped_column, Mapped
+from pydantic import BaseModel, Field
+from datetime import datetime, timezone
+
+class user_create(BaseModel):
+    username: str=Field(min_length=3, max_length=20)
+    email: str=Field(max_length=255)
+    password: str=Field(min_length=8, max_length=255)
+
+class user_login(BaseModel):
+    email: str
+    password: str
+
+
+# define the db
+
+class user(Base):
+    __tablename__ = "USERS"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(20), unique=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    password: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    edited_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=True)

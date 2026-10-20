@@ -1,0 +1,22 @@
+services:
+  postgresql:
+    image: postgres:bookworm
+    restart: on-failure
+
+    environment:
+      POSTGRES_USER: TEST
+      POSTGRES_PASSWORD: TSET
+      POSTGRES_DB: testdb
+
+    volumes:
+     - postgres:/var/lib/postgresql
+    network_mode: host
+
+  
+volumes:
+  postgres:
+    driver: local
+    driver_opts:
+      type: none
+      o : bind
+      device: /home/codespace/data/postgres

@@ -34,3 +34,63 @@ ORM(Object-Relational Mapping):
 
     In simple terms: An ORM is a bridge between your programming language and your database. It lets you work with database records as objects rather than writing SQL for every operation.
 
+ASGI server??
+
+
+"pip install" downloads and installs Python packages (libraries) so you can use them in your code.
+
+pip install fastapi uvicorn sqlalchemy asyncpg psycopg2-binary  psycopg:
+
+fastapi — Builds APIs in Python.
+
+uvicorn — Runs your FastAPI application as a web server.
+
+sqlalchemy — Connects to databases and manages queries using Python.
+
+asyncpg — Async PostgreSQL driver for fast, non-blocking database access.
+
+psycopg2-binary — PostgreSQL driver for synchronous database access.
+
+In short: FastAPI builds the API, Uvicorn runs it, SQLAlchemy manages database operations, and the last two connect to PostgreSQL using different approaches.
+
+
+
+// using Async or not :
+- Async → Best when handling many requests simultaneously or when your app spends time waiting for the database.
+
+- Normal (sync) → Simpler and perfectly fine for small or medium apps.
+
+The key difference isn't the amount of data, but how many tasks your app can handle while waiting for the database.
+
+// create_engine:
+create_engine(url, **kwargs) -> Engine
+
+Add pool_pre_ping=True to create_engine so dead connections are replaced automatically.
+url — Required
+Specifies which database to connect to and the connection details.
+
+and the second params , check the man
+
+// sessionmaker:
+sessionmaker(bind=None, class_=Session, autoflush=True, expire_on_commit=True, info=None, **kw) -> sessionmaker
+
+Parameters
+
+bind: Connects sessions to your database engine.
+
+autoflush: Automatically sends pending changes to the database before certain queries.
+
+expire_on_commit: Expires ORM objects after a commit, so their attributes can be refreshed from the database.
+
+class_: Specifies the session class to use.
+
+info: Stores custom information associated with sessions.
+
+**kw: Passes additional configuration options to sessions.
+
+sessionmaker() creates a factory that produces database sessions.
+
+
+alt to Base = DeclarativeBase()
+class Base(DeclarativeBase):
+    pass

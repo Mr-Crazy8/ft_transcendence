@@ -7,9 +7,9 @@ show:
 ◦ Commits from all team members.
 ◦ Clear commit messages describing the changes.
 ◦ Proper work distribution across the team.
-- Deployment must use a containerization solution (Docker, Podman, or equivalent) and run with a single command.
+- Deployment must use a containerization solution (Docker, Podman, or equivalent) and run with a single command. (☣️☣️☣️☣️☣️☣️)
 - The project must include accessible Privacy Policy and Terms of Service pages
-with relevant content.(for more read the subject) (Missing or inadequate Privacy Policy/Terms of Service pages will result in project rejection. ☣️☣️☣️)
+with relevant content.(for more read the subject) (Missing or inadequate Privacy Policy/Terms of Service pages will result in project rejection. ☣️☣️☣️)(dit will be the last thing more down below)
 - A “Description” section that clearly presents the project, including its goal and a
 brief overview.
 
@@ -106,3 +106,26 @@ users.
     ◦ Confirmation emails for data operations.
 
 (while using Python: Django ORM, SQLAlchemy)
+
+P & P/T:
+What the Privacy Policy should cover
+
+Who runs the service and how to contact you. A team email is fine.
+Data you collect: email, username, password (stored hashed), avatar, posts, chat messages, friend lists, and data received from the 42 API if you use OAuth.
+Why you collect it and how it’s protected (hashing, HTTPS, JWT handling).
+Cookies or tokens used for login.
+Who it’s shared with (for example, the 42 API during login).
+How long you keep data and how users can edit or delete their account.
+How you’ll announce changes to the policy.
+
+What the Terms of Service should cover
+
+Accepting the terms and the rules for accounts, such as one account per person and keeping your password safe.
+Acceptable use: no harassment, spam or illegal content in chat and posts.
+Who owns user content, and your right to moderate or remove it.
+Account suspension or termination.
+A disclaimer that it’s an educational project with no warranty.
+Contact details and how changes are announced.
+
+19/10/2026:
+Set up the DB for prod
