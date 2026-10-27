@@ -2,7 +2,7 @@
 from databases import Base
 from sqlalchemy import String, DateTime
 from sqlalchemy.orm import mapped_column, Mapped
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from datetime import datetime, timezone
 
 class user_create(BaseModel):
@@ -11,7 +11,7 @@ class user_create(BaseModel):
     password: str=Field(min_length=8, max_length=255)
 
 class user_login(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
 
