@@ -18,12 +18,14 @@ services:
 
 volumes:
   postgres:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /home/codespace/data/Posrgres
-
+# volumes:
+#   postgres:
+#     driver: local
+#     driver_opts:
+#       type: none
+#       o: bind
+#       device: /home/codespace/data/Posrgres
+#####################3
 # networks:
 #   test:
 #     driver: bridge

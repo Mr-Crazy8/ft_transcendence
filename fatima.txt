@@ -1,0 +1,703 @@
+FATIMA — THE REMAINING PERSON 4 FRIENDS BACKEND WORK
+====================================================
+
+Project: /home/ayoakouh/Desktop/ft_trance
+Reviewed: 2026-10-13
+
+This guide is based on the current Friends code, application setup, project
+roadmap, database notes, and Socket.IO contract. It explains what remains
+to complete your backend work, why each step matters, and how to confirm it.
+It is a work guide: it does not implement the steps for you.
+
+Follow the order below. First make the core that already exists dependable.
+Then finish the Friends backend features in the project roadmap. Finally,
+agree on and test the cross-module work with Auth/Profiles and Chat.
+
+
+YOUR ROLE AND WHAT “DONE” MEANS
+==============================
+
+The roadmap assigns Person 4 to Friends and Connections. Your backend-owned
+work is the friendship model, validation, service rules, HTTP routes, and
+public contracts for Friends features. The project roadmap specifically
+mentions friend suggestions, unfriend/block, and connection counts.
+
+The current project already has a substantial first version:
+  backend/app/modules/friends/models.py
+  backend/app/modules/friends/schemas.py
+  backend/app/modules/friends/service.py
+  backend/app/modules/friends/router.py
+  backend/app/main.py registers the Friends router.
+
+The current core includes a friendship table, two Pydantic schemas, service
+functions for requests and accepted friends, and eight authenticated HTTP
+routes. Their presence does not prove they work against the team's actual
+PostgreSQL database or through a real signed-in browser.
+
+Completing your backend work means:
+  1. The eight current routes work with authentication and PostgreSQL.
+  2. Their permissions, state rules, database constraints, and error codes
+     are covered by repeatable tests.
+  3. Friends has the agreed public response data needed by the frontend.
+  4. Counts, blocking, and suggestions are implemented if the team keeps
+     the roadmap's Person 4 scope.
+  5. The shared migration system can create/update the database safely.
+  6. Person 1 and Person 5 can use agreed, tested interfaces for profiles,
+     notifications, and chat authorization.
+  7. API behavior and any unfinished dependency are documented for handoff.
+
+You do not own Auth's login/session implementation, Person 1's Profile model,
+Person 2's interview verification, Person 3's feed, Person 5's notification
+storage/socket delivery, or the Friends frontend pages. You do own giving
+those teammates clear contracts and joining integration tests with them.
+
+
+CURRENT PROJECT FACTS TO KEEP STRAIGHT
+======================================
+
+1. The current SQLAlchemy User class is in backend/app/database.py and maps
+   to the table named "Users" with a capital U. Friends foreign keys must
+   match that actual table name.
+2. The shared database uses SQLAlchemy Base, engine, SessionDB, and get_db
+   from app.database. The FastAPI session cookie is named Session, capital S.
+3. The application currently calls init_db() while importing app.main.
+   init_db() calls Base.metadata.create_all(). Importing app.main can contact
+   PostgreSQL and create missing tables; do not use it as a harmless import
+   check or point it at a database you do not intend to change.
+4. app.main imports/registers the Friends router before init_db(), so importing
+   the Friends model registers its table on the shared metadata in time for
+   create_all(). The router is included under /friends. Direct backend paths
+   have no /api prefix; the frontend proxy adds and strips /api.
+5. FriendRequestCreate accepts only a strict positive receiver_id and rejects
+   extra body fields. The client cannot choose requester_id or status.
+6. FriendshipRead currently returns exactly six values: id, requester_id,
+   receiver_id, status, created_at, updated_at. It contains no usernames.
+7. The status values are pending, accepted, and declined. The model has a
+   self-request check, a status check, cascading User foreign keys, and a
+   unique expression index preventing the same pair in either direction.
+8. The service commits its own mutations and rolls back on failure. Do not
+   pass it a Session with unrelated uncommitted changes.
+9. The router uses get_current_user and get_db. An unauthenticated call should
+   be rejected before the service is called.
+10. backend/alembic.ini and backend/alembic/env.py are empty, and no shared
+    migration revision is present. The current migration workflow is not ready.
+11. Profile/expertise fields are not currently available in the Auth module.
+    Do not invent their attribute or table names.
+12. Chat is not integrated. Its current imports use paths such as auth.main
+    and auth.socket_manager, while this project uses app.database and
+    app.socket_manager. Its notifier currently accepts (db, user_id, content),
+    while Socket.md describes notification type and payload. Resolve this
+    interface with Person 5 before calling it from Friends.
+
+Git already reports edits in main.py, Friends files, docker-compose.yml,
+tracked Python bytecode, and other project files. Those are existing working
+tree changes. Keep them intact. When you later prepare your own commit, review
+the diff and stage only files you intend to deliver; do not commit secrets,
+local browser cookies, or generated bytecode by accident.
+
+
+STEP 1 — PROVE THE EXISTING API STARTS
+=====================================
+
+GOAL:
+Start the backend and confirm all eight Friends routes appear in OpenAPI.
+
+WHY:
+The service can be correct while the application fails to import, connect to
+PostgreSQL, or expose the router. Test the whole running app before adding
+more features.
+
+FILES/TOOLS:
+backend/.env, docker-compose.yml, backend/pyproject.toml, backend/app/main.py,
+the FastAPI docs page at http://localhost:22005/docs.
+
+STEPS:
+1. Check backend/.env locally for DATABASE_URL and SESSION_SECRET. Keep both
+values private; do not paste them into chat, screenshots, or Git.
+2. Read the active docker-compose.yml before starting containers. In this
+   checkout, Compose declares a named PostgreSQL volume and host networking.
+   Check whether a local database already uses the configured port. Do not
+   run make clean or make fclean; those commands can erase local database data.
+3. Start/check PostgreSQL using the repository's Compose service:
+     docker compose up -d postgresql
+     docker compose exec postgresql pg_isready -U TEST -d testdb
+   The current compose file defines TEST and testdb; adjust only if your
+   local environment intentionally uses different values.
+4. Start the backend from backend/ using the declared project environment:
+     uv sync
+     uv run uvicorn app.main:app --reload --port 22005
+   pyproject.toml declares Python >=3.14. requirements.txt is empty, so use
+   the pyproject/uv dependency setup rather than an unrelated system Python.
+5. Open http://localhost:22005/docs. Look for the Friends tag and these routes:
+
+     POST   /friends/requests
+     GET    /friends/requests/incoming
+     GET    /friends/requests/outgoing
+     POST   /friends/requests/{id}/accept
+     POST   /friends/requests/{id}/decline
+     DELETE /friends/requests/{id}
+     GET    /friends
+     DELETE /friends/{other_user_id}
+
+6. Check /openapi.json if a route is missing. Check the terminal and database
+   connection settings if startup fails. Do not debug FastAPI routes until the
+   app can connect to its configured database.
+
+EXPECTED:
+The app starts, the eight endpoints are listed, and requests without a valid
+Session cookie get 401. POST /friends/requests expects normal JSON such as
+{"receiver_id": 12}; it does not use the encrypted login envelope.
+
+DONE WHEN:
+All eight routes appear and the app starts against the intended local DB.
+/
+
+STEP 2 — WALK THROUGH ONE REQUEST WITH TWO REAL ACCOUNTS
+======================================================
+
+GOAL:
+Verify the complete browser -> auth -> router -> service -> database ->
+response path.
+
+STEPS:
+1. Start the frontend from frontend/ with npm run dev, if you will use the
+   browser. First install dependencies from its lockfile if needed.
+2. Register Alice and Bob, and optionally Charlie for permission tests. Use
+   separate browser profiles so each person has a separate Session cookie.
+   Record the actual numeric IDs from your users API; do not assume IDs begin
+   at 1 or that a user belongs to a particular ID.
+3. Login through the existing frontend flow. Auth expects an encrypted blob
+   for registration/login. Confirm each browser with GET /auth/me. The
+   frontend proxy path is /api/auth/me; the direct backend path is /auth/me.
+4. As Alice, send POST /friends/requests with {"receiver_id": BOB_ID}.
+   Expect HTTP 201 and one row with status pending. Record the friendship id.
+5. As Alice, open GET /friends/requests/outgoing. As Bob, open
+   GET /friends/requests/incoming. Both should show the request in the correct
+   list. As Charlie, neither private list should show Alice and Bob's request.
+6. As Bob, POST /friends/requests/FRIENDSHIP_ID/accept with no request body.
+   Expect HTTP 200 and status accepted.
+7. Fetch GET /friends as Alice, then Bob. Both should see the same accepted
+   friendship row. The row keeps its original requester/receiver direction;
+   accepted status makes the friendship mutual.
+8. As either Alice or Bob, DELETE /friends/OTHER_USERS_ID. The path uses the
+   other person's User.id, not the friendship row ID. Expect 204 with an
+   empty response body. Both friend lists should now omit the pair.
+
+If testing from a browser at localhost:3000, the route goes through /api. The
+existing API helper includes credentials. In curl/API docs, preserve the
+Session cookie for the account being tested. A 401 means fix sign-in/cookie
+handling first; it does not tell you whether the friendship rule is correct.
+
+DONE WHEN:
+Alice can request Bob, Bob alone can accept, both lists show the accepted
+friendship, and unfriend removes it from both lists in PostgreSQL.
+
+
+STEP 3 — CHECK ALL OWNERSHIP AND STATE RULES
+============================================
+
+GOAL:
+Prove users can only view and change requests they are allowed to act on.
+
+Make fresh test pairs for scenarios that delete or change state. Once Alice
+cancels a pending request, that row cannot also be used for an accept test.
+
+Run these scenarios with Alice, Bob, and Charlie logged in as separate users:
+
+Scenario                                      Expected result
+--------------------------------------------  -----------------------------
+Alice sends to herself                       400; no row is created
+Alice sends to nonexistent user ID            404
+Alice sends same request twice                409; one pair row exists
+Bob sends a reversed request while pending    409; no second row exists
+Alice/Bob request while already accepted       409
+Only Bob, the receiver, accepts or declines   200 and correct new status
+Alice or Charlie tries to accept/decline       403; row stays unchanged
+Authorized receiver repeats accept/decline    409 because not pending
+Only Alice, the requester, cancels pending     204 and row is deleted
+Bob/Charlie tries to cancel Alice's request   403
+Authorized requester cancels accepted row     409
+Either Alice or Bob removes accepted pair     204; both lists omit pair
+Charlie tries to remove Alice/Bob's pair      404 for his own pair lookup
+Remove pending/declined row                   409
+Remove yourself                               400
+Unknown request/friendship                    404
+
+Send body validation cases:
+  {}                                            -> 422
+  {"receiver_id": 0}                            -> 422
+  {"receiver_id": -1}                           -> 422
+  {"receiver_id": "2"}                          -> 422 (string is not integer)
+  {"receiver_id": true}                         -> 422 (boolean is not ID)
+  {"receiver_id": 2, "requester_id": 99}        -> 422 (extra field)
+  {"receiver_id": 2, "status": "accepted"}      -> 422 (extra field)
+
+The requester comes from the signed-in Session cookie, never the body. This
+prevents a caller from pretending to be another account. The receiver must
+exist. A schema can validate the shape of the receiver ID; only the service
+and database can check whether the user exists and the action is permitted.
+
+Also test decline and request again:
+1. Alice sends to Bob; Bob declines it.
+2. Bob sends a new request to Alice (or Alice retries Bob).
+3. The current policy reuses the same pair row, changes its direction to the
+   new sender/receiver, and returns status to pending.
+4. Only the new receiver can accept that request.
+5. The row ID and created_at remain; updated_at should reflect the change.
+
+Lists must return [] when empty. Incoming/outgoing contain pending records
+for only the current user. Friends contains accepted records only. Check the
+same accepted pair appears for both members and pending is never counted as
+friendship.
+
+DONE WHEN:
+Each status/body is correct and an error does not leave the Session unusable
+or an unauthorized row changed.
+
+
+STEP 4 — ADD A REPEATABLE FRIENDS TEST SUITE
+============================================
+
+GOAL:
+Make the checks repeatable so changes to services, routes, or model do not
+silently break a rule.
+
+TEST SCOPE:
+Create backend/tests/ with separate service and route tests. These tests do
+not exist in this checkout yet.
+
+SETUP:
+1. Add pytest and an HTTP test client (for example httpx) as development
+   dependencies in the project's pyproject.toml, using uv if that is the
+   team's chosen dependency manager.
+2. Use a dedicated disposable PostgreSQL database. Never run test cleanup
+   commands against the shared development DB or a personal DB with data.
+3. Set its URL before Python imports app.database or app.main. The database
+   module builds its Engine at import time, and main imports init_db().
+4. Create test users with unique test-only usernames/emails. Do not use real
+   passwords. Make each test independent and clean up its own committed data.
+5. Direct service tests should assert both the returned record and stored DB
+   state. A normal outer rollback cannot undo service functions that committed
+   inside their own transaction unless the test fixture deliberately uses a
+   savepoint/connection strategy. Verify that your cleanup really works.
+6. Route tests should override get_db and get_current_user for focused tests.
+   Separately test real Session-cookie validation; a mocked current_user does
+   not prove authentication is wired correctly.
+7. Run from backend/:
+     uv run pytest -q
+
+REQUIRED SERVICE CASES:
+  - All success/error cases in Step 3.
+  - list isolation, empty lists, and accepted mutual friendship.
+  - Declined pair reused with the correct new direction.
+  - FriendshipRead validates saved ORM records and JSON timestamps.
+  - A failed write is rolled back; the same Session can query afterward.
+  - Direct self/status/reverse-duplicate inserts fail the PostgreSQL checks.
+  - Unrecognized integrity failures are not mislabeled as duplicate pairs.
+  - Concurrent Alice -> Bob and Bob -> Alice inserts leave one pair row and
+    return one success plus one controlled 409.
+  - Concurrent accept/cancel or accept/decline is serialized by a row lock;
+    the loser sees the changed state and returns an error.
+
+Use two independent PostgreSQL connections for concurrency tests. SQLAlchemy
+Sessions are not safe to share between workers. The row lock protects an
+existing pair; the unique pair index protects two inserts when neither query
+found a row. SQLite or mocked sessions do not prove those PostgreSQL behaviors.
+
+DONE WHEN:
+Your tests pass repeatedly using the intended PostgreSQL version and do not
+touch any shared data.
+
+
+STEP 5 — AGREE ON PUBLIC FRIENDSHIP RESPONSES
+============================================
+
+GOAL:
+Give the frontend useful display names without exposing private account data.
+
+CURRENT LIMIT:
+FriendshipRead returns IDs, status, and timestamps only. It cannot display a
+username. Auth's existing UserRead includes a password field, so do not reuse
+UserRead as the public Friends response.
+
+HOW:
+1. Agree with Person 1 and the frontend owner whether Friends needs a nested
+   requester/receiver summary, or a single other_user summary tailored to
+   the current signed-in user. Make the response decision before a client
+   starts depending on it.
+2. Use a Friends-specific safe schema containing only public fields that
+   really exist, initially id and username. Add avatar/expertise only after
+   Person 1 provides the real profile model and API contract.
+3. Add an explicit query/join or service mapping to supply those values.
+   from_attributes only reads attributes already on an ORM object; it does
+   not automatically query another table or relationship.
+4. Never return password, password hash, email, session tokens, or private
+   profile data in a Friends list.
+5. Test that a row displays the other account correctly for both orientations.
+   If Alice is requester, Bob is the other account; if Bob is requester in a
+   re-request, Alice is the other account.
+6. Document the resulting JSON contract and coordinate any shape change with
+   the frontend owner before they ship API calls.
+
+DONE WHEN:
+An authenticated user can tell who sent/received a request and who each
+accepted friend is, and every Friends response contains only agreed public
+fields.
+
+
+STEP 6 — FINISH CONNECTION COUNTS AND THE FRIEND GRAPH HELPERS
+=============================================================
+
+The project roadmap calls for connection counts on profiles. Person 1 owns
+the profile response, so give them a service helper instead of duplicating
+the relationship SQL in Auth.
+
+Implement and test:
+  count_friends(db, user_id) -> int
+
+Count rows where status is accepted and either requester_id or receiver_id
+equals user_id. Because one pair has one row, do not count a pair twice.
+Pending and declined rows count as zero. A user with no accepted friends
+returns 0. If you add a standalone count route, first check the user exists
+so missing user (404) differs from existing user with zero (200, count 0).
+Coordinate exact route/response with Person 1 and the UI owner.
+
+Optional helper for Person 3's friends-only feed:
+  friend_ids(db, user_id) -> set[int] or list[int]
+
+For each accepted record, return the ID on the opposite side of the pair.
+Do not include the caller, pending requests, declined requests, or duplicates.
+Agree on this public service signature with Person 3 before they import it.
+
+DONE WHEN:
+Accepting a request increases both participants' counts; removing it reduces
+both. Pending and declined requests do not change counts. Any optional graph
+helper is shared and tested against its agreed interface.
+
+
+STEP 7 — ADD BLOCKING IF THE ROADMAP SCOPE IS CONFIRMED
+======================================================
+
+The current model has only a symmetric friendship row. It cannot accurately
+represent “Alice blocks Bob” separately from “Bob blocks Alice.” Do not add
+a "blocked" friendship status: the existing database check intentionally
+allows only pending, accepted, and declined.
+
+First confirm with your team that block/unblock is required for this release.
+The roadmap assigns blocking to Person 4, so the recommended default is to
+implement it as a separate table.
+
+DATA MODEL:
+Create a block record with blocker_id, blocked_id, and created_at (plus an
+ID if that matches the team's model convention). Both IDs reference Users.id.
+Add a self-block check and a unique blocker/blocked pair constraint. Keep the
+direction: Alice blocking Bob is distinct from Bob blocking Alice.
+
+SERVICE CONTRACT:
+  is_blocked(db, user_a_id, user_b_id) -> bool
+  block_user(db, current_user_id, target_user_id) -> None
+  unblock_user(db, current_user_id, target_user_id) -> None
+  list_blocks(db, current_user_id) -> list[block records]
+
+Rules to implement:
+  - No user can block themselves (400).
+  - Missing target is 404.
+  - Either direction of a block prevents a new request and new chat use.
+  - Repeating the same block should be idempotent or return the team's
+    explicitly chosen conflict; choose and document one behavior.
+  - A user can remove only a block they created.
+  - Removing a block does not restore the previous friendship.
+  - Blocking an accepted friend removes the friendship in the same transaction.
+  - Block lists show only the caller's own blocks.
+
+PROPOSED ROUTES (AGREE BEFORE IMPLEMENTING):
+  POST   /friends/blocks/{user_id}
+  DELETE /friends/blocks/{user_id}
+  GET    /friends/blocks
+
+Use positive path IDs, current authentication dependency, 204 with empty body
+for mutations, and safe response schemas. Do not ask Chat to read your private
+block table directly; expose is_blocked as a Friends service contract.
+
+CONCURRENCY:
+No friendship row exists to lock when two people have never interacted.
+Therefore row-locking only Friendship does not serialize “block” against a
+simultaneous “send request.” Agree on one shared lock strategy with Person 1
+and Person 5 before shipping the gate. For example, all related operations
+can lock the two existing User rows in ascending ID order, then recheck block
+and friendship state. Use one lock order everywhere to avoid deadlocks.
+Keep unique database constraints as a final defense.
+
+DONE WHEN:
+The block has an owner, blocks work in both directions, only its owner can
+unblock, and races with requests/acceptance have a tested outcome. Person 5
+checks the block in both conversation creation and every message send.
+
+
+STEP 8 — ADD FRIEND SUGGESTIONS AFTER PROFILE DATA IS AVAILABLE
+==============================================================
+
+The roadmap calls for suggestions, ideally by shared expertise. The current
+User table has no expertise field and no implemented Profile model. Do not
+write a query against imaginary profile columns.
+
+Coordinate with Person 1 for the final profile/expertise schema. Then agree
+with the frontend owner on this initial API shape (or document another agreed
+shape before implementation):
+
+  GET /friends/suggestions?limit=20
+
+The route uses current_user from authentication. Clamp limit to a reasonable
+range, for example 1..100, and return only a safe public user summary.
+Exclude:
+  - the signed-in user;
+  - accepted pairs;
+  - pending requests in either direction;
+  - blocks in either direction, once blocking is implemented.
+
+For the first version, order eligible candidates consistently (for example
+by user ID). Once expertise data is available, rank shared verified expertise
+first, with a stable tie breaker. Do not put private fields into suggestion
+responses. Apply filtering in SQL before the result limit; do not load the
+whole user table into Python or make one query per candidate.
+
+Test no candidate pool (empty list), filtering in both pair directions,
+limit validation, and stable ordering. A declined relationship can be
+recommended again if the team's re-request policy allows it.
+
+DONE WHEN:
+Suggestions contain only eligible non-self users, follow the agreed ranking,
+respect blocks/relationships, and expose only public summary fields.
+
+
+STEP 9 — SHARE THE FRIENDS INTERFACE WITH PERSON 5
+=================================================
+
+The Socket.md contract says Friends events should be delivered through the
+Chat service. The actual Chat code and the contract currently disagree:
+
+  Contract: notify_user(user_id, type, payload)
+  Current code: async notify_user(db, user_id, content)
+
+The Notification model currently stores text content rather than generic
+type/payload JSON. Its service commits the notification, and the async helper
+emits "notification:new". Chat code also imports module paths that do not
+match this repository. This interface must be fixed and agreed by Person 5
+before Friends calls it. Do not make a guessed call that breaks request APIs.
+
+Give Person 5 this Friends helper:
+  are_friends(db, user_a_id, user_b_id) -> bool
+
+If you implement blocking, also give them:
+  is_blocked(db, user_a_id, user_b_id) -> bool
+
+Person 5 must check friendship and block state both when creating a direct
+conversation and when sending a new message through an existing conversation.
+Conversation membership checks are still required. Removing a friendship
+must stop later sends; historical messages can remain unless the team chooses
+a separate deletion policy.
+
+Agree on these notification events from Socket.md:
+  Successful request: receiver gets type friend_request with
+    {"from_user_id": sender.id, "from_username": sender.username}
+  Successful acceptance: original requester gets type friend_accepted with
+    {"user_id": accepter.id, "username": accepter.username}
+
+Database.md has sample payload shapes that differ. The owners must choose one
+shape and update the shared contract and code together. Decide how the
+friendship/request ID will be included, if needed, before sending it.
+
+Transaction/async rules:
+  - Save the friendship before attempting notification delivery.
+  - A notification failure after that commit does not undo the friendship.
+  - Do not report the friendship as failed after it already saved; that can
+    make a client retry and see a misleading duplicate conflict.
+  - Do not write rows into Chat's Notification table from Friends.
+  - Do not emit Socket.IO events directly from Friends.
+  - The Friends service is synchronous; the current notifier is async. Person
+    5 must provide an orchestration pattern so the synchronous SQLAlchemy
+    Session is not shared across concurrent tasks or used unsafely on the
+    async event loop. Keep notification work outside the friendship row lock.
+  - Agree how notification storage failures are logged/retried. A durable
+    outbox is a later option if delivery must be guaranteed.
+
+DONE WHEN:
+Person 5 can call and test the Friends helpers; requests/acceptance send the
+agreed notifications only after successful state changes; a removed/blocked
+friend cannot keep sending messages through an old conversation.
+
+
+STEP 10 — PREPARE A SHARED ALEMBIC MIGRATION WORKFLOW
+====================================================
+
+There is no usable migration setup yet: backend/alembic.ini and
+backend/alembic/env.py are empty, and there are no revision files. This is a
+shared foundation task. Coordinate with Person 1; do not create a separate
+Friends migration history.
+
+Together, the migration owners need to:
+1. Agree on one Alembic configuration, one Base.metadata, and one linear
+   history for Auth, Friends, Chat, and the other modules.
+2. Configure alembic.ini and env.py to read the existing database URL safely,
+   import User plus each model that belongs in the migration, and set
+   target_metadata to the shared Base.metadata.
+3. Ensure import-time app.main/init_db does not become a second conflicting
+   schema manager once migrations are ready. Plan a safe transition from
+   create_all; do not disable bootstrap until the team can initialize a fresh
+   database through migrations.
+4. Create/review the Auth/User baseline first, then generate the Friends
+   revision from the actual current model. Check the capitalized "Users"
+   foreign keys, self/status checks, cascading deletes, and expression unique
+   index. Autogeneration may need the expression index written explicitly.
+5. Test upgrade and downgrade on a disposable database, create a brand new
+   database and upgrade it to head, then verify the resulting constraints.
+6. For a database already populated by create_all(), compare its schema to
+   the migration target before stamping. Alembic stamp records a revision; it
+   does not create or repair tables. Back up valuable local data first.
+7. Before generating another migration after teammates' changes land, rebase
+   on the latest shared revision. Do not merge two heads that branch from the
+   same parent without resolving them with Person 1.
+
+Useful commands only after Person 1 has finished and reviewed the config:
+  uv run alembic revision --autogenerate -m "Add friendships"
+  uv run alembic upgrade head
+  uv run alembic downgrade -1
+  uv run alembic heads
+
+Do not run upgrade/downgrade/stamp against a shared or valuable database
+until you know the exact target URL and the migration has been reviewed.
+
+DONE WHEN:
+A clean database can be built from the single shared migration history, and
+an existing development database can be safely brought into that history.
+
+
+STEP 11 — DOCUMENT YOUR API AND HAND IT OFF
+===========================================
+
+Write or update the agreed backend API documentation. For every endpoint,
+document authentication, method/path, body, success status, response shape,
+and common errors. Keep examples synchronized with actual OpenAPI output.
+
+Current route contract:
+  POST /friends/requests
+    Body: {"receiver_id": USER_ID}; success 201 + FriendshipRead.
+  GET /friends/requests/incoming
+    Success 200 + list of pending incoming FriendshipRead records.
+  GET /friends/requests/outgoing
+    Success 200 + list of pending outgoing FriendshipRead records.
+  POST /friends/requests/{id}/accept
+    No body; only receiver; success 200 + accepted FriendshipRead.
+  POST /friends/requests/{id}/decline
+    No body; only receiver; success 200 + declined FriendshipRead.
+  DELETE /friends/requests/{id}
+    Only requester for pending request; success 204 with empty body.
+  GET /friends
+    Success 200 + accepted FriendshipRead records for caller.
+  DELETE /friends/{other_user_id}
+    Either friend; success 204 with empty body.
+
+Explain that Session cookies authenticate all endpoints and frontend fetch
+must include credentials. The frontend can call /api/friends/... through its
+proxy; the backend itself serves /friends/.... Friend request JSON is plain
+JSON. A 204 response has no JSON body. Distinguish request row IDs from user
+IDs in the URL.
+
+Document current service errors: 400 self action, 401 missing/invalid session,
+403 wrong actor, 404 missing user/request/pair, 409 duplicate or incompatible
+state, 422 invalid body/path. Document actual error details after checking the
+running API; do not promise more than the backend returns.
+
+For new public schemas, count/block/suggestion routes, and Chat helpers, add
+the agreed shapes and examples only after they exist. Frontend implementation
+is a teammate task; your backend handoff should let them consume it without
+guessing IDs, cookie behavior, pagination, or errors.
+
+DONE WHEN:
+The frontend/Chat/Auth teammates have a versioned, understandable contract
+that matches the tested implementation.
+
+
+STEP 12 — REVIEW, CLEAN, AND SHOW YOUR BACKEND WORK
+==================================================
+
+Before handoff:
+1. Review active code and remove the huge commented duplicate implementation
+   at the end of friends/service.py. Keep useful explanations in short doc
+   comments, not a second copy of the whole program.
+2. Fix response messages/typos in the active service, including "frinedship",
+   "reciever", "response" used as a verb, and "removeyourself". Keep the
+   established status behavior unless you coordinate a contract change.
+3. Format imports, blank lines, type annotations, and long lines consistently
+   with the rest of the agreed project style.
+4. Run the repeatable PostgreSQL tests and the real authenticated API scenarios
+   after changes. Report separately which checks are unit/service, HTTP, and
+   Chat integration checks; do not call one check proof of all three.
+5. Check git status and your diff. This checkout currently has tracked
+   __pycache__ changes and generated bytecode. Do not stage them automatically.
+   Coordinate any .gitignore or untracking cleanup with the team; do not erase
+   another teammate's changes. Keep .env and test credentials out of Git.
+6. Ask Person 1 to review the migration/profile contract, Person 5 to review
+   Chat/notification contracts, and the frontend owner to confirm the API.
+7. Record remaining dependency work instead of marking the entire product
+   complete when only Friends' isolated routes pass.
+
+DONE WHEN:
+The Friends changes are readable, tested at the layers they claim to support,
+reviewable in a focused diff, and integrated or clearly handed off.
+
+
+RECOMMENDED ORDER TO FINISH YOUR BACKEND
+========================================
+
+Do these first:
+  Step 1: start the app and inspect its routes.
+  Steps 2–3: exercise the existing eight routes with real accounts.
+  Step 4: add the regression test suite and PostgreSQL race tests.
+  Step 5: agree on public user summaries needed by the UI.
+
+Then complete roadmap/backend responsibilities:
+  Step 6: counts and any graph helper requested by Person 1/3.
+  Step 7: blocking, if confirmed as release scope.
+  Step 8: suggestions after Auth supplies real expertise/profile data.
+  Step 9: integrate notifications and Chat authorization with Person 5.
+  Step 10: set up the shared migration workflow with Person 1.
+  Steps 11–12: document, review, and hand off.
+
+Start migration coordination and Chat contract conversations early; they are
+shared dependencies and may take longer than writing your own endpoints.
+Do not block local Friends testing while waiting for teammates. Mark each
+integration as pending until the actual external interface exists and passes
+a joint test.
+
+
+FINAL BACKEND CHECKLIST
+=======================
+
+[ ] The current eight authenticated Friends routes work against PostgreSQL.
+[ ] Login cookie behavior is verified with real Session cookies.
+[ ] Self, missing user, duplicate, reverse duplicate, and all state changes
+    return the intended status and leave the database correct.
+[ ] Only the request receiver accepts/declines; only requester cancels.
+[ ] Either member can remove an accepted friendship.
+[ ] Incoming/outgoing/friends results are private and status-filtered.
+[ ] Strict request validation and safe response serialization are covered.
+[ ] Concurrent opposite requests cannot create two pair rows.
+[ ] The frontend receives a safe public name for each user it needs to show.
+[ ] Counts and helpers are agreed with Profile/Posts owners.
+[ ] Blocking has separate directional ownership and is enforced by Chat,
+    if the release includes blocking.
+[ ] Suggestions use real expertise/Profile data and safe summaries.
+[ ] Chat checks are_friends on new conversations and every message send.
+[ ] Notifications match one agreed type/payload function contract.
+[ ] Alembic can build a clean DB and update the team's existing DB safely.
+[ ] API docs match actual paths, bodies, cookies, responses, and errors.
+[ ] Your diff excludes accidental caches, secrets, and unrelated changes.
+
+YOUR IMMEDIATE NEXT ACTION
+==========================
+
+Start with STEP 1: use the current configured backend environment and local
+PostgreSQL, then check whether the server starts and all eight Friends routes
+appear in /docs. Next do the Alice -> Bob -> accept -> unfriend flow in STEP 2.
+That tells you whether the existing core is ready before you add anything.
