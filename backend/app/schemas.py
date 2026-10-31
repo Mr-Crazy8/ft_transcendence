@@ -4,6 +4,7 @@ from sqlalchemy import String, DateTime
 from sqlalchemy.orm import mapped_column, Mapped
 from pydantic import BaseModel, Field, EmailStr
 from datetime import datetime, timezone
+import bcrypt
 
 class user_create(BaseModel):
     username: str=Field(min_length=3, max_length=20)
@@ -25,3 +26,9 @@ class user(Base):
     password: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     edited_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=True)
+
+def hash_pass(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def check_pass(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode(), hashed.encode())
