@@ -27,8 +27,8 @@ def set_session_cookie(response: Response, user_id: int) -> None:
         value=make_token(user_id),
         max_age=TIME,
         httponly=True,
-        secure=False, #https only
-        samesite="lax",
+        secure=True, #https only
+        samesite="none",
         path="/"
     )
 
