@@ -4,7 +4,7 @@ from schemas import user , user_create, user_login, check_pass, hash_pass
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError
-from modules.auth.session import set_session_cookie
+from modules.auth.session import set_session_cookie, get_current_user
  
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -43,4 +43,9 @@ async def register(data: user_create, db: Session = Depends(get_db)):
 @router.get("/logout")
 async def logout(response: Response):
     response.delete_cookie("Session", path="/")
+
+    
+@router.get("/me", status_code=200)
+async def me(current_user: user = Depends(get_current_user)):
+    return {"id": current_user.id, "username": current_user.username, "email":current_user.email}
 

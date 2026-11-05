@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 export default function Register() {
@@ -9,6 +9,14 @@ export default function Register() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
+
+    useEffect(() => {
+    fetch('/auth/me')
+      .then((res) => {
+        if (res.ok) navigate('/profile') 
+      })
+      .catch(() => {})
+  }, [navigate])
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -49,7 +57,7 @@ export default function Register() {
       <header className="w-full border-b border-[#1c1f29] px-8 sm:px-12 md:px-16 py-5">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between">
           <Link to="/" className="text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
-            NexusLink
+            @42
           </Link>
           <nav className="hidden sm:flex items-center space-x-9 text-[13.5px] text-[#9ea3b2]">
             <a className="hover:text-white transition-colors" href="#difference">The difference</a>
@@ -211,7 +219,7 @@ export default function Register() {
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <div className="text-[15px] font-bold tracking-tight text-white mb-1">
-              NexusLink
+              @42
             </div>
             <p className="text-[12.5px] text-[#696f80]">
               © 2026 FD Transcendence. Knowledge deserves better.

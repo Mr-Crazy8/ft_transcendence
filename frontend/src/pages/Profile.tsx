@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-
 type User = {
   id: number
   username: string
@@ -11,28 +10,63 @@ type User = {
 export default function Profile() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [authError, setAuthError] = useState(false) 
   const navigate = useNavigate()
 
+      useEffect(() => {
+    let isMounted = true
 
-  useEffect(() => {
-    fetch('/auth/me')
+    fetch('/auth/me', { credentials: 'include' })
       .then((res) => {
-        if (!res.ok) throw new Error('Not authenticated')
+        if (res.status === 401) {
+          if (isMounted) navigate('/login') // 👈 Only navigate if still mounted
+          return null
+        }
+        if (!res.ok) throw new Error('Server error')
         return res.json()
       })
       .then((data) => {
-        setUser(data)
-        setLoading(false)
+        if (isMounted && data) {
+          setUser(data)
+          setLoading(false)
+        }
       })
-      .catch(() => {
-        navigate('/login')
+      .catch((err) => {
+        console.error("Fetch failed:", err)
+        if (isMounted) {
+          setAuthError(true)
+          setLoading(false)
+        }
       })
+
+    return () => { isMounted = false }
   }, [navigate])
 
-  if (loading || !user) {
+     const handleLogout = async () => {
+    try {
+      await fetch('/auth/logout', { credentials: 'include' })
+      window.location.href = '/login' // 👈 Hard reload kills the loop
+    } catch (error) {
+      console.error('Failed to logout', error)
+      window.location.href = '/login'
+    }
+  }
+
+    if (loading) {
     return (
       <div className="min-h-screen bg-[#0D0E12] flex items-center justify-center text-white font-sans">
         Loading profile...
+      </div>
+    )
+  }
+
+  if (authError || !user) {
+    return (
+      <div className="min-h-screen bg-[#0D0E12] flex flex-col items-center justify-center text-white font-sans gap-4">
+        <p className="text-red-400">Failed to load profile. A browser extension might be blocking the request.</p>
+        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-[#6663FD] rounded-md text-sm font-medium hover:bg-[#5854f0]">
+          Try Again
+        </button>
       </div>
     )
   }
@@ -43,7 +77,7 @@ export default function Profile() {
   return (
     <div className="h-screen bg-[#0D0E12] text-gray-200 font-sans antialiased flex flex-col selection:bg-indigo-600 selection:text-white overflow-hidden">
       
-
+      {/* ───────── Top Navigation Bar ───────── */}
       <header className="w-full h-14 bg-[#0D0E12] border-b border-[#1E2028] px-6 flex items-center justify-between shrink-0 z-20">
         <div className="flex items-center min-w-[200px]">
           <Link to="/" className="text-[13px] font-semibold tracking-[0.14em] text-white hover:text-gray-300 transition-colors uppercase">
@@ -68,18 +102,25 @@ export default function Profile() {
             </svg>
           </button>
           
-          <button aria-label="Open User Profile Menu" className="w-8 h-8 rounded-full bg-[#1C1F2B] border border-[#2A2E3E] flex items-center justify-center text-[11px] font-semibold tracking-wider text-gray-200 hover:border-gray-500 transition-colors" type="button">
+          {/* 👈 Avatar now triggers logout */}
+          <button 
+            onClick={handleLogout}
+            title="Log out"
+            aria-label="Open User Profile Menu" 
+            className="w-8 h-8 rounded-full bg-[#1C1F2B] border border-[#2A2E3E] flex items-center justify-center text-[11px] font-semibold tracking-wider text-gray-200 hover:border-red-500 hover:text-red-400 transition-colors" 
+            type="button"
+          >
             {initials}
           </button>
         </div>
       </header>
 
-
+      {/* ───────── Main Layout Wrapper ───────── */}
       <div className="flex-1 flex overflow-hidden">
         
-
+        {/* Left Sidebar Nav */}
         <aside className="w-60 bg-[#0D0E12] border-r border-[#1B1D25] shrink-0 hidden md:flex flex-col py-6 px-4">
-          <nav className="space-y-1">
+          <nav className="space-y-1 flex-1">
             <a className="flex items-center gap-3 px-3 py-2 text-[13px] font-medium text-gray-400 hover:text-gray-100 rounded-md transition-colors group" href="#">
               <svg className="w-4 h-4 text-gray-400 group-hover:text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75"></path>
@@ -119,13 +160,26 @@ export default function Profile() {
               Settings
             </a>
           </nav>
+          
+          {/* 👈 Sidebar Logout Button */}
+          <div className="pt-4 border-t border-[#1B1D25] mt-auto">
+            <button 
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 px-3 py-2 text-[13px] font-medium text-red-400 hover:text-red-300 hover:bg-[#161821] rounded-md transition-colors group" 
+              type="button"
+            >
+              <svg className="w-4 h-4 text-red-400 group-hover:text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75"></path>
+              </svg>
+              Log out
+            </button>
+          </div>
         </aside>
 
-
+        {/* Main Content Scrollable Area */}
         <main className="flex-1 overflow-y-auto px-8 lg:px-12 py-8 bg-[#0D0E12] custom-scrollbar">
           <div className="max-w-[960px] mx-auto space-y-7">
             
-
             <div className="flex items-baseline justify-between pt-1">
               <h1 className="text-4xl font-serif tracking-tight text-white font-normal">Your profile</h1>
               <span className="text-[11px] font-semibold tracking-[0.16em] text-gray-500 uppercase">YOUR PUBLIC PRESENCE</span>
@@ -134,15 +188,12 @@ export default function Profile() {
             <section className="bg-[#13141B] border border-[#202330] rounded-xl p-7 shadow-xl">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-5">
-
                   <div className="w-[72px] h-[72px] rounded-full bg-[#181A24] border border-[#2A2E3D] flex items-center justify-center shrink-0">
                     <span className="text-xl font-semibold tracking-wide text-white">{initials}</span>
                   </div>
-
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <h2 className="text-2xl font-serif text-white tracking-tight">{user.username}</h2>
-  
                       <span className="inline-flex items-center justify-center text-amber-500" title="Verified Member">
                         <svg className="w-[19px] h-[19px]" fill="none" viewBox="0 0 24 24">
                           <circle cx="12" cy="12" fill="#D99B26" r="9"></circle>
@@ -154,7 +205,6 @@ export default function Profile() {
                     <p className="text-[12px] text-gray-500 font-normal">{handle} · Joined October 2026</p>
                   </div>
                 </div>
-
                 <div>
                   <button className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors" type="button">
                     <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -186,7 +236,6 @@ export default function Profile() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1 items-start">
-              
               <div className="lg:col-span-2">
                 <section className="bg-[#13141B] border border-[#202330] rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[340px]">
                   <div className="mb-4 text-indigo-400">
@@ -228,7 +277,6 @@ export default function Profile() {
                   </p>
                 </section>
               </div>
-
             </div>
           </div>
         </main>

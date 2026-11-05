@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 export default function Login() {
@@ -6,7 +6,26 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)         
   const [error, setError] = useState<string | null>(null)
+  const [checkingAuth, setCheckingAuth] = useState(true)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    let isMounted = true
+
+    fetch('/auth/me', { credentials: 'include' })
+      .then((res) => {
+        if (res.ok && isMounted) {
+          navigate('/profile')
+        } else if (isMounted) {
+          setCheckingAuth(false) 
+        }
+      })
+      .catch(() => {
+        if (isMounted) setCheckingAuth(false)
+      })
+
+    return () => { isMounted = false }
+  }, [navigate])
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -14,7 +33,7 @@ export default function Login() {
     setLoading(true)
 
     try {
-        const res = await fetch(`/auth/login`, {
+      const res = await fetch(`/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -34,6 +53,15 @@ export default function Login() {
       setLoading(false)
     }
   }
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-[#0e1015] flex items-center justify-center text-gray-400">
+        Checking session...
+      </div>
+    )
+  }
+
 
   return (
     <div className="min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white antialiased">
@@ -90,8 +118,8 @@ export default function Login() {
                     id="email"
                     name="email"
                     type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
+                    // autoComplete="email"
+                    placeholder="email@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full bg-[#1e212b] border border-[#2d313f] rounded-lg px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none transition-all duration-150"
@@ -106,7 +134,7 @@ export default function Login() {
                     id="password"
                     name="password"
                     type="password"
-                    autoComplete="current-password"
+                    // autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

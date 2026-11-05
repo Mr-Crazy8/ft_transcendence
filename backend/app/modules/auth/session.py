@@ -1,11 +1,14 @@
 import os
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from dotenv import load_dotenv
-from fastapi import Response, Cookie
+from fastapi import Response, Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 # from fastapi import HTTPException
 # from fastapi import status
-# from schemas import user
+from schemas import user
+from databases import get_db
+
+
 
 load_dotenv()
 
@@ -33,27 +36,27 @@ def set_session_cookie(response: Response, user_id: int) -> None:
     )
 
 
-# def read_token(token: str) -> int | None:
-#     try:
-#         data = _serializer.loads(token, max_age=TIME)
-#     except (BadSignature, SignatureExpired):
-#         return None
-#     if not isinstance(data, dict):
-#         return None
-#     uid = data.get("uid")
-#     if isinstance(uid, int):
-#         return uid
-#     return None
+def read_token(token: str) -> int | None:
+    try:
+        data = _serializer.loads(token, max_age=TIME)
+    except (BadSignature, SignatureExpired):
+        return None
+    if not isinstance(data, dict):
+        return None
+    uid = data.get("uid")
+    if isinstance(uid, int):
+        return uid
+    return None
 
-# def get_current_user(session: str | None = Cookie(default=None, alias="Session"), db: Session = Depends(get_db)) -> User:
-#     if not session:
-#         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-#     uid = read_token(session)
-#     if uid is None:
-#         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
-#     user = db.get(User, uid)
-#     if user is None:
-#         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User no longer exists")
-#     return user
+def get_current_user(session: str | None = Cookie(default=None, alias="Session"), db: Session = Depends(get_db)) -> user:
+    if not session:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+    uid = read_token(session)
+    if uid is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
+    db_user = db.get(user, uid)
+    if db_user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User no longer exists")
+    return db_user
 
 
