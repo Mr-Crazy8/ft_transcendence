@@ -1,28 +1,36 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException
 from databases import get_db
-from schemas import user , user_create, user_login, check_pass, hash_pass
+from schemas import user , user_create, ResetPassword, user_login, reset, check_pass, hash_pass, deletes, send_m, verify_one_code
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
-from sqlalchemy.exc import IntegrityError
-from modules.auth.session import set_session_cookie, get_current_user
- 
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from modules.auth.session import set_session_cookie, get_current_user,  delete_session
+from modules.auth.functions import Checker
+from datetime import timezone, datetime, timedelta
+import secrets
+from modules.auth.email import mail_sender
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/login")
-async def login( payload: user_login, response: Response, db:Session = Depends(get_db)):
+def login( payload: user_login, response: Response, db:Session = Depends(get_db)):
     # pass
     # later add password in a secure way
     check = db.execute(select(user).where(user.email == payload.email, )).scalar_one_or_none()
+    # lo =  check_pass(payload.password, check.password if check else "ssssssssssssss")
+    # if check is None or not lo:
     if check is None or not check_pass(payload.password,check.password):
-        raise HTTPException(status_code=409, detail="Invalid email or password")
-    set_session_cookie(response, check.id)
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    set_session_cookie(response, check.id, check.token)
 
     return True    
 
 @router.post("/register", status_code=201)
-async def register(data: user_create, db: Session = Depends(get_db)):
+def register(data: user_create, db: Session = Depends(get_db)):
     # pass
-    seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
+    # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
+    seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail="Username or email already taken")
 
@@ -32,6 +40,7 @@ async def register(data: user_create, db: Session = Depends(get_db)):
     try:
         db.commit()
     except IntegrityError:
+        db.rollback()
         raise HTTPException(status_code=409, detail="Username or email already taken")
     
     db.refresh(new_user)
@@ -40,12 +49,140 @@ async def register(data: user_create, db: Session = Depends(get_db)):
     # return user
 
 
-@router.get("/logout")
-async def logout(response: Response):
-    response.delete_cookie("Session", path="/")
+@router.post("/logout")
+def logout(response: Response):
+    delete_session(response)
+    return True
 
     
 @router.get("/me", status_code=200)
-async def me(current_user: user = Depends(get_current_user)):
+def me(current_user: user = Depends(get_current_user)):
     return {"id": current_user.id, "username": current_user.username, "email":current_user.email}
 
+
+# why not .delete ???
+@router.post("/delete", status_code=200) 
+def delete(data: deletes, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    # pass
+    if not check_pass(data.password, current_user.password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    try:
+        db.delete(current_user)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Couldn't delete account")
+    delete_session(response)
+    return True
+
+@router.post("/reset-password", status_code=200)
+def reset_password(data: reset, db: Session = Depends(get_db)):
+    found , row = Checker(db, data.email, data.code)
+    found.password = hash_pass(data.password)
+    found.token += 1
+    db.delete(row)
+    db.commit()
+    return True
+    # pass
+    # if not check_pass(data.current_password, current_user.password):
+        # raise HTTPException(status_code=401, detail="Current password is incorrect")
+    # seeing = db.execute(select(user).where((user.email == data.email))).scalar_one_or_none()
+    # if not seeing:
+        # raise HTTPException(status_code=404, detail="Email not found.")
+    # seeing.password = hash_pass(data.password)
+    # db.commit()
+    # return True
+
+@router.post("/verify", status_code=200)
+def verify(data: verify_one_code, db: Session = Depends(get_db)):
+    Checker(db, data.email, data.code)
+    return True
+
+# @router.post("/send-password", status_code=200)
+# def send_pass(data: send_m, db: Session = Depends(get_db)):
+#     # pass
+#     check = db.execute(select(user).where(user.email == data.email)).scalar_one_or_none()
+#     # check = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
+#     if check:
+#         code = f"{secrets.randbelow(1_000_000):06d}"
+#         expires = datetime.now(timezone.utc) + timedelta(minutes=10)
+#         # sn = pg_insert(ResetPassword).values(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempte=0,).on_conflict_do_update(index_elements=["user_id"],set_={"hashed": hash_pass(code), "expires_at":expires, "attemps":0,})
+#         row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
+#         if row is None:
+#             db.add(ResetPassword(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempts=0))
+#             # row = ResetPassword(user_id=check.id)
+#             try:
+#                 db.commit()
+#             except SQLAlchemyError:
+#                 db.rollback()
+#                 row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one()
+#                 row.hashed = hash_pass(code)
+#                 row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+#                 row.attempts = 0
+#                 # db.execute()
+#                 db.commit()
+#         else:
+#             row.hashed = hash_pass(code)
+#             row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+#             row.attempts = 0
+#             # db.execute()
+#             db.commit()
+#         print(f"[DEV ONLY] reset code for {check.email}: {code}")
+#     else:
+#         check_pass("sssssss", hash_pass("wdssssss")) #dummy for sec
+#     return True
+
+@router.post("/send-password", status_code=200)
+def send_pass(data: send_m, db: Session = Depends(get_db)):
+    # pass
+    check = db.execute(select(user).where(user.email == data.email)).scalar_one_or_none()
+    # check = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
+    if check is None:
+        hash_pass("ssssssssssss")
+        return True
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    x = datetime.now(timezone.utc)
+    hashed = hash_pass(code)
+    ex = datetime.now(timezone.utc) + timedelta(minutes=10)
+        # sn = pg_insert(ResetPassword).values(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempte=0,).on_conflict_do_update(index_elements=["user_id"],set_={"hashed": hash_pass(code), "expires_at":expires, "attemps":0,})
+    row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
+    if row is not None:
+            old = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+            if old - timedelta(minutes=9) > x:
+                return True
+            row.hashed = hashed
+            row.expires_at = ex
+            row.attempts = 0
+    else:
+        db.add(ResetPassword(user_id=check.id, hashed=hashed, expires_at=ex, attempts=0))
+            
+            # expires = x + timedelta(minutes=10)
+            # row = ResetPassword(user_id=check.id)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return True
+    try:
+        mail_sender(check.email, code)
+    except Exception as e:
+        print(f"[WARN] mail send failed for {check.email}: {e}")
+    # send_mail(check.email, code)
+    # background_tasks.add_task(send_code_safely, check.email, code)
+                # row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one()
+                # row.hashed = hash_pass(code)
+                # row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+                # row.attempts = 0
+                # db.execute()
+                # db.commit()
+        # else:
+            # row.hashed = hash_pass(code)
+            # row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+            # row.attempts = 0
+            # db.execute()
+            # db.commit()
+        # print(f"[DEV ONLY] reset code for {check.email}: {code}")
+    # else:
+        # check_pass("sssssss", hash_pass("wdssssss")) #dummy for sec
+    print(f"[DEV ONLY] reset code for {check.email}: {code}")
+    return True
