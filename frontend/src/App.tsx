@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import Sidebar from './components/ui/Sidebar'
+import NotificationSection from './components/NotificationSection'
+import MessageBubble from './components/chat/MessageBubble'
+import MessageComposer from './components/chat/MessageComposer'
+import ConversationListPane from './components/chat/ConversationListPane'
+import { mockMessages, mockConversations, type Message } from './data/mockMessages'
+import TopNavbar from './components/ui/TopNavbar'
+
+type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings' 
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<NavigationTab>('notifications')
+  const [messages, setMessages] = useState<Message[]>(mockMessages)
+  const [selectedConversationId, setSelectedConversationId] = useState<string>(
+    mockConversations[0].id
+  )
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const selectedConversation = mockConversations.find(
+    (c) => c.id === selectedConversationId
+  )
+
+  const conversationMessages = messages.filter(
+    (msg) => msg.conversationId === selectedConversationId
+  )
+
+  const handleSendMessage = (text: string) => {
+    const newMessage: Message = {
+      id: `msg-${Date.now()}`,
+      conversationId: selectedConversationId,
+      senderId: 'current-user',
+      content: text,
+      createdAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    }
+    setMessages((prev) => [...prev, newMessage])
+  }
+
+  return (
+
+    <div className="min-h-screen bg-[#0E0F13] text-[#F4F4F7] flex flex-col">
+
+      <TopNavbar onSearchChange={setSearchQuery} searchQuery={searchQuery}/>
+
+      <div className="flex-1   flex flex-col md:flex-row overflow-hidden  ">
+
+          <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+
+          {activeTab === 'notifications' && <NotificationSection/>}
+
+          {activeTab === 'messages' && (
+            <div className="flex flex-col md:flex-row flex-1  overflow-hidden">
+
+              <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-r border-[#2A2B35]">
+                
+                <ConversationListPane
+                selectedConversationId={selectedConversationId}
+                onSelectConversation={setSelectedConversationId}
+                />
+                
+                
+              </div>  
+
+              <div className="flex-1 flex flex-col h-full bg-[#14151C]">
+                    <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
+                          <h1 className="text-sm font-semibold text-[#F4F4F7]">
+                            {selectedConversation?.participantName || 'Select a conversation'}
+                          </h1>
+                    </div>
+                    <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                      {conversationMessages.map((msg) => (
+                        <MessageBubble 
+                          key={msg.id}
+                          message={msg}
+                          isCurrentUser={msg.senderId === 'current-user'}
+                        />
+                      ))}
+                      {conversationMessages.length === 0 && (
+                        <div className="text-center text-xs text-[#5D5E6B] py-8">
+                          NO messages yet. Start the conversation!
+                        </div>
+                      )}
+                    </div>
+                    <MessageComposer onSendMessage={handleSendMessage} />
+              </div>
+            </div>
+          )}
+      </div>
+    </div>
+  )
+}
+
+
+
+
+// import { useState } from 'react'
+// import Sidebar from './components/ui/Sidebar'
+// import NotificationSection from './components/NotificationSection'
+// import  MessageBubble  from './components/chat/MessageBubble'
+// import MessageComposer from './components/chat/MessageComposer'
+// import ConversationListPane from './components/chat/ConversationListPane'
+// import  { mockMessages, type Message } from './data/mockMessages'
+// import  { mockConversations} from './data/mockMessages'
+// import TopNavbar from './components/ui/TopNavbar'
+
+
+// type NavigationTab = 'notifications' | 'messages'
+
+
+
+// export default function App()
+// {
+//   const [activeTab, setActiveTab] = useState<NavigationTab>('notifications')
+//   const [messages, setMesssage] = useState<Message[]>(mockMessages)
+//   const [selectedConversationId, setSelectedConversationId] = useState<string>(mockConversations[0].id)
+
+
+//   const selectedConversation = mockConversations.find((c) => c.id === selectedConversationId)
+
+//   const conversationMessages = messages.filter(
+//     (msg) => msg.conversationId === selectedConversationId
+//   )
+
+
+//   // const handleSelectConverstaion = (id: string) => {
+//   //   setSelectedConversationId(id)
+//   // }
+
+
+//   const handleSendMessage = (text: string) => {
+//     const newMessage: Message = {
+//       id: `msg-${Date.now()}`,
+//       conversationId: selectedConversationId,
+//       senderId: 'current-user',
+//       content: text,
+//       createdAt: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
+//     }
+//     setMesssage((prev) => [...prev, newMessage])
+//   }
+
+
+  
+// const [searchQuery, setSearchQuery] = useState('')
+
+
+
+
+//   return (
+//     <div className="min-h-screen bg-[#0E0F13] text-[#F4F4F7]">
+//       <TopNavbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+
+//       <div className="w-full max-w-6xl h-[90vh] mx-auto bg-[#14151C] border border-[#2A2B35] rounded-xl overflow-hidden  flex">
+
+//         <Sidebar activeTab={activeTab} onTabChange={setActiveTab}/>
+
+//           <div className="flex-1 flex flex-col overflow-hidden">
+
+//             {activeTab === 'notifications' && (<NotificationSection/>)}
+//             {activeTab === 'messages' && (
+//               <div className="flex flex-col h-full">
+//                   <div className='flex flex-1'>
+//                     <ConversationListPane 
+//                       selectedConversationId={selectedConversationId}
+//                       onSelectConversation={setSelectedConversationId}
+//                     />
+//                   </div>
+//                   <div className="flex-1 flex flex-col">
+//                     <div className="P-4 border-b border-[#2A2B35] bg-[#1A1B22]">
+//                       <h1 className="text-sm font-semibold text-[#F4F4F7]">
+//                       {selectedConversation?.participantName || 'Select a conversation'}
+//                       </h1>
+//                     </div>
+//                     <div className="flex-1 p-4 overflow-y-auto space-y-3">
+//                       {conversationMessages.map((msg) => (
+//                         <MessageBubble
+//                         key={msg.id}
+//                         message={msg}
+//                         isCurrentUser={msg.senderId === 'current-user'}
+//                         />
+//                       ))}
+//                       {conversationMessages.length === 0 && (
+//                       <div className="text-center text-xs text-[#5D5E6B] py-8">
+//                         No messages yet. Start the conversation!
+//                       </div>
+//                     )}
+//                   </div>
+//                     <MessageComposer onSendMessage={handleSendMessage} />
+//                 </div>
+//               </div>
+//             )}
+//           </div>
+//       </div>
+//     </div>
+//   )
+// }
