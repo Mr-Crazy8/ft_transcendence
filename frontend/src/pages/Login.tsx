@@ -1,5 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Footer from "../components/footer"
+import Header from "../components/header"
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -11,6 +13,7 @@ export default function Login() {
 
   useEffect(() => {
     let isMounted = true
+    // try change isMonted with AbortController
 
     fetch('/auth/me', { credentials: 'include' })
       .then((res) => {
@@ -43,12 +46,12 @@ export default function Login() {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         setError(body.detail ?? 'Login failed. Please try again.')
-        return
+        return 
       }
 
       navigate('/profile')
     } catch {
-      setError('Server 502')
+      setError('Cannot reach the server. Please try again in a moment.')
     } finally {
       setLoading(false)
     }
@@ -65,16 +68,16 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white antialiased">
-      <header className="w-full border-b border-[#1b1e26] bg-[#0e1015]">
-        <div className="max-w-[1240px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
-          <Link to="/" className="text-white font-semibold text-lg tracking-tight hover:text-gray-200 transition-colors">
-            @42
-          </Link>
-          <nav className="hidden md:flex items-center space-x-10 text-[13px] font-medium text-gray-400">
-            <a href="#" className="hover:text-gray-200 transition-colors">How it works</a>
-          </nav>
-        </div>
-      </header>
+      {/* <header className="w-full border-b border-[#1b1e26] bg-[#0e1015]"> */}
+        {/* <div className="max-w-[1240px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-center"> */}
+          {/* <Link to="/" className="text-white font-semibold text-lg tracking-tight hover:text-gray-500 transition-colors"> */}
+            {/* @42 */}
+          {/* </Link> */}
+        {/* </div> */}
+      {/* </header> */}
+
+          <Header />
+      
 
       <main className="flex-grow flex items-center py-12 lg:py-20">
         <div className="max-w-[1240px] w-full mx-auto px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -88,14 +91,14 @@ export default function Login() {
             <p className="text-gray-400 text-[15px] sm:text-base leading-relaxed max-w-lg mb-10">
               Pick up where you left off. Fresh perspectives, familiar minds, and ideas worth your time.
             </p>
-            <aside className="bg-[#15171e] border border-[#20232d] rounded-xl p-6 sm:p-7 max-w-md shadow-inner">
+            {/* <aside className="bg-[#15171e] border border-[#20232d] rounded-xl p-6 sm:p-7 max-w-md shadow-inner">
               <h2 className="text-white font-semibold text-[15px] mb-2 leading-snug">
                 Expertise over algorithms.
               </h2>
               <p className="text-[#848b99] text-sm leading-relaxed">
                 A space built for what you know, not how loudly you say it.
               </p>
-            </aside>
+            </aside> */}
           </section>
 
           <section className="lg:col-span-5 flex justify-center lg:justify-end">
@@ -118,7 +121,7 @@ export default function Login() {
                     id="email"
                     name="email"
                     type="email"
-                    // autoComplete="email"
+                    autoComplete="email"
                     placeholder="email@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -134,7 +137,7 @@ export default function Login() {
                     id="password"
                     name="password"
                     type="password"
-                    // autoComplete="current-password"
+                    autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -158,14 +161,26 @@ export default function Login() {
                   </button>
                 </div>
 
-                <div className="pt-2 text-center text-xs">
-                  <span className="text-gray-400">New here? </span>
-                  <Link
-                    to="/register"
-                    className="text-gray-200 hover:text-white font-medium underline underline-offset-4 decoration-gray-600 hover:decoration-white transition-colors"
-                  >
-                    Create an account
-                  </Link>
+                <div className="pt-2 flex items-center justify-center gap-4 text-xs">
+                  <div>
+                    <span className="text-gray-400">New here? </span>
+                    <Link
+                      to="/register"
+                      className="text-gray-200 hover:text-white font-medium underline underline-offset-4 decoration-gray-600 hover:decoration-white transition-colors"
+                    >
+                      Create an account
+                    </Link>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400">Reset Password? </span>
+                    <Link
+                      to="/reset_pass"
+                      className="text-gray-200 hover:text-white font-medium underline underline-offset-4 decoration-gray-600 hover:decoration-white transition-colors"
+                    >
+                      Reset
+                    </Link>
+                  </div>
                 </div>
               </form>
             </div>
@@ -173,20 +188,20 @@ export default function Login() {
         </div>
       </main>
 
-      <footer className="w-full border-t border-[#1b1e26] bg-[#0e1015] mt-auto py-8">
+      {/* <footer className="w-full border-t border-[#1b1e26] bg-[#0e1015] mt-auto py-8">
         <div className="max-w-[1240px] mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex flex-col space-y-1.5">
             <span className="text-white font-semibold text-base tracking-tight">@42</span>
             <p className="text-xs text-gray-500">
-              © 2026 FD Transcendence. Knowledge deserves better.
+              © 2026 FD Transcendence. Knowledge deserves better.(change it later)
             </p>
           </div>
           <nav className="flex items-center space-x-8 text-xs font-medium text-gray-400">
-            <a href="#" className="hover:text-gray-200 transition-colors">Policy & something</a>
-            <a href="#" className="hover:text-gray-200 transition-colors">How it works</a>
+            <a href="/Policy" className="hover:text-gray-200 transition-colors">Policy & something</a>
           </nav>
         </div>
-      </footer>
+      </footer> */}
+      <Footer />
     </div>
   )
 }

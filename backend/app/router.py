@@ -10,6 +10,9 @@ from modules.auth.functions import Checker
 from datetime import timezone, datetime, timedelta
 import secrets
 from modules.auth.email import mail_sender
+from fastapi.responses import RedirectResponse
+from modules.auth.oauth import build_aut_url, ex_code_for_token, fetch_user
+from l_env import FRONTEND_URL
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -186,3 +189,15 @@ def send_pass(data: send_m, db: Session = Depends(get_db)):
         # check_pass("sssssss", hash_pass("wdssssss")) #dummy for sec
     print(f"[DEV ONLY] reset code for {check.email}: {code}")
     return True
+
+
+@router.get("/42/login")
+def oauth_login(response:Response):
+    state = secrets.token_urlsafe(32) #why 32
+    response = RedirectResponse(build_aut_url(state))
+    response.set_cookie("oauth_state", state, nax_age=600, httponly=True, secure=True, smesite="lax")
+    return response
+
+@router.get("/42/callback")
+def oath_callback(code: str, state: str, oath_state: str | None = Cookie(None), response: Response = None, db: Session = Depends(get_db)):
+    pass

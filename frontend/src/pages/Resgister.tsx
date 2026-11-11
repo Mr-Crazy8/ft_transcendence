@@ -22,7 +22,6 @@ export default function Register() {
     e.preventDefault()
     setError(null)
 
-    // 👈 1. Add the validation check here
     if (password !== verifyPassword) {
       setError('Passwords do not match.')
       return

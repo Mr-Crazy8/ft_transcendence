@@ -72,6 +72,7 @@ class user(Base):
     # edited_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
+    fortytwo_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
 
 def hash_pass(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()

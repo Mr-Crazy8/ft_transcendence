@@ -45,7 +45,7 @@ export default function Profile() {
      const handleLogout = async () => {
     try {
       await fetch('/auth/logout', { credentials: 'include' })
-      window.location.href = '/login' // 👈 Hard reload kills the loop
+      window.location.href = '/login'
     } catch (error) {
       console.error('Failed to logout', error)
       window.location.href = '/login'
@@ -102,7 +102,7 @@ export default function Profile() {
             </svg>
           </button>
           
-          {/* 👈 Avatar now triggers logout */}
+
           <button 
             onClick={handleLogout}
             title="Log out"
@@ -115,10 +115,8 @@ export default function Profile() {
         </div>
       </header>
 
-      {/* ───────── Main Layout Wrapper ───────── */}
       <div className="flex-1 flex overflow-hidden">
         
-        {/* Left Sidebar Nav */}
         <aside className="w-60 bg-[#0D0E12] border-r border-[#1B1D25] shrink-0 hidden md:flex flex-col py-6 px-4">
           <nav className="space-y-1 flex-1">
             <a className="flex items-center gap-3 px-3 py-2 text-[13px] font-medium text-gray-400 hover:text-gray-100 rounded-md transition-colors group" href="#">
@@ -161,7 +159,6 @@ export default function Profile() {
             </a>
           </nav>
           
-          {/* 👈 Sidebar Logout Button */}
           <div className="pt-4 border-t border-[#1B1D25] mt-auto">
             <button 
               onClick={handleLogout}
@@ -176,7 +173,6 @@ export default function Profile() {
           </div>
         </aside>
 
-        {/* Main Content Scrollable Area */}
         <main className="flex-1 overflow-y-auto px-8 lg:px-12 py-8 bg-[#0D0E12] custom-scrollbar">
           <div className="max-w-[960px] mx-auto space-y-7">
             

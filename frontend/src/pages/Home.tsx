@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom'
+import Footer from "../components/footer"
+import Header from "../components/header"
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
 
-      <header className="w-full border-b border-white/[0.06] sticky top-0 z-50 bg-[#0c0d12]/90 backdrop-blur-md">
+      {/* <header className="w-full border-b border-white/[0.06] sticky top-0 z-50 bg-[#0c0d12]/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/" className="text-xl font-bold tracking-tight text-white hover:text-slate-200 transition-colors">
-            NexusLink
+            @42
           </Link>
           <nav className="flex items-center space-x-9 text-[13px] text-slate-300 font-normal">
             <a className="hover:text-white transition-colors" href="#difference">The difference</a>
@@ -15,8 +17,8 @@ export default function Home() {
             <a className="hover:text-white transition-colors" href="#community">Our community</a>
           </nav>
         </div>
-      </header>
-
+      </header> */}
+    <Header />
       <main>
 
         <section className="pt-24 pb-28 text-center px-6">
@@ -196,7 +198,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="w-full border-t border-white/[0.06] py-12 px-6">
+      {/* <footer className="w-full border-t border-white/[0.06] py-12 px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-center md:text-left">
             <span className="text-base font-bold text-white block mb-1.5 tracking-tight">@42</span>
@@ -210,7 +212,8 @@ export default function Home() {
             <a className="hover:text-slate-200 transition-colors" href="#community">Community</a>
           </nav>
         </div>
-      </footer>
+      </footer> */}
+      <Footer />
     </div>
   )
 }

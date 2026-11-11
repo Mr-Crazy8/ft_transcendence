@@ -1,6 +1,10 @@
 During the next meeting:
 - The detailed requirements for the README are specified in the README Requirements section at the end of this document.
 
+- add in register date of birth
+- reset password
+- either change bcrypt with other hashing pass like Argon2 or limit password size to less than 70 ☣️☣️☣️☣️☣️.
+
 Req:
 - Git must be used with clear and meaningful commit messages. The repository must
 show:
@@ -108,7 +112,7 @@ users.
 (while using Python: Django ORM, SQLAlchemy)
 
 P & P/T:
-What the Privacy Policy should cover
+What the Privacy cf should cover
 
 Who runs the service and how to contact you. A team email is fine.
 Data you collect: email, username, password (stored hashed), avatar, posts, chat messages, friend lists, and data received from the 42 API if you use OAuth.

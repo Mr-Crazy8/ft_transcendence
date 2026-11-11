@@ -94,3 +94,19 @@ sessionmaker() creates a factory that produces database sessions.
 alt to Base = DeclarativeBase()
 class Base(DeclarativeBase):
     pass
+
+
+
+
+npm create vite@latest frontend
+npm install react-router-dom
+
+
+
+LAYOUT:    flex | flex-col | grid | items-center | justify-between | justify-center | gap-N
+SPACING:   p-N | px-N | py-N | m-N | mt-N | mb-N | space-x-N | space-y-N
+COLORS:    bg-COLOR | text-COLOR | border-COLOR | hover:bg-COLOR
+SIZE:      w-full | w-N | h-full | h-N | max-w-SIZE | min-h-screen
+TEXT:      text-sm/lg/xl/2xl | font-bold | text-center | font-serif | font-sans
+BORDER:    border | border-2 | rounded | rounded-lg | rounded-full
+RESPONSIVE: PREFIX:CLASS (md:flex, lg:text-lg) where PREFIX = sm/md/lg/xl

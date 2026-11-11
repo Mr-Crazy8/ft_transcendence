@@ -9,6 +9,7 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Resgister'
 import Profile from './pages/Profile'
+import ResetPass from './pages/reset_pass'
 
 function App() {
   // const [count, setCount] = useState(0)
@@ -20,6 +21,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/Register" element={<Register />} />
         <Route path="/Profile" element={<Profile />} />
+        <Route path="/reset_pass" element={<ResetPass />} />
       </Routes>
     // </div> 
   )
