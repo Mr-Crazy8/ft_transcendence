@@ -1,4 +1,4 @@
-
+import {apiError} from '../utils/functions'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -18,7 +18,6 @@ export default function ResetPass() {
     const [success, setSuccess] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
 
-    // STEP 1: Request verification code
     const sendCode = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setError(null)
@@ -26,18 +25,18 @@ export default function ResetPass() {
         setLoading(true)
 
         try {
-            const res = await fetch('/send-password', {
+            const res = await fetch('/auth/send-password', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ email })
             })
 
             const body = await res.json().catch(() => ({}))
 
             if (!res.ok) {
-                setError(body.detail ?? 'Could not send verification code.')
+                // setError(body.detail ?? 'Could not send verification code.')
+                setError(apiError(body, 'Could not send verification code.'))
+
                 return
             }
 
@@ -50,7 +49,7 @@ export default function ResetPass() {
         }
     }
 
-    // STEP 2: Verify code
+
     const verifyCode = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setError(null)
@@ -58,7 +57,7 @@ export default function ResetPass() {
         setLoading(true)
 
         try {
-            const res = await fetch('/verify-reset-code', {
+            const res = await fetch('/auth/verify', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -69,7 +68,8 @@ export default function ResetPass() {
             const body = await res.json().catch(() => ({}))
 
             if (!res.ok) {
-                setError(body.detail ?? 'Invalid or expired verification code.')
+                // setError(body.detail ?? 'Invalid or expired verification code.')
+                setError(apiError(body, 'Invalid or expired verification code.'))
                 return
             }
 
@@ -82,7 +82,6 @@ export default function ResetPass() {
         }
     }
 
-    // STEP 3: Reset password
     const resetPassword = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setError(null)
@@ -96,7 +95,7 @@ export default function ResetPass() {
         setLoading(true)
 
         try {
-            const res = await fetch('/reset-password', {
+            const res = await fetch('/auth/reset-password', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -111,7 +110,9 @@ export default function ResetPass() {
             const body = await res.json().catch(() => ({}))
 
             if (!res.ok) {
-                setError(body.detail ?? 'Password reset failed. Try again.')
+                // setError(body.detail ?? 'Password reset failed. Try again.')
+                setError(apiError(body, 'Password reset failed. Try again.'))
+
                 return
             }
 
@@ -129,7 +130,7 @@ export default function ResetPass() {
         setLoading(true)
 
         try {
-            const res = await fetch('/forgot-password', {
+            const res = await fetch('/auth/send-password', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -140,7 +141,9 @@ export default function ResetPass() {
             const body = await res.json().catch(() => ({}))
 
             if (!res.ok) {
-                setError(body.detail ?? 'Could not resend code.')
+                // setError(body.detail ?? 'Could not resend code.')
+                setError(apiError(body, 'Could not resend code.'))
+
                 return
             }
 
@@ -156,7 +159,7 @@ export default function ResetPass() {
         <main className="min-h-screen flex items-center justify-center px-4">
             <div className="w-full max-w-md bg-[#141620] border border-[#292e3d] rounded-xl p-6">
 
-                {/* Header */}
+
                 <h1 className="text-2xl font-bold text-white mb-2">
                     {step === 'email' && 'Forgot Password'}
                     {step === 'verify' && 'Verify Your Email'}
@@ -174,7 +177,7 @@ export default function ResetPass() {
                         'Create a new password for your account.'}
                 </p>
 
-                {/* Progress */}
+
                 <div className="flex gap-2 mb-6">
                     {['email', 'verify', 'reset'].map((s, i) => {
                         const active =
@@ -191,7 +194,7 @@ export default function ResetPass() {
                     })}
                 </div>
 
-                {/* STEP 1: Email */}
+
                 {step === 'email' && (
                     <form onSubmit={sendCode} className="space-y-4">
 
@@ -225,7 +228,6 @@ export default function ResetPass() {
                     </form>
                 )}
 
-                {/* STEP 2: Verification */}
                 {step === 'verify' && (
                     <form onSubmit={verifyCode} className="space-y-4">
 
@@ -247,6 +249,7 @@ export default function ResetPass() {
                                     setCode(e.target.value.replace(/\D/g, ''))
                                 }
                                 required
+                                minLength={6}
                                 maxLength={6}
                                 className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb] tracking-widest"
                             />
@@ -271,7 +274,6 @@ export default function ResetPass() {
                     </form>
                 )}
 
-                {/* STEP 3: New password */}
                 {step === 'reset' && (
                     <form onSubmit={resetPassword} className="space-y-4">
 
@@ -327,7 +329,6 @@ export default function ResetPass() {
                     </form>
                 )}
 
-                {/* Messages */}
                 {error && (
                     <p className="text-sm text-red-400 mt-4">
                         {error}
@@ -340,7 +341,6 @@ export default function ResetPass() {
                     </p>
                 )}
 
-                {/* Back to login */}
                 <div className="mt-6 text-center">
                     <button
                         type="button"

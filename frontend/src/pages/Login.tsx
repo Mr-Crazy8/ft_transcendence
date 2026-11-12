@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Footer from "../components/footer"
 import Header from "../components/header"
+import {apiError} from '../utils/functions'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -45,7 +46,8 @@ export default function Login() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        setError(body.detail ?? 'Login failed. Please try again.')
+        // setError(body.detail ?? 'Login failed. Please try again.')
+        setError(apiError(body, 'Login failed. Please try again.'))
         return 
       }
 

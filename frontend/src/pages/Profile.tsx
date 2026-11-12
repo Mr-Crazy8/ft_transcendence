@@ -44,7 +44,8 @@ export default function Profile() {
 
      const handleLogout = async () => {
     try {
-      await fetch('/auth/logout', { credentials: 'include' })
+      // await fetch('/auth/logout', { credentials: 'include' })
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' })
       window.location.href = '/login'
     } catch (error) {
       console.error('Failed to logout', error)

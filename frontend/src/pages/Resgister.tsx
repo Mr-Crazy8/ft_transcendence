@@ -1,6 +1,6 @@
 import { useState, type FormEvent, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-
+import { apiError } from '../utils/functions'
 export default function Register() {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -10,13 +10,13 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
 
-    useEffect(() => {
-    fetch('/auth/me')
-      .then((res) => {
-        if (res.ok) navigate('/profile') 
-      })
-      .catch(() => {})
-  }, [navigate])
+    useEffect(() => 
+    {
+      fetch('/auth/me', { credentials: 'include' }).then((res) => {
+        if (res.ok)
+          navigate('/profile') 
+      }).catch(() => {})
+    }, [navigate])
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -38,7 +38,8 @@ export default function Register() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        setError(body.detail ?? 'Registration failed. Please try again.')
+        // setError(body.detail ?? 'Registration failed. Please try again.')
+        setError(apiError(body, 'Registration failed. Please try again.'))
         return
       }
 
@@ -122,6 +123,8 @@ export default function Register() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
+                    minLength={3}
+                    maxLength={20}
                     className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb] transition-colors"
                   />
                 </div>

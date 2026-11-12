@@ -12,7 +12,7 @@ back:
 	@echo "Run backend"
 	cd backend/app && uvicorn main:app --reload --port 8000
 up:
-	@mkdir -p /home/codespace/data/postgres
+	@mkdir -p /home/${USER}/data/postgres
 	@docker compose -f docker_compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
 	@until docker exec ft_transcendence-postgresql-1 pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
@@ -31,5 +31,7 @@ clean: down
 
 fclean: clean
 	sudo rm -fr /home/${USER}/data
+# 	rm -fr /home/${USER}/data
+
 
 re: fclean up
