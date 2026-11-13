@@ -12,14 +12,20 @@ from sqlalchemy.orm import Session
 from .modules.auth.crypt import Envelope
 from .modules.auth.sessions import get_current_user
 from .modules.auth.router import router
+import socketio
+from app.socket_manager import sio, sio_app
+from app.modules.chat import socket_handlers
+from app.modules.chat.router import router as chat_router
 
 init_db()
 
 app = FastAPI()
+app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
+
 
 limiter = Limiter(key_func=get_remote_address)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(router)
-
+app.include_router(chat_router)

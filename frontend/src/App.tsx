@@ -1,11 +1,20 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Sidebar from './components/ui/Sidebar'
 import NotificationSection from './components/NotificationSection'
 import MessageBubble from './components/chat/MessageBubble'
 import MessageComposer from './components/chat/MessageComposer'
 import ConversationListPane from './components/chat/ConversationListPane'
-import { mockMessages, mockConversations, type Message } from './data/mockMessages'
+
 import TopNavbar from './components/ui/TopNavbar'
+
+import { chatApi } from './api/chatApi'
+
+import { socketManager } from './api/socket'
+
+import type { ConversationResponse, MessageRespone} from './types/api'
+
+
+
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings' 
 

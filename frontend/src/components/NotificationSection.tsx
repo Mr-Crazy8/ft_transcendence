@@ -1,6 +1,6 @@
 import NotificationItem from "./NotificationItem"
-import { mockNotifications } from "../data/mockNotifications"
-import { useState } from "react"
+
+import { useState, useEffect } from "react"
 
 
 type SectionLabelProps = {
