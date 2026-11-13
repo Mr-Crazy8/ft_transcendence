@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ConversationItem from "./ConversationItem";
+import { chatApi } from "../../api/chatApi";
+import type { ConversationResponse } from "../../types/api";
 import { mockConversations } from "../../data/mockMessages";
+import type { Conversation } from "../../data/mockMessages";
 
 type ConversationListPaneProps = {
     selectedConversationId: string

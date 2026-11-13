@@ -4,16 +4,14 @@ import NotificationSection from './components/NotificationSection'
 import MessageBubble from './components/chat/MessageBubble'
 import MessageComposer from './components/chat/MessageComposer'
 import ConversationListPane from './components/chat/ConversationListPane'
-
-import TopNavbar from './components/ui/TopNavbar'
-
 import { chatApi } from './api/chatApi'
-
 import { socketManager } from './api/socket'
+import TopNavbar from './components/ui/TopNavbar'
+import { ConversationResponse, MessageResponse } from './types/api'
 
-import type { ConversationResponse, MessageResponse} from './types/api'
+type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 
-type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings' 
+const currentUserId = 1 // Placeholder for the current authenticated user's ID 
 
 
 
@@ -61,7 +59,7 @@ export default function App() {
 
 
   const conversationMessages = messages.filter(
-    (msg) => msg.conversationId === Number(selectedConversationId)
+    (msg) => msg.conversation_id === Number(selectedConversationId)
   )
 
   const handleSendMessage = (text: string) => {
@@ -86,7 +84,7 @@ export default function App() {
 
           <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-          {activeTab === 'notifications' && <NotificationSection/>}
+          {activeTab === 'notifications' && <NotificationSection key={NotificationsRefresh} />}
 
           {activeTab === 'messages' && (
             <div className="flex flex-col md:flex-row flex-1  overflow-hidden">
@@ -104,15 +102,15 @@ export default function App() {
               <div className="flex-1 flex flex-col h-full bg-[#14151C]">
                     <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
                           <h1 className="text-sm font-semibold text-[#F4F4F7]">
-                            {selectedConversation?.participants[0]?.user?.username || 'Select a conversation'}
+                            {selectedConversation?.id ? `Conversation ${selectedConversation.id}` : 'Select a conversation'}
                           </h1>
                     </div>
                     <div className="flex-1 p-4 overflow-y-auto space-y-3">
                       {conversationMessages.map((msg) => (
-                        <MessageBubble 
+                        <MessageBubble
                           key={msg.id}
                           message={msg}
-                          isCurrentUser={msg.senderId === 'current-user'}
+                          isCurrentUser={msg.sender_id === currentUserId}
                         />
                       ))}
                       {conversationMessages.length === 0 && (
@@ -215,7 +213,7 @@ export default function App() {
 //                         <MessageBubble
 //                         key={msg.id}
 //                         message={msg}
-//                         isCurrentUser={msg.senderId === 'current-user'}
+//                         isCurrentUser={msg.sender_id === currentUserId}
 //                         />
 //                       ))}
 //                       {conversationMessages.length === 0 && (
