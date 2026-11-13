@@ -11,41 +11,69 @@ import { chatApi } from './api/chatApi'
 
 import { socketManager } from './api/socket'
 
-import type { ConversationResponse, MessageRespone} from './types/api'
-
-
-
+import type { ConversationResponse, MessageResponse} from './types/api'
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings' 
 
+
+
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavigationTab>('notifications')
-  const [messages, setMessages] = useState<Message[]>(mockMessages)
-  const [selectedConversationId, setSelectedConversationId] = useState<string>(
-    mockConversations[0].id
-  )
+  const [messages, setMessages] = useState<MessageResponse[]>([])
+  const [selectedConversationId, setSelectedConversationId] = useState<string>('')
+  const [conversations, setConversations] = useState<ConversationResponse[]>([])
+  const [NotificationsRefresh, setNotificationsRefresh] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const selectedConversation = mockConversations.find(
-    (c) => c.id === selectedConversationId
+
+  useEffect(() => {
+    chatApi.fetchConversations().then(setConversations).catch(console.error)
+  }, [])
+
+
+  
+  useEffect(() => {
+
+    socketManager.on('message:new', (newMessage: MessageResponse) => {setMessages(prev => [...prev, newMessage])})
+
+    socketManager.on('notification:new', () => {setNotificationsRefresh(prev => prev + 1)})
+
+    return () => {
+      socketManager.off('message:new')
+      socketManager.off('notification:new')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!selectedConversationId) return
+
+    chatApi.fetchMessages(Number(selectedConversationId)).then(setMessages).catch(console.error)
+  }, [selectedConversationId])
+
+
+
+
+  const selectedConversation = conversations.find(
+    (c) => c.id === Number(selectedConversationId)
   )
 
+
+
   const conversationMessages = messages.filter(
-    (msg) => msg.conversationId === selectedConversationId
+    (msg) => msg.conversationId === Number(selectedConversationId)
   )
 
   const handleSendMessage = (text: string) => {
-    const newMessage: Message = {
-      id: `msg-${Date.now()}`,
-      conversationId: selectedConversationId,
-      senderId: 'current-user',
-      content: text,
-      createdAt: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    }
-    setMessages((prev) => [...prev, newMessage])
+    if (!selectedConversationId) return
+
+
+    try {
+      socketManager.emit('message:send', {
+        conversation_id: Number(selectedConversationId),
+        content: text
+      })
+    } catch (error) { console.error('Error sending message: ', error) }
   }
 
   return (
@@ -76,7 +104,7 @@ export default function App() {
               <div className="flex-1 flex flex-col h-full bg-[#14151C]">
                     <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
                           <h1 className="text-sm font-semibold text-[#F4F4F7]">
-                            {selectedConversation?.participantName || 'Select a conversation'}
+                            {selectedConversation?.participants[0]?.user?.username || 'Select a conversation'}
                           </h1>
                     </div>
                     <div className="flex-1 p-4 overflow-y-auto space-y-3">
