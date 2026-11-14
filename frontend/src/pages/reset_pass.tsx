@@ -1,6 +1,8 @@
 import {apiError} from '../utils/functions'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Footer from '../components/footer'
+import Header from '../components/header'
 
 type Step = 'email' | 'verify' | 'reset'
 
@@ -156,6 +158,8 @@ export default function ResetPass() {
     }
 
     return (
+        <div>
+        <Header />
         <main className="min-h-screen flex items-center justify-center px-4">
             <div className="w-full max-w-md bg-[#141620] border border-[#292e3d] rounded-xl p-6">
 
@@ -352,5 +356,8 @@ export default function ResetPass() {
                 </div>
             </div>
         </main>
+        <Footer />
+        </div>
+
     )
 }
