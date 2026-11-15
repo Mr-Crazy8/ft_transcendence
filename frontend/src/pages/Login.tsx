@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Footer from "../components/footer"
 import Header from "../components/header"
 import LoginCom from '../components/login'
+import {api, setAccessToken} from '../utils/api'
 
 export default function Login() {
   const [checkingAuth, setCheckingAuth] = useState(true)
@@ -12,8 +13,9 @@ export default function Login() {
     let isMounted = true
     // try change isMonted with AbortController
 
-    fetch('/auth/me', { credentials: 'include' })
-      .then((res) => {
+//    fetch('/auth/me', { credentials: 'include' })
+
+    api('/auth/me').then((res) => {
         if (res.ok && isMounted) {
           navigate('/profile')
         } else if (isMounted) {
@@ -21,7 +23,8 @@ export default function Login() {
         }
       })
       .catch(() => {
-        if (isMounted) setCheckingAuth(false)
+        if (isMounted)
+		setCheckingAuth(false)
       })
 
     return () => { isMounted = false }

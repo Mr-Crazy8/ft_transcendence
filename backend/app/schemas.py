@@ -22,6 +22,20 @@ class user_create(BaseModel):
         return v
     # check about bcrypt max password
 
+class update_username(BaseModel):
+    username: str=Field(min_length=3, max_length=20)
+
+class change_pass(BaseModel):
+    c_password: str=Field(min_length=8, max_length=72)
+    n_password: str=Field(min_length=8, max_length=72)
+
+    @field_validator("n_password")
+    @classmethod
+    def c(cls, v: str) -> str:
+        if len(v.encode()) > 72:
+            raise ValueError("Password is too long")
+        return v
+
 class reset(BaseModel):
     email: Email
     password: str=Field(min_length=8, max_length=72)

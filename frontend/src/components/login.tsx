@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'                                   
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'       
 import {apiError} from '../utils/functions'
+import {api, setAccessToken} from '../utils/api'
                                                            
 export default function LoginCom()
 {
@@ -17,10 +18,11 @@ export default function LoginCom()
     setLoading(true)
 
     try {
-      const res = await fetch(`/auth/login`, {
+//      const res = await fetch(`/auth/login`, {
+	const res = await api('/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+//        credentials: 'include',
         body: JSON.stringify({ email, password }),
       })
 
@@ -31,6 +33,8 @@ export default function LoginCom()
         return 
       }
 
+      const data = await res.json()
+      setAccessToken(data.access_token)
       navigate('/profile')
     } catch {
       setError('Cannot reach the server. Please try again in a moment.')

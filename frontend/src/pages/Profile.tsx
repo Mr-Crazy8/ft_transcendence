@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import {api, setAccessToken} from '../utils/api'
+
 
 type User = {
   id: number
@@ -16,10 +18,10 @@ export default function Profile() {
       useEffect(() => {
     let isMounted = true
 
-    fetch('/auth/me', { credentials: 'include' })
-      .then((res) => {
+//    fetch('/auth/me', { credentials: 'include' })
+      api('/auth/me').then((res) => {
         if (res.status === 401) {
-          if (isMounted) navigate('/login') // 👈 Only navigate if still mounted
+          if (isMounted) navigate('/login')
           return null
         }
         if (!res.ok) throw new Error('Server error')
@@ -45,11 +47,16 @@ export default function Profile() {
      const handleLogout = async () => {
     try {
       // await fetch('/auth/logout', { credentials: 'include' })
-      await fetch('/auth/logout', { method: 'POST', credentials: 'include' })
-      window.location.href = '/login'
+      await api('/auth/logout', { method: 'POST'})
+//      window.location.href = '/login'
     } catch (error) {
       console.error('Failed to logout', error)
-      window.location.href = '/login'
+  //    window.location.href = '/login'
+    }
+    finally
+    {
+	    setAccessToken(null)
+	    window.location.href = '/login'
     }
   }
 

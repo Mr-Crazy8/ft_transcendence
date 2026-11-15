@@ -15,9 +15,7 @@ up:
 	@mkdir -p /home/${USER}/data/postgres
 	@docker compose -f docker_compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
-	@until docker exec ft_transcendence-postgresql-1 pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
-		sleep 1; \
-	done
+	sleep 2
 	@echo "PostgreSQL is ready!"
 
 restart:

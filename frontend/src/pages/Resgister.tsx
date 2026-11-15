@@ -3,18 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import RegisterCom from '../components/Register'
 import Header from '../components/header'
 import Footer from '../components/footer'
-
+import {api} from '../utils/api'
 
 export default function Register() {
   const navigate = useNavigate()
 
     useEffect(() => 
     {
-      fetch('/auth/me', { credentials: 'include' }).then((res) => {
-        if (res.ok)
-          navigate('/profile') 
-      }).catch(() => {})
-    }, [navigate])
+	    api('/auth/me').then((res) => {if (res.ok) navigate('/profile')}).catch(() => {})}, [navigate])
+
+//      fetch('/auth/me', { credentials: 'include' }).then((res) => {
+//        if (res.ok)
+//          navigate('/profile') 
+//      }).catch(() => {})
+//    }, [navigate])
 
 
   return (
