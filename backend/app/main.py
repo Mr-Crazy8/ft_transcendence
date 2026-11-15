@@ -1,27 +1,19 @@
-# import os
+from fastapi import FastAPI
+from databases import db_init
+from contextlib import asynccontextmanager 
+from schemas import user_create, user_login
+from router import router as auth
+from modules.posts.router import router as posts
+#from modules.chat.router import router as chat
 
-from fastapi import FastAPI, status, Depends, Request, Response
-from fastapi.responses import HTMLResponse
-from .database import init_db, get_db
-from app.modules.auth.sessions import make_token
-from app.modules.auth.schemas import UserCreate, UserLogin, UserRead
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
-from sqlalchemy.orm import Session
-from .modules.auth.crypt import Envelope
-from .modules.auth.sessions import get_current_user
-from .modules.auth.router import router as auth
-from .modules.chat.router import router as chat
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db_init()
+    yield
 
-init_db()
+app = FastAPI(lifespan=lifespan)
 
-app = FastAPI()
 
-limiter = Limiter(key_func=get_remote_address)
-
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(auth)
-app.include_router(chat)
-
+app.include_router(posts)
+#app.include_router(chat)

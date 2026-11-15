@@ -11,9 +11,12 @@ frontend/.turbo/
 
 backend/.venv/
 backend/venv/
+backend/.env
 backend/__pycache__/
 backend/**/__pycache__/
+backend/app/__pycache__
 
+.env
 
 backend/.pytest_cache/
 backend/.mypy_cache/
