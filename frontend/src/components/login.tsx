@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'       
 import {apiError} from '../utils/functions'
 import {api, setAccessToken} from '../utils/api'
+import Signin from  '../components/Signin'
                                                            
 export default function LoginCom()
 {
@@ -104,6 +105,8 @@ export default function LoginCom()
                   </button>
                 </div>
 
+                <Signin />
+
                 <div className="pt-2 flex items-center justify-center gap-4 text-xs">
                   <div>
                     <span className="text-gray-400">New here? </span>
@@ -124,6 +127,7 @@ export default function LoginCom()
                       Reset
                     </Link>
                   </div>
+
                 </div>
               </form>
             </div>

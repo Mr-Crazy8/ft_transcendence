@@ -24,10 +24,10 @@ if not SECRET_KEY:
     raise RuntimeError("SESSION_SECRET is not set -- check backend/.env")
 
 
-# FORTYTWO_CLIENT_ID = os.getenv("FORTYTWO_CLIENT_ID")
-# FORTYTWO_CLIENT_SECRET = os.getenv("FORTYTWO_CLIENT_SECRET")
-# FORTYTWO_REDIRECT_URI = os.getenv("FORTYTWO_REDIRECT_URI", "https://crispy-fortnight-jv5wr7q9xvxf56q7-8000.app.github.dev/auth/42/callback")
-# FRONTEND_URL = os.getenv("FRONTEND_URL", "https://crispy-fortnight-jv5wr7q9xvxf56q7-8000.app.github.dev")
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "https://localhost:8000/auth/google/callback")
+FRONTEND_URL = os.getenv("FRONTEND_URL",  "https://localhost/profile")
 
-# if not FORTYTWO_CLIENT_ID or not FORTYTWO_CLIENT_SECRET:
-#     raise RuntimeError("FORTYTWO_CLIENT_ID and FORTYTWO_CLIENT_SECRET must be set in .env")
+if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+     raise RuntimeError("CHECK GOOGLE CREDENTIEL must be set in .env")

@@ -5,16 +5,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 #from modules.auth.session import set_session_cookie, get_current_user,  delete_session
-from modules.auth.session import delete_session, get_current_user
+from modules.auth.session import delete_session, get_current_user, set_refresh_cookie_simple
 from modules.auth.functions import Checker
 from datetime import timezone, datetime, timedelta
 import secrets
 from modules.auth.email import mail_sender
 from fastapi.responses import RedirectResponse
 from modules.auth.tokens import ac_token, decode_token
-
-# from modules.auth.oauth import build_aut_url, ex_code_for_token, fetch_user
-# from l_env import FRONTEND_URL
+from modules.auth.oauth import build_aut_url, ex_code_for_token, fetch_user
+from l_env import FRONTEND_URL
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -211,16 +210,62 @@ def send_pass(data: send_m, db: Session = Depends(get_db)):
     return True
 
 
-# @router.get("/42/login")
-# def oauth_login(response:Response):
-#     state = secrets.token_urlsafe(32) #why 32
-#     response = RedirectResponse(build_aut_url(state))
-#     response.set_cookie("oauth_state", state, nax_age=600, httponly=True, secure=True, smesite="lax")
-#     return response
+@router.get("/google/login")
+def oauth_login():
+    state = secrets.token_urlsafe(32) # why 32
+    resp = RedirectResponse(build_aut_url(state))
+    resp.set_cookie("oauth_state", state, max_age=600, httponly=True, secure=True, samesite="lax")
+    return resp
 
-# @router.get("/42/callback")
-# def oath_callback(code: str, state: str, oath_state: str | None = Cookie(None), response: Response = None, db: Session = Depends(get_db)):
-#     pass
+@router.get("/google/callback")
+def oath_callback(code: str | None = None, state: str | None = None, oauth_state: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
+    pass
+    if error or not code or not state:
+        return RedirectResponse(f"{FRONTEND_URL}/login?error=oauth_cancelled")
+    if not oauth_state or oauth_state != state:
+        return RedirectResponse(f"{FRONTEND_URL}/login?error=csrf")
+    
+    try:
+        access_token = ex_code_for_token(code)
+        info = fetch_user(access_token)
+    except Exception as e:
+        print(f"[WARN] G OAUTH failed this is why : {e}")
+        return RedirectResponse(f"{FRONTEND_URL}/login?error=oauth_failed")
+    search = db.execute(select(user).where(user.google_id == info["google_id"])).scalar_one_or_none()
+    if search:
+        resp = RedirectResponse(FRONTEND_URL)
+        set_refresh_cookie_simple(resp, search.id, search.token)
+        resp.delete_cookie("oauth_state")
+        return resp
+
+    email_taken = db.execute(select(user).where(user.email == info["email"])).scalar_one_or_none()
+    if email_taken:
+        return RedirectResponse(f"{FRONTEND_URL}/login?error=email_in_use")
+    
+    base = info["name"].replace(" ", "_")[:17]
+    username = base
+    n = 1
+    while db.execute(select(user).where(user.username == username)).scalar_one_or_none():
+        n += 1
+        username = f"{base}_{n}"[:20]
+    
+    new_user = user(username=username, email=info["email"], password=hash_pass(secrets.token_urlsafe(32)), google_id=info["google_id"])
+    db.add(new_user)
+    
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return RedirectResponse(f"{FRONTEND_URL}/login?error=created_failed")
+    db.refresh(new_user)
+
+    resp = RedirectResponse(FRONTEND_URL)
+    set_refresh_cookie_simple(resp, new_user.id , new_user.token)
+    resp.delete_cookie("oauth_state")
+    return resp
+        
+
+
 
 @router.patch("/me", status_code=200)
 def update_my_username(data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):

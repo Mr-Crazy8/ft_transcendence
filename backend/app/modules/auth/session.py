@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from schemas import user
 from databases import get_db
 from l_env import SECRET_KEY
-from modules.auth.tokens import decode_token
+from modules.auth.tokens import decode_token, ac_token
 
 
 # load_dotenv()
@@ -88,4 +88,5 @@ def delete_session(response: Response) -> None:
    # response.delete_cookie(key="Session", path="/", secure=True, httponly=True, samesite="lax")
    response.delete_cookie("refresh", path="/auth/refresh")
    
-
+def set_refresh_cookie_simple(resp, user_id: int, token_v: int) -> None:
+    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 24*2, httponly=True, secure=True, samesite="lax", path="/auth/refresh")
