@@ -66,7 +66,7 @@ class MessageService:
     @staticmethod
     def get_history(db, conversation_id, limit: int = 50, offset: int = 0):
         rows = db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at.desc(), Message.id.desc()).offset(offset).limit(limit)).all()
-        return list(revesed(rows))
+        return list(reversed(rows))
 
     @staticmethod
     def create(db, conversation_id, sender_id, content):
@@ -75,7 +75,7 @@ class MessageService:
 
         conversation = db.get(Conversation, conversation_id)
         if conversation is not None:
-            conversation.updated_at - datetime.utcnow()
+            conversation.updated_at = datetime.utcnow()
 
         db.commit()
         db.refresh(message)

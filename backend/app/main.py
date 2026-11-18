@@ -20,5 +20,5 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(router)
 app.include_router(chat_router)
 
-socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockers")
+socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
 

@@ -28,7 +28,7 @@ def _extract_session_token(environ: dict):
     except CookieError:
         return None
 
-    session = cookie.get("Session")
+    session = cookies.get("Session")
     return session.value if session else None
 
 
