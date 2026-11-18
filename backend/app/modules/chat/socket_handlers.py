@@ -1,7 +1,10 @@
-from auth.socket_manager import sio
-from auth.session import read_token
-from auth.main import SessionLocal, User
+from http.cookies import CookieError, SimpleCookie
+
+from app.database import SessionDB, User
+from app.modules.auth.sessions import read_token
+from app.socket_manager import sio
 from .service import ConversationService, MessageService
+
 
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
 
@@ -12,17 +15,21 @@ def _extract_session_token(environ: dict):
     headers = dict(environ.get("asgi.scope", {}).get("headers", []))
     cookie_bytes = headers.get(b"cookie")
 
-    if not cookie_bytes:
-        cookie_str = environ.get("HTTP_COOKIE", "")
+    if cookie_bytes:
+        cookie_str = cookie_bytes.decode("latin-1")
     else:
-        cookie_str = cookie_bytes.decode("utf-8")
-    
-    for part in cookie_str.split(";"):
-        part = part.strip()
-        if part.startswith("session="):
-            return part.split("=", 1)[1]
-    return None 
+        cookie_str = environ.get("HTTP_COOKIE", "")
 
+    if not cookie_str:
+        return None
+    cookies = SimpleCookie()
+    try:
+        cookies.load(cookie_str)
+    except CookieError:
+        return None
+
+    session = cookie.get("Session")
+    return session.value if session else None
 
 
 @sio.on("connect")
@@ -33,7 +40,7 @@ async def connect(sid, environ, auth: dict | None = None):
     user_id = read_token(session_token)
     if user_id is None:
         return False # Reject connection if session token is invalid
-    db = SessionLocal()
+    db = SessionDB()
     try:
         user = db.get(User, user_id)
         if not user:
@@ -66,7 +73,7 @@ async def join_conversation(sid: str, data: dict):
     conversation_id = data.get("conversation_id")
     if not conversation_id:
         return
-    db = SessionLocal()
+    db = SessionDB()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
@@ -100,7 +107,7 @@ async def send_message(sid: str, data: dict):
     content = data.get("content")
     if not conversation_id or not content:
         return
-    db = SessionLocal()
+    db = SessionDB()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return

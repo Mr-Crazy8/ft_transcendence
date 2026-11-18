@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.main import get_db,  User
+from app.database import get_db, User
+from app.modules.auth.sessions import get_current_user
+from app.socket_manager import sio
+
 from .service import ConversationService, MessageService, NotificationService
 from .schemas import ConversationResponse, MessageResponse, NotificationResponse, ConversationCreate
-from app.socket_manager import sio
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -12,13 +14,13 @@ router = APIRouter(prefix="/chat", tags=["Chat"])
 async def get_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return ConversationService.get_all(db, user_id=current_user.id)
 
-
+ 
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
-async def get_conversation(conversation_id: int,db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
+async def get_conversation(conversation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
     
-    if ConversationService.is_participant(db, conversation_id, current_user.id) is False:
+    if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     conversation = ConversationService.get_by_id(db, conversation_id)
 
@@ -29,10 +31,9 @@ async def get_conversation(conversation_id: int,db: Session = Depends(get_db), c
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
 async def get_conversation_messages(conversation_id: int, limit: int = 50, offset: int = 0, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if ConversationService.is_participant(db, conversation_id, current_user.id) is False:
+    if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
-    messages = MessageService.get_history(db, conversation_id, limit, offset)
-    return messages
+    return MessageService.get_history(db, conversation_id, limit, offset)
 
 
 
