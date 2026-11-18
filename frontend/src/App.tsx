@@ -7,7 +7,7 @@ import ConversationListPane from './components/chat/ConversationListPane'
 import { chatApi } from './api/chatApi'
 import { socketManager } from './api/socket'
 import TopNavbar from './components/ui/TopNavbar'
-import { ConversationResponse, MessageResponse } from './types/api'
+import type { ConversationResponse, MessageResponse } from './types/api'
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 

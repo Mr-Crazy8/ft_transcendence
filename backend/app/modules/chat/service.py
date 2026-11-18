@@ -1,4 +1,4 @@
-from auth.socket_manager import sio
+from app.socket_manager import sio
 from sqlalchemy import select, func
 from .models import Conversation, ConversationParticipant, Message, Notification
 
