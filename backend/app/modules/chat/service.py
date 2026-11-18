@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from app.socket_manager import sio
 from .models import Conversation, ConversationParticipant, Message, Notification
 
@@ -80,6 +80,27 @@ class MessageService:
         db.commit()
         db.refresh(message)
         return message
+
+
+    @staticmethod
+    def mark_read(db, conversation_id, user_id):
+        db.execute(update(Message).where(
+            Message.conversation_id == conversation_id,
+            Message.sender_id != user_id,
+            Message.is_read.is_(False),
+            ).values(is_read=True)
+        )
+        db.commit()
+
+    @staticmethod
+    def unread_count(db, conversation_id, user_id):
+        return db.scalar(
+            select(func.count(Message.id)).where(
+                Message.conversation_id == conversation_id,
+                Message.sender_id != user_id,
+                Message.is_read.is_(False),
+            )
+        ) or 0
 
 
 #NotificationService

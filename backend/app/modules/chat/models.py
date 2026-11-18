@@ -1,7 +1,9 @@
 from datetime import datetime
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Index, UniqueConstraint, Text, JSON
 from sqlalchemy.orm import relationship, Mapped, mapped_column
-from app.database import Base
+from app.database import Base, User
+
+
 
 
 class Conversation(Base):
@@ -10,8 +12,13 @@ class Conversation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default= datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default= datetime.utcnow, onupdate=datetime.utcnow)
     participants: Mapped[list["ConversationParticipant"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
-    messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
+    messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan", order_by="Message.id")
 
+    @property
+    def last_message(self) -> str | None :
+        return self.messages[-1].content if self.messages else None
+
+    
 
 
 class ConversationParticipant(Base):
@@ -24,7 +31,11 @@ class ConversationParticipant(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("Users.id", ondelete="CASCADE"), index=True)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="participants")
+    user: Mapped["User"] = relationship("User")
 
+    @property
+    def username(self) -> str:
+        return self.user.username if self.user else ""
 
 class Message(Base):
     __tablename__ = "messages"
@@ -34,6 +45,7 @@ class Message(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
     sender_id: Mapped[int] = mapped_column(ForeignKey("Users.id", ondelete="CASCADE"))
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean,  default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
 

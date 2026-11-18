@@ -19,4 +19,6 @@ export const chatApi = {
 
     markNotificationAsRead: (notificationId: number) =>
         client.post<NotificationResponse>(`/chat/notifications/${notificationId}/read`),
+    
+    fetchNotifications: () => client.get<NotificationResponse[]>('/chat/notifications'),
 }

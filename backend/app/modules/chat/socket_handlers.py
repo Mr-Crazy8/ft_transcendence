@@ -1,9 +1,10 @@
 from http.cookies import CookieError, SimpleCookie
-
+from sqlalchemy import select
 from app.database import SessionDB, User
 from app.modules.auth.sessions import read_token
 from app.socket_manager import sio
-from .service import ConversationService, MessageService
+from .models import ConversationParticipant
+from .service import ConversationService, MessageService, notify_user
 
 
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
@@ -113,17 +114,28 @@ async def send_message(sid: str, data: dict):
             return
         message = MessageService.create(db, conversation_id, user_id, content)
         room = f"conversation_{conversation_id}"
+        sender = db.get(User, user_id)
 
         payload = {
             "id": message.id,
             "conversation_id": message.conversation_id,
             "sender_id": message.sender_id,
+            "sender_username": sender.username if sender else None,
             "content": message.content,
             "created_at": message.created_at.isoformat() if message.created_at else None,
             }
         
         await sio.emit("message:new", payload, room=room)
         print(f"[Socket] User {user_id} sent message to room {room}")
+
+        participants = db.scalars(
+            select(ConversationParticipant).where(
+                ConversationParticipant.conversation_id == conversation_id
+            )
+        ).all()
+        for participant in participants:
+            if participant.user_id != user_id:
+                await notify_user(db, participant.user_id, f"New message from {sender.username if sender else 'someone'}: {content[:60]}",)
     finally:
         db.close()
 

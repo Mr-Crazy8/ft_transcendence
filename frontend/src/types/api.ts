@@ -1,6 +1,7 @@
 export interface ConversationParticipantResponse {
     id: number;
     user_id: number;
+    username: string;
 }
 
 export interface ConversationResponse {
@@ -8,6 +9,8 @@ export interface ConversationResponse {
     created_at: string;
     updated_at: string;
     participants: ConversationParticipantResponse[];
+    last_message: string | null;
+    unread_count: number;
 }
 
 
