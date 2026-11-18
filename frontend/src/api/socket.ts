@@ -1,17 +1,16 @@
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = '/sockets';
-
 
 class SocketManager {
     private socket: Socket | null = null;
 
 
-    connect(token: string): void {
+    connect(): void {
         if (this.socket?.connected) return;
 
-        this.socket = io(SOCKET_URL, {
-            auth: { token },
+        this.socket = io('/', {
+            path: '/sockets',
+            withCredentials: true,
             transports: ['websocket', 'polling'],
         });
 

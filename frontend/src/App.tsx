@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Sidebar from './components/ui/Sidebar'
 import NotificationSection from './components/NotificationSection'
 import MessageBubble from './components/chat/MessageBubble'
 import MessageComposer from './components/chat/MessageComposer'
 import ConversationListPane from './components/chat/ConversationListPane'
-import { chatApi } from './api/chatApi'
-import { socketManager } from './api/socket'
 import TopNavbar from './components/ui/TopNavbar'
+import { chatApi } from './api/chatApi'
+import { client } from './api/client'
+import { socketManager } from './api/socket'
 import type { ConversationResponse, MessageResponse } from './types/api'
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 
-const currentUserId = 1 // Placeholder for the current authenticated user's ID 
+//const currentUserId = 1 // Placeholder for the current authenticated user's ID 
 
 
 
@@ -23,6 +24,18 @@ export default function App() {
   const [conversations, setConversations] = useState<ConversationResponse[]>([])
   const [NotificationsRefresh, setNotificationsRefresh] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+
+  const joinedConversationId = useRef<number | null>(null)
+
+
+  useEffect(() => {
+    client.get<{ id: number}>('/auth/me').then((me) => setCurrentUserId(me.id)).catch((err) => console.error('Could not load current user:', err))
+  }, [])
+
+
+
+
 
 
   useEffect(() => {
@@ -33,20 +46,43 @@ export default function App() {
   
   useEffect(() => {
 
+    socketManager.connect()
+
     socketManager.on('message:new', (newMessage: MessageResponse) => {setMessages(prev => [...prev, newMessage])})
 
     socketManager.on('notification:new', () => {setNotificationsRefresh(prev => prev + 1)})
 
+
+    socketManager.on('connect', () => {
+      if (joinedConversationId.current !== null) {
+        socketManager.emit('conversation:join', { conversation_id: joinedConversationId.current})
+      }
+    })
+
+
     return () => {
       socketManager.off('message:new')
       socketManager.off('notification:new')
+      socketManager.disconnect()
     }
   }, [])
 
   useEffect(() => {
     if (!selectedConversationId) return
 
-    chatApi.fetchMessages(Number(selectedConversationId)).then(setMessages).catch(console.error)
+    const conversationId = Number(selectedConversation)
+    joinedConversationId.current = conversationId
+
+    socketManager.emit('conversation:join', { conversationId: conversationId})
+
+    chatApi.fetchMessages(conversationId).then(setMessages).catch(console.error)
+
+
+    return () => {
+      joinedConversationId.current = null
+      socketManager.emit('conversation:leave', { conversation_id: conversationId})
+      setMessages([])
+    }
   }, [selectedConversationId])
 
 
