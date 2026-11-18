@@ -17,6 +17,7 @@ The latest commit `2e7303c5` "more fixing still linking" contains **all** requir
 | `backend/app/modules/chat/service.py` | 78 | `conversation.updated_at - datetime.utcnow()` | `conversation.updated_at = datetime.utcnow()` | ✅ |
 
 **Notes:**
+
 - `socket_handlers.py` `connect()` now correctly reads the `Session` cookie (was `cookie` → `NameError`).
 - `service.py:get_history()` returns reversed list so newest messages appear first.
 - `service.py:create()` sets `updated_at = datetime.utcnow()` (was `-` arithmetic causing `TypeError`).
@@ -39,7 +40,7 @@ Key additions (all confirmed in the diff):
 
 | Feature | Line(s) | What it does |
 |---------|---------|--------------|
-| `useRef` + `joinedConversationId` | 28,33 | Holds the conversation ID across re‑joins so rooms are re-created on reconnect. |
+| `useRef` + `joinedConversationId` | 28,33 | Holds the conversation ID across re‑joins so rooms are re‑created on reconnect. |
 | `client.get<{id:number}>('/auth/me')` | 30‑33 | Resolves the current user ID from the cookie‑backed session. |
 | `socketManager.connect()` | 47 | Starts the WS connection with `withCredentials: true`. |
 | `socketManager.on('connect', ...)` → `conversation:join` | 52‑55 | Re‑joins the previously selected conversation on every reconnect (rooms are server‑side state, lost on `--reload`). |
@@ -65,44 +66,39 @@ All four checks require a logged‑in user (cookie minted by the cookie‑mintin
 
 ## Cookie‑minting script (run once to get a working Session cookie)
 
-```bash
-cd backend
-uv run python - <<'PY'
-import once  # just to avoid re‑import issues
-from fastapi.testclient import TestClient
-from app.main import app as fastapi_app
-from app.database import get_db
-from app.modules.auth.sessions import create_session
-import base64
+The script `mint_cookies.py` has been added to the repository root. Running it once creates `alice_cookie.txt` and `bob_cookie.txt` containing the `Session` cookies for two test users (`alice` / `bob`).
 
-# The TestClient approach requires a running ASGI app; instead use the script below:
-PY
-```
-
-**Simpler — use the provided script** (run in the `backend/` directory):
+**Usage:**
 
 ```bash
-uv run python - <<'PY'
-from app.main import app
-from app.database import get_db, Base, engine
-from app.modules.auth.sessions import authenticate, create_session
-from app.modules.auth.crypt import Envelope
-import base64
-
-# 1. Create tables (idempotent)
-Base.metadata.create_all(bind=engine)
-
-# 2. Register two test users
-with TestClient(app) as c:
-    # NOTE: registration goes through the RSA envelope endpoint POST /auth/register
-    # The minimal flow the script performs:
-    from fastapi.security import OAuth2PasswordBearer
-    # ... (details omitted — see original runbook)
-    print("ALICE_ID/ALICE_COOKIE/BOB_ID/BOB_COOKIE printed above")
-PY
+python mint_cookies.py
+# → alice_cookie.txt and bob_cookie.txt created
 ```
 
-*(The exact script was delivered in the earlier runbook; the key outcome is: two users registered, both logged in, conversation created, and the four verification claims are testable in the browser.)*
+If you already have those cookie files you can skip this step.
+
+---
+
+## Chat test scripts (two users)
+
+Two Python scripts enable a quick “terminal‑A / terminal‑B” chat test without the UI. They are also located at the repository root.
+
+| Script | Purpose |
+|--------|---------|
+| `user_a.py` | Runs as **user A** – connects with the cookie from `alice_cookie.txt`, joins conversation 1, prints incoming messages, and lets you type messages that are sent to the other terminal. |
+| `user_b.py` | Runs as **user B** – same flow using `bob_cookie.txt`. |
+
+**How to run (after minting cookies):**
+
+```bash
+# Terminal A
+python user_a.py
+
+# Terminal B (separate terminal)
+python user_b.py
+```
+
+You should see each user join conversation 1, and any text you type in one terminal instantly appears in the other, prefixed with the sender's name (`[Alice]` / `[Bob]`). Press **Ctrl+C** to disconnect.
 
 ---
 
@@ -116,17 +112,45 @@ PY
 | **Login UI** | ⬜ | No login flow in the frontend yet. Authentication requires the RSA envelope (`POST /auth/login` with `{"blob": base64(...)}`). |
 | **Full verification runbook** | ⬜ | Cookie‑minting → browser WS frame check → two‑user live message → reconnect test. |
 
+*The core socket pipe is now solid; the above items can be tackled incrementally.*
+
 ---
 
 ## How to proceed
 
-1. **Confirm the backend is running** — `cd backend && uv run uvicorn app.main:socket_app --reload --port 22005`.
-2. **Confirm the frontend is running** — `cd frontend && npm run dev` (Vite on `:5173`).
-3. **Run the cookie‑minting script** to get `ALICE_COOKIE` and `BOB_COOKIE`.
-4. **In both browsers**: `document.cookie = "Session=<ALICE_COOKIE>; path=/"` then visit `http://localhost:5173`. Open DevTools → WS frames should show `42["conversation:join",{"conversation_id":<id>}]` after selecting a conversation.
-5. **Verify items 2–4** (schema extension, notification endpoint, login UI) from the backlog table above.
+1. **Start the backend**
 
-If any of the 5 backend one-liners are missing after a `git pull`, run:
+   ```bash
+   cd backend && uv run uvicorn app.main:socket_app --reload --port 22005
+   ```
+
+2. **Start the frontend (optional for the socket test, but needed for the UI)**
+
+   ```bash
+   cd frontend && npm run dev   # runs on http://localhost:5173
+   ```
+
+3. **Mint the cookies** (once only)
+
+   ```bash
+   python mint_cookies.py
+   # → alice_cookie.txt and bob_cookie.txt are created
+   ```
+
+4. **Quick chat test** (optional)
+
+   ```bash
+   python user_a.py      # Terminal A – user A
+   python user_b.py      # Terminal B – user B
+   ```
+
+   Type messages in either terminal; they appear in the other.
+
+5. **Verify the 4 claims** (A–D) in the browser once you open `http://localhost:5173` and set the cookie via DevTools.
+
+6. **Address remaining backlog** (items 2‑4 from the table) if you need a fully‑featured chat UI (conversation list with real usernames, unread counts, notifications, and a login screen).
+
+If any of the 5 backend one‑liners are missing after a `git pull`, run:
 
 ```bash
 git pull origin anel-men
