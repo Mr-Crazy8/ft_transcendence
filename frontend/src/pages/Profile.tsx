@@ -3,11 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {api, setAccessToken} from '../utils/api'
 
 
-type User = {
-  id: number
-  username: string
-  email: string
-}
+type User = {id: number; username: string; email: string; avatar_url: string| null}
 
 export default function Profile() {
   const [user, setUser] = useState<User | null>(null)
@@ -118,8 +114,12 @@ export default function Profile() {
             className="w-8 h-8 rounded-full bg-[#1C1F2B] border border-[#2A2E3E] flex items-center justify-center text-[11px] font-semibold tracking-wider text-gray-200 hover:border-red-500 hover:text-red-400 transition-colors" 
             type="button"
           >
-            {initials}
-          </button>
+              {user.avatar_url ? (
+                <img src={user.avatar_url} alt={user.username} className="w-full h-full object-cover" />
+              ) : (
+                initials
+              )}
+            </button>
         </div>
       </header>
 
@@ -158,7 +158,7 @@ export default function Profile() {
               </svg>
               Notifications
             </a>
-            <a className="flex items-center gap-3 px-3 py-2 text-[13px] font-medium text-gray-400 hover:text-gray-100 rounded-md transition-colors group" href="#">
+            <a className="flex items-center gap-3 px-3 py-2 text-[13px] font-medium text-gray-400 hover:text-gray-100 rounded-md transition-colors group" href="/settings">
               <svg className="w-4 h-4 text-gray-400 group-hover:text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75"></path>
                 <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75"></path>
@@ -192,9 +192,17 @@ export default function Profile() {
             <section className="bg-[#13141B] border border-[#202330] rounded-xl p-7 shadow-xl">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-5">
-                  <div className="w-[72px] h-[72px] rounded-full bg-[#181A24] border border-[#2A2E3D] flex items-center justify-center shrink-0">
-                    <span className="text-xl font-semibold tracking-wide text-white">{initials}</span>
-                  </div>
+                  <div className="w-[72px] h-[72px] rounded-full bg-[#181A24] border border-[#2A2E3D] flex items-center justify-center shrink-0 overflow-hidden">
+                      {user.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.username}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xl font-semibold tracking-wide text-white">{initials}</span>
+                      )}
+                    </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <h2 className="text-2xl font-serif text-white tracking-tight">{user.username}</h2>

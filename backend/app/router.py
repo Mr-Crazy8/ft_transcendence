@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Response, Depends, HTTPException
+from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File
 from databases import get_db
 from schemas import user , user_create, ResetPassword, user_login, reset, check_pass, hash_pass, deletes, send_m, verify_one_code, update_username, change_pass
 from sqlalchemy.orm import Session
@@ -14,8 +14,21 @@ from fastapi.responses import RedirectResponse
 from modules.auth.tokens import ac_token, decode_token
 from modules.auth.oauth import build_aut_url, ex_code_for_token, fetch_user
 from l_env import FRONTEND_URL
+from pathlib import Path
+from uuid import uuid4
+
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# UPLOAD_DIR = Path("/uploads/")
+UPLOAD_DIR = Path(__file__).parent / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
+UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
+
+ALLOWED_EX = {".png", ".jpg", ".jpeg"}
+MAX_FILE_SIZE = 5 * 1024 * 1024 # 5MB
+
 
 @router.post("/login")
 def login( payload: user_login, response: Response, db:Session = Depends(get_db)):
@@ -79,7 +92,7 @@ def logout(response: Response):
     
 @router.get("/me", status_code=200)
 def me(current_user: user = Depends(get_current_user)):
-    return {"id": current_user.id, "username": current_user.username, "email":current_user.email}
+    return {"id": current_user.id, "username": current_user.username, "email":current_user.email, "avatar_url": current_user.avatar_url}
 
 
 # why not .delete ???
@@ -279,7 +292,7 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         db.rollback()
         raise HTTPException(status_code=409, detail="Username already taken")
     db.refresh(current_user)
-    return {"id": current_user.id, "username": current_user.username, "email":current_user.email, }
+    return {"id": current_user.id, "username": current_user.username, "email":current_user.email, "avatar_url": current_user.avatar_url}
 
 @router.post("/change-password", status_code=200)
 def chenge_pass(data: change_pass, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -297,4 +310,41 @@ def chenge_pass(data: change_pass, response: Response, current_user: user = Depe
     return {"access_token": new_access, "token_type": "bearer"}
 
 
+
+@router.post("/avatar")
+async def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    # pass
+    extention = Path(file.filename or "").suffix.lower()
+
+    if extention not in ALLOWED_EX:
+        raise HTTPException(status_code=400, detail="File type isn't allowed")
+    
+    unique_filename = f"{uuid4().hex}{extention}"
+    file_path = UPLOAD_AVATAR / unique_filename
+
+    try:
+        size = 0
+        
+        with file_path.open("wb") as buffer:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+
+                if size > MAX_FILE_SIZE:
+                    raise HTTPException(status_code=413, detail="File exceed 5 MB")
+                
+                buffer.write(chunk)
+    except Exception:
+        file_path.unlink(missing_ok=True)
+        raise
+    if current_user.avatar_url:
+        old_file = UPLOAD_AVATAR / Path(current_user.avatar_url).name
+        old_file.unlink(missing_ok=True)
+
+    current_user.avatar_url = f"/uploads/avatars/{unique_filename}"
+    db.commit()
+    db.refresh(current_user)
+
+    return {"avatar_url": current_user.avatar_url, "size": size}
+#
+#   return {"message": "File upload success", "filename": unique_filename, "original_name": file.filename, "size": size}
 

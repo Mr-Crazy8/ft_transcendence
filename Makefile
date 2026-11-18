@@ -1,4 +1,4 @@
-all:up
+all:db
 	@echo "Run backend"
 	cd backend/app && uvicorn main:app --reload --port 8000 &
 	@echo "Run frontend"
@@ -11,7 +11,7 @@ front:
 back:
 	@echo "Run backend"
 	cd backend/app && uvicorn main:app --reload --port 8000
-up:
+db:
 	@mkdir -p /home/${USER}/data/postgres
 	@docker compose -f docker_compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
