@@ -1,21 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ConversationItem from "./ConversationItem";
-import { chatApi } from "../../api/chatApi";
 import type { ConversationResponse } from "../../types/api";
-import { mockConversations } from "../../data/mockMessages";
-import type { Conversation } from "../../data/mockMessages";
+
 
 type ConversationListPaneProps = {
-    selectedConversationId: string
-    onSelectConversation: (id: string) => void
+    conversations: ConversationResponse[]
+    currentUserId: number | null
+    selectedConversationId: number | null
+    onSelectConversation: (id: number) => void
+}
+
+export function conversationName(conversation: ConversationResponse, currentUserId: number | null)
+{
+    const others = conversation.participants.filter((participant) => participant.user_id != currentUserId)
+
+    const names = others.map((participant) => participant.username).filter(Boolean)
+    return names.length > 0 ? names.join(", ") : `Conversation ${conversation.id}`
 }
 
 
-export default function ConversationListPane({selectedConversationId, onSelectConversation} : ConversationListPaneProps) {
+
+
+export default function ConversationListPane({ conversations, currentUserId, selectedConversationId, onSelectConversation } : ConversationListPaneProps) {
 
     const [searchQuery, setSearchQuery] = useState('')
 
-    const filteredConversations = mockConversations.filter((conv) => conv.participantName.toLowerCase().includes(searchQuery.toLowerCase()))
+    const filteredConversations = conversations.filter((conversation) => conversationName(conversation, currentUserId).toLowerCase().includes(searchQuery.toLowerCase()))
 
 
     return (
@@ -34,7 +44,10 @@ export default function ConversationListPane({selectedConversationId, onSelectCo
                     filteredConversations.map((conversation) => (
                         <ConversationItem
                             key={conversation.id}
-                            conversation={conversation}
+                            name={conversationName(conversation, currentUserId)}
+                            lastMessage={conversation.last_message}
+                            unreadCount={conversation.unread_count}
+                            updatedAt={new Date(conversation.updated_at).toLocaleDateString(undefined, {month: "short", day: "numeric"})}
                             isSelected={selectedConversationId === conversation.id}
                             onSelect={() => onSelectConversation(conversation.id)}                        
                         />
@@ -42,7 +55,7 @@ export default function ConversationListPane({selectedConversationId, onSelectCo
                 {
                     filteredConversations.length === 0 && (
                         <div className="text-center text-xs text-[#5D5E6B] py-8">
-                            No conversation found
+                            {conversations.length === 0 ? "No conversations yet" : "No conversation found"}
                         </div>
                     )}
             </div>
