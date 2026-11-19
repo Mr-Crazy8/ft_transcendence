@@ -20,8 +20,11 @@ type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifica
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavigationTab>('notifications')
   const [messages, setMessages] = useState<MessageResponse[]>([])
-  const [selectedConversationId, setSelectedConversationId] = useState<string>('')
+  
+  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null)
+
   const [conversations, setConversations] = useState<ConversationResponse[]>([])
+
   const [NotificationsRefresh, setNotificationsRefresh] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
@@ -39,12 +42,15 @@ export default function App() {
 
 
   useEffect(() => {
+    if (currentUserId === null) return
     chatApi.fetchConversations().then(setConversations).catch(console.error)
-  }, [])
+  }, [currentUserId])
 
 
   
   useEffect(() => {
+
+    if (currentUserId === null) return 
 
     socketManager.connect()
 
