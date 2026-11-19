@@ -1,6 +1,8 @@
 import NotificationItem from "./NotificationItem"
-
 import { useState, useEffect } from "react"
+import { chatApi } from "../api/chatApi"
+import type { NotificationResponse } from "../types/api"
+import { parseServerDate, timeAgo } from "../utils/datetime"
 
 
 type SectionLabelProps = {
@@ -15,22 +17,106 @@ function SectionLabel({label} :SectionLabelProps) {
     )
 }
 
+function parseNotification(content: string) {
+
+    const match = content.match(/^New message from ([^:]+): ([\s\S]*)$/)
+
+    if (match) {
+        return {
+            actorName: match[1],
+            actionText: "sent you a message",
+            context: "message",
+            quote: match[2],
+        }
+    }
+
+    return {
+        actorName: "System",
+        actionText: content,
+        context: "notification",
+        quote: undefined,
+    }
+}
+
+
+function isToday(value: string) {
+    const date = parseServerDate(value)
+    const now = new Date()
+
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
+}
+
+
 export default function NotificationSection() {
 
 
 
-    const [notifications, setNotifications] = useState(mockNotifications)
+    const [notifications, setNotifications] = useState<NotificationResponse[]>([])
 
     const [filter, setFilter] = useState<'all' | 'unread'>('all')
 
-    const unreadCount = notifications.filter((n) => !n.read).length
+    const [loading, setLoading] = useState(true)
 
-    const handleMarkAllAsRead = () => {
-        setNotifications((prev) => prev.map((n) => ({ ...n, read: true})))
+    const [error, setError] = useState<string | null>(null)
+
+    const [reloadKey, setReloadKey] = useState(0)
+
+
+    useEffect(() => {
+        let cancelled = false
+        setLoading(true)
+
+        chatApi.fetchNotifications().then((data) => {
+            if (cancelled) return
+            setNotifications(data)
+            setError(null)
+        }).catch((err) => {
+            console.error('Could not load notifications:', err)
+            if (!cancelled) setError('Could not load notifications.')
+        }).finally(() => {
+            if (!cancelled) setLoading(false)    
+        })
+        return () => { cancelled = true}
+    }, [reloadKey])
+
+
+    const unreadCount = notifications.filter((n) => !n.is_read).length
+
+    const handleMarkAllAsRead = async () => {
+        const unread = notifications.filter((n) => !n.is_read)
+
+        if (unread.length === 0) return
+
+
+        try {
+
+            await Promise.all(unread.map((n) => chatApi.markNotificationAsRead(n.id)))
+            setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true})))
+        } catch (err) {
+            console.error('Could not mark all notifications as read:', err)
+        }
     }
 
-    const displayedNotifications = filter === 'unread' ? notifications.filter((n) => !n.read) : notifications
+    const handleMarkAsRead = async (id: number) => {
+        const target = notifications.find((n) => n.id === id)
+        if (!target || target.is_read) return
+
+
+        try {
+            await chatApi.markNotificationAsRead(id)
+            setNotifications((prev) => prev.map((n) => (n.id === id ? {...n, is_read: true} : n)))
+        } catch (err) {
+            console.error('Could not mark notification as read:', err)
+        }
+    }
+
+    const displayedNotifications = filter === 'unread' ? notifications.filter((n) => !n.is_read) : notifications
     
+    const todayNotifications = displayedNotifications.filter((n) => isToday(n.created_at))
+    const earlierNotifications = displayedNotifications.filter((n) => !isToday(n.created_at))
+
+    const renderNo
+
     return (
         <section className="bg-surface-card border  border-[#2A2B35] border-surface-border rounded-xl shadow-lg overflow-hidden w-full">
 
