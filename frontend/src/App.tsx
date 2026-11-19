@@ -3,12 +3,13 @@ import Sidebar from './components/ui/Sidebar'
 import NotificationSection from './components/NotificationSection'
 import MessageBubble from './components/chat/MessageBubble'
 import MessageComposer from './components/chat/MessageComposer'
-import ConversationListPane from './components/chat/ConversationListPane'
+import ConversationListPane, { conversationName} from './components/chat/ConversationListPane'
 import TopNavbar from './components/ui/TopNavbar'
 import { chatApi } from './api/chatApi'
 import { client } from './api/client'
 import { socketManager } from './api/socket'
 import type { ConversationResponse, MessageResponse } from './types/api'
+
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 
@@ -54,39 +55,60 @@ export default function App() {
 
     socketManager.connect()
 
-    socketManager.on('message:new', (newMessage: MessageResponse) => {setMessages(prev => [...prev, newMessage])})
+    const handleNewMessage = (newMessage: MessageResponse) => {
+      const isOpen = newMessage.conversation_id === joinedConversationId.current
 
-    socketManager.on('notification:new', () => {setNotificationsRefresh(prev => prev + 1)})
+      if (isOpen) {
+        setMessages((prev) => prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage])
+        chatApi.fetchMessages(newMessage.conversation_id).then(setMessages).catch(console.error)
+      }
+      chatApi.fetchConversations().then(setConversations).catch(console.error)
+    }
+    const handleNewNotification = () => {
+      setNotificationsRefresh((prev) => prev + 1)
+    }
 
+    const handleNewConversation = () => {
+      chatApi.fetchConversations().then(setConversations).catch(console.error)
+    }
 
-    socketManager.on('connect', () => {
+    const handleConnect = () => {
       if (joinedConversationId.current !== null) {
         socketManager.emit('conversation:join', { conversation_id: joinedConversationId.current})
       }
-    })
+    }
 
+    socketManager.on('message:new', handleNewMessage)
+    socketManager.on('notification:new', handleNewNotification)
+    socketManager.on('conversation:new', handleNewConversation)
+    socketManager.on('connect', handleConnect)
 
     return () => {
-      socketManager.off('message:new')
-      socketManager.off('notification:new')
+      socketManager.off('message:new', handleNewMessage)
+      socketManager.off('notification:new', handleNewNotification)
+      socketManager.off('conversation:new', handleNewConversation)
+      socketManager.off('connect', handleConnect)
       socketManager.disconnect()
     }
-  }, [])
+
+  }, [currentUserId])
 
   useEffect(() => {
-    if (!selectedConversationId) return
+    if (selectedConversationId === null) return
 
-    const conversationId = Number(selectedConversation)
-    joinedConversationId.current = conversationId
+    joinedConversationId.current = selectedConversationId
+    
 
-    socketManager.emit('conversation:join', { conversationId: conversationId})
+    socketManager.emit('conversation:join', { conversation_id: selectedConversationId})
 
-    chatApi.fetchMessages(conversationId).then(setMessages).catch(console.error)
+    chatApi.fetchMessages(selectedConversationId).then((history) => {
+      setMessages(history)
+      chatApi.fetchConversations().then(setConversations).catch(console.error)}).catch(console.error)
 
 
     return () => {
       joinedConversationId.current = null
-      socketManager.emit('conversation:leave', { conversation_id: conversationId})
+      socketManager.emit('conversation:leave', { conversation_id: selectedConversationId})
       setMessages([])
     }
   }, [selectedConversationId])
@@ -95,13 +117,13 @@ export default function App() {
 
 
   const selectedConversation = conversations.find(
-    (c) => c.id === Number(selectedConversationId)
+    (c) => c.id === selectedConversationId
   )
 
-
+  const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId) : null
 
   const conversationMessages = messages.filter(
-    (msg) => msg.conversation_id === Number(selectedConversationId)
+    (msg) => msg.conversation_id === selectedConversationId
   )
 
   const handleSendMessage = (text: string) => {
@@ -110,7 +132,7 @@ export default function App() {
 
     try {
       socketManager.emit('message:send', {
-        conversation_id: Number(selectedConversationId),
+        conversation_id: selectedConversationId,
         content: text
       })
     } catch (error) { console.error('Error sending message: ', error) }
@@ -134,17 +156,17 @@ export default function App() {
               <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-r border-[#2A2B35]">
                 
                 <ConversationListPane
-                selectedConversationId={selectedConversationId}
-                onSelectConversation={setSelectedConversationId}
+                  conversations={conversations}
+                  currentUserId={currentUserId}
+                  selectedConversationId={selectedConversationId}
+                  onSelectConversation={setSelectedConversationId}
                 />
-                
-                
               </div>  
 
               <div className="flex-1 flex flex-col h-full bg-[#14151C]">
                     <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
                           <h1 className="text-sm font-semibold text-[#F4F4F7]">
-                            {selectedConversation?.id ? `Conversation ${selectedConversation.id}` : 'Select a conversation'}
+                            {conversationTitle ?? 'Select a conversation'}
                           </h1>
                     </div>
                     <div className="flex-1 p-4 overflow-y-auto space-y-3">

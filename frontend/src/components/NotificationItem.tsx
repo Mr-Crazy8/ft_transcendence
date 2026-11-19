@@ -2,21 +2,20 @@ import Avatar from "./ui/Avatar"
 import UnreadDot from "./ui/UnreadDot"
 
 type NotificationItemProps = {
-    actorName: string
+    actorName:  string
     actionText: string
-    context: string
-    time:  string
-    unread: boolean
-    quote?: string
-
-
+    context:    string
+    time:       string
+    unread:     boolean
+    quote?:     string
+    onClick?: () => void
 }
 
 
-export default function NotificationItem({actorName, actionText, context, time,  unread, quote,} : NotificationItemProps)
+export default function NotificationItem({actorName, actionText, context, time,  unread, quote, onClick} : NotificationItemProps)
 {
     return (
-        <div className="flex items-start gap-4 p-4 rounded-none bg-[#1A1B22] border border-[#2A2B35] hover:border-[#3F404E] transition-colors cursor-pointer">
+        <div onClick={onClick} className="flex items-start gap-4 p-4 rounded-none bg-[#1A1B22] border border-[#2A2B35] hover:border-[#3F404E] transition-colors cursor-pointer">
             <Avatar name={actorName} size="w-10 h-10"/>
 
             <div className="flex-1 min-w-0">

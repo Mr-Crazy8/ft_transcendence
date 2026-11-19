@@ -1,5 +1,5 @@
 import type { MessageResponse } from "../../types/api"
-import { formatTime } from "../../utils/datatime"
+import { formatTime } from "../../utils/datetime"
 
 
 type MessageBubbleProps = {
