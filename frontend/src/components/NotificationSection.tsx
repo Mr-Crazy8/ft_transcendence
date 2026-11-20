@@ -115,7 +115,22 @@ export default function NotificationSection() {
     const todayNotifications = displayedNotifications.filter((n) => isToday(n.created_at))
     const earlierNotifications = displayedNotifications.filter((n) => !isToday(n.created_at))
 
-    const renderNo
+    const renderNotification = (n: NotificationResponse) => {
+        const { actorName, actionText, context, quote} = parseNotification(n.content)
+
+        return (
+            <NotificationItem
+                key={n.id}
+                actorName={actorName}
+                actionText={actionText}
+                context={context}
+                time={timeAgo(n.created_at)}
+                unread={!n.is_read}
+                quote={quote}
+                onClick={n.is_read ? undefined : () => handleMarkAsRead(n.id)}
+            />
+        )
+    }
 
     return (
         <section className="bg-surface-card border  border-[#2A2B35] border-surface-border rounded-xl shadow-lg overflow-hidden w-full">
@@ -136,49 +151,40 @@ export default function NotificationSection() {
                 </button>
             </div>
 
-            <div>
-                <SectionLabel label="TODAY" />
-                <div>
-                    {displayedNotifications.map(
-                    (n) => (
-                        <NotificationItem 
-                        key={n.id}
-                        actorName={n.actorName}
-                        actionText={n.type === "post_comment" ? `commented on your post` : n.type === "friend_request" ? "sent you a friend request" : "mentioned you in a discussion"}
-                        context={n.type}
-                        time={`${Math.round((Date.now() - new Date(n.created_at).getTime()) / 60000)} min ago`}
-                        unread={!n.read}
-                        quote={n.type === "post_comment" ? "This distinction between transparency and interpretability is essential." : undefined}
-                    />)
-                    )}
+            {loading && (
+                <div className="text-center text-xs text-[#5D5E6B] py-8">
+                    Loading notification...
                 </div>
-            </div>
+            )}
 
-            <div>
-                <SectionLabel label="EARLIER THIS WEEK" />
-                <div>
-                    {displayedNotifications.map(
-                        (n) => {
-                            const created = new Date(n.created_at)
-                            const diffHours = (Date.now() - created.getTime())/ (1000 * 60 * 60)
-                            if (diffHours < 24 || diffHours >= 168) return null
-                            const timeago = diffHours < 1 ? `${Math.round((Date.now() - created.getTime()) / 60000 )} min ago` : diffHours === 1 ? '1h ago' : `${Math.round(diffHours)}h ago`
-
-                            return (
-                                <NotificationItem
-                                key={n.id}
-                                actorName={n.actorName}
-                                actionText={n.type === "post_comment" ? `commented on your post` : n.type === "friend_request" ? "sent you a friend request" : "mentioned you in a discussion"}
-                                context={n.type}
-                                time={timeago}
-                                unread={!n.read}
-                                quote={n.type === "post_comment" ? "This distinction between transparency and interpretability is essential." : undefined}
-                                />
-                            )
-                        }
-                    )}
+            {!loading && error && (
+                <div className="text-center text-xs text-[#9E9EA7] py-8 space-y-3">
+                    <p>{error}</p>
+                    <button onClick={() => setReloadKey((key) => key + 1)} className="text-indigo-400 hover:text-indigo-300 font-medium">
+                        Retry
+                    </button>
                 </div>
-            </div>
+            )}
+
+            {!loading && !error && displayedNotifications.length === 0 && (
+                <div className="text-center text-xs text-[#5D5E6B] py-8">
+                    {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+                </div>
+            )} 
+
+            {!loading && !error && todayNotifications.length > 0 && (
+                <div>
+                    <SectionLabel label="TODAY" />
+                    <div>{todayNotifications.map(renderNotification)}</div>
+                </div>
+            )}
+
+            {!loading && !error && earlierNotifications.length > 0 && (
+                <div>
+                    <SectionLabel label="EARLIER" />
+                    <div>{earlierNotifications.map(renderNotification)}</div>
+                </div>
+            )}
 
         </section>
     )

@@ -3,7 +3,7 @@
 # ─────────────────────────────────────────────────────────────────────
 
 PG_CONTAINER := ft_transcendence-postgresql-1
-BACKEND_CMD  := cd backend && uv run uvicorn app.main:app --reload --port 22005
+BACKEND_CMD  := cd backend && uv run uvicorn app.main:socket_app --reload --port 22005
 FRONTEND_CMD := cd frontend && npm run dev
 
 # ─── One-shot: db + wait + backend + frontend ────────────────────────
@@ -48,11 +48,11 @@ db-down:
 # ─── Shutdown ────────────────────────────────────────────────────────
 down:
 	docker compose -f docker-compose.yml down
-	@pkill -f "uvicorn app.main:app" || true
+	@pkill -f "uvicorn app.main:socket_app" || true
 	@pkill -f "next dev"             || true
 
 stop-backend:
-	@pkill -f "uvicorn app.main:app" || true
+	@pkill -f "uvicorn app.main:socket_app" || true
 
 stop-frontend:
 	@pkill -f "next dev" || true
