@@ -1,45 +1,48 @@
-# Hand-off — Chat module done, frontend pages next
+# Hand-off — Shared UI atoms in progress
 
-**Date:** 2026-11-20
+**Date:** 2026-11-22
 **Branch:** `anel-men`
-**HEAD:** `3d8a6afa` "editing the Makefile"
-**State:** working tree clean, local == `origin/anel-men`
-**Companion doc:** `THE_REST_OF_THE_FRONT.md` — the plan for the remaining pages.
+**HEAD:** `7f361803` "more components"
+**State:** verified clean; local == `origin/anel-men`
+**Companion doc:** `THE_REST_OF_THE_FRONT.md` — component plan and build order. Some setup guidance there is stale; current constraints are below.
 
 ---
 
 ## TL;DR
 
-- **Backend chat + notification contract:** ✅ complete (unchanged since the previous hand-off).
-- **Frontend chat + notifications:** ✅ **done and green.** The old mock version is gone; `App.tsx`, the conversation components, and `NotificationSection`/`NotificationItem` all talk to the real API and socket.
-- **`npx tsc -b` exits 0** for the whole `frontend/`.
-- **`Makefile`:** ✅ fixed — boots `uvicorn app.main:socket_app` (verified it resolves to a `socketio.ASGIApp`).
-- **Next work:** the remaining **frontend pages** (Feed, Explore, Create Post, Post Detail, AI verification flow, 404), **frontend-only with mock data**. Full plan in `THE_REST_OF_THE_FRONT.md`.
-- **Backend `posts` / `friends` / `interview` modules exist but contain only 0-byte stubs** — they are the teammate's job. No posts/interview API is callable yet.
+- **Backend chat + notification contract:** ✅ complete (see backend notes below).
+- **Frontend chat + notifications:** ✅ implemented against the real API and socket.
+- **Shared UI atoms:** in progress. Pushed atoms: `Avatar`, `Button`, `CategoryLabel`, `IconButton`, `MetaRow`, `PageTitle`, `SectionHeader`, `StatusPill`, `TopicPill`, `VerifiedBadge`, `CenteredStatus`, and `ProgressBar`.
+- **Frontend verification:** `cd frontend && npx tsc -b` ✅; `npm run build` ✅ (Vite production build completed).
+- **Styling constraint:** do not edit `frontend/src/index.css`; it must remain exactly `@import "tailwindcss";`. New components use inline Tailwind hex classes and the arbitrary Newsreader font class, not theme tokens or inline `fontFamily`.
+- **Next planned atoms:** `Tabs.tsx`, then `PageContainer.tsx`; after shared atoms, begin page components following `THE_REST_OF_THE_FRONT.md`.
+- **Pages and router are not built yet.** Mock data exists but is not wired to page components. Keep pages frontend-only with mock data until the teammate's backend modules are ready.
+- **Backend `posts` / `friends` / `interview` modules** are empty stubs — not part of this frontend work.
 
 ---
 
 ## What changed since the previous hand-off
 
-| Area | Before | Now |
-|---|---|---|
-| `App.tsx` | mock data, TDZ crash on conversation click, wrong socket key | real `/auth/me`, real conversations/messages, `conversation_id` snake_case, socket listeners registered + cleaned up |
-| `ConversationItem` / `ConversationListPane` | filtered `mockConversations` | render real `ConversationResponse`, real search |
-| `NotificationSection` / `NotificationItem` | `mockNotifications` (ReferenceError) | fetch `chatApi.fetchNotifications()`, click-to-mark-read, split by age |
-| `utils/datetime.ts` | absent | added (`parseServerDate` — backend stores naive UTC, frontend appends `Z`) |
-| `Makefile` | `app.main:app` (Socket.IO not mounted) | `app.main:socket_app` |
-| Build | `tsc` failed | `tsc -b` exits **0** |
+| Area | Current state |
+|---|---|
+| Shared UI atoms | Reusable atoms listed above are pushed; `CenteredStatus` and `ProgressBar` landed in `7f361803`. |
+| Post mock data | `mockPosts.ts`, `mockTopics.ts`, `mockComments.ts`, and `mockVerification.ts` exist and use `types/posts.ts`. |
+| Theme/CSS | `frontend/src/index.css` remains only `@import "tailwindcss";`; no `@theme` block. Keep it unchanged. |
+| Build | `npx tsc -b` and `npm run build` both pass. |
+| Branch | At verification, `7f361803` was pushed; local and remote were equal and the working tree clean. |
 
-Commits: `559664ca` → `0bbe7d6c` → `7e59924d` → `3026dd5b` → `5e68f25e` → `3d8a6afa`.
+Recent frontend commits: `b9e44132` → `a114353a` → `b843fb0b` → `7f361803`.
 
 ---
 
 ## Verified facts (re-checked before this hand-off)
 
-- `import app.main` with `init_db` stubbed gives `socket_app -> ASGIApp`, callable, `isinstance(..., socketio.ASGIApp) == True`.
-  - The real import needs Postgres because `app/main.py:13` calls `init_db()` at module import. That is expected; the DB cannot start on this machine because `docker-compose.yml` binds its volume to the Codespace path `/home/anel-men/data/Posrgres`.
+- `git fetch origin anel-men`: local `HEAD` and `origin/anel-men` both point to `7f361803`; divergence `0 0`; working tree clean.
 - `cd frontend && npx tsc -b` → exit **0**.
-- `frontend/src/App.tsx` still contains a large commented-out mock `App` at the bottom (lines ~198–297). Harmless, but worth deleting when convenient.
+- `cd frontend && npm run build` → Vite production build completed successfully.
+- `frontend/src/index.css` contains only `@import "tailwindcss";` (plus trailing blank lines); do not modify it.
+- `CenteredStatus.tsx` and `ProgressBar.tsx` are committed. `Tabs.tsx`, `PageContainer.tsx`, page components, and router are not present yet.
+- Google Fonts links exist in `frontend/index.html`; its `preconnect` relation is currently misspelled `preconnet` (minor follow-up).
 
 ---
 
@@ -88,16 +91,16 @@ Use `socket_app`, **not** `app.main:app` — otherwise the Socket.IO endpoint at
 
 ## Frontend — the pages phase
 
-See **`THE_REST_OF_THE_FRONT.md`** for the full spec: design tokens, shared component catalog, per-page breakdown, mock data model, hash router, and build order.
+See **`THE_REST_OF_THE_FRONT.md`** for the shared component catalog, per-page breakdown, mock data model, hash router, and build order. Treat its setup instructions to edit `index.css` as superseded: the CSS file must stay untouched.
 
 Short version:
 
-1. Foundation: add Google Fonts to `frontend/index.html`; add the `@theme` token block to `frontend/src/index.css`; delete the unused `frontend/src/App.css`.
-2. Build shared atoms in `src/components/ui/`, then `layout/`, `post/`, `discussion/`.
+1. Google Fonts are already linked in `frontend/index.html`; keep `frontend/src/index.css` unchanged (`@import "tailwindcss";` only). Do not use theme tokens or inline `fontFamily`.
+2. Finish shared atoms in `src/components/ui/` (`Tabs`, `PageContainer` remain), then build the required `layout/`, `post/`, and `discussion/` components.
 3. Build pages in order: **Feed → Post Detail → Create Post → Explore → Interview → Pending → Success → 404**.
 4. Integrate with a tiny **hash router** in `src/router.ts` + `App.tsx` (no new dependency).
-5. `npx tsc -b` after **every** page; final gate `npm run build`.
-6. **Frontend-only, mock data** until the teammate's modules land. Only page files change when the API arrives.
+5. `npx tsc -b` after each component/page; final gate `npm run build`.
+6. **Frontend-only, mock data** until the teammate's modules land.
 
 ### Already-working integration points (do not break)
 
