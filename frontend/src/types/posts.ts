@@ -28,7 +28,7 @@ export interface Post {
 
 
 
-export interface comment {
+export interface Comment {
     id: number
     author: PostAuthor
     createdAtLabel: string
