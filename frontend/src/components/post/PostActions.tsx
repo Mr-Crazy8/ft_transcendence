@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import IconButton from '../ui/IconButton'
-import type { Post } from '../../types/posts'
-import Button from '../ui/Button'
+
 
 type PostActionsProps = {
     likes: number
@@ -53,9 +52,9 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
                         <svg
                            className="w-4 h-4"
                            viewBox="0 0 24 24"
-                           file="none"
+                           fill="none"
                            stroke="currentColor"
-                           stroke={1.8} 
+                           strokeWidth={1.8} 
                         >
                             <path 
                                strokeLinecap="round"

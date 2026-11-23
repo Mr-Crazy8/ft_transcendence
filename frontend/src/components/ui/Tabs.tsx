@@ -1,4 +1,4 @@
-import Button from "./Button"
+
 
 type TabsProps = {
     tabs: string[]

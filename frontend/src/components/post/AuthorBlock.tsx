@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react'
 import Avatar from '../ui/Avatar'
-import Button from '../ui/Button'
+
 
 type AuthorBlockProps = {
     avatarInitials: string
@@ -19,30 +18,29 @@ export default function AuthorBlock({
     onFollow,
 }: AuthorBlockProps) {
     return (
-        <div className="flex items-center gap-4 text-[#6d7689] text-sm">
-            <Avatar 
-                name={avatarInitials}
-                size="w-8 h-8"
-                className="w-8 h-8 rounded-full bg-[#202534] border border-[#2a3042] ring-1 ring-[#2a3042] shadow-inner"
-            />
-            <div>
-                <span className="text-[14px] font-semibold text-white">{name}</span>
-                <span className="text-[#6d7689] text-xs">.</span>
-                <span className="text-[#6d7689]">{role}</span>
-                {verified && (
-                    <span className="text-[#818cf8] text-xs font-medium">
-                        Verified via AI interview
-                    </span>
-                )}
-                {onFollow && (
-                    <button className="mt-1 rounded-md bg-[#6C63FF] text-white px-4 py-2.5 text-sm font-medium transition-colors hover:bg-[#5254e0]"
-                        type="button"
-                        onClick={onFollow}
-                        >
-                        Follow
-                    </button>
-                )}
+        <div className="flex items-center  justify-between gap-4  border-b border-[#2A2B35] pb-6 pt-2">
+            <div className="flex items-center gap-3.5">
+                <Avatar name={avatarInitials} size="w-10 h-10" />
+                <div>
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#F4F4F7]">{name}</span>
+                        <span aria-hidden="true" className="text-xs text-[#5D5E6B]">.</span>
+                        <span className="text-xs text-[#9E9EA7]">{role}</span>
+                    </div>
+                    {verified && (
+                        <p className="text-[11.5px] text-[#5D5DE6B]">Verified via AI</p>
+                    )}
+                </div>
             </div>
+            {onFollow && (
+                <button 
+                    type="button"
+                    onClick={onFollow}
+                    className="rounded-full border border-[#2A2B35] bg-[#14151C] px-4 py-1.5 font-medium text-[#F4F4F7] transition-colors hover:border-[#6C63FF] hover:text-white"
+                    >
+                    Follow 
+                </button>
+            )}
         </div>
     )
 }
