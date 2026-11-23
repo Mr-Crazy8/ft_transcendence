@@ -1,8 +1,9 @@
 from http.cookies import CookieError, SimpleCookie
 from sqlalchemy import select
-from app.database import SessionDB, User
-from app.modules.auth.sessions import read_token
-from app.socket_manager import sio
+from databases import session
+from schemas import user as User
+from modules.auth.session import read_token
+from socket_manager import sio
 from .models import ConversationParticipant
 from .service import ConversationService, MessageService, notify_user
 
@@ -33,19 +34,50 @@ def _extract_session_token(environ: dict):
     return session.value if session else None
 
 
+# @sio.on("connect")
+# async def connect(sid, environ, auth: dict | None = None):
+#     session_token = _extract_session_token(environ)
+#     if not session_token:
+#         return False # Reject connection if no session token is found
+#     user_id = read_token(session_token)
+#     if user_id is None:
+#         return False # Reject connection if session token is invalid
+#     db = SessionDB()
+#     try:
+#         user = db.get(User, user_id)
+#         if not user:
+#             return False # Reject connection if user does not exist
+#     finally:
+#         db.close()
+#     sid_to_user_id[sid] = user_id
+#     if user_id not in active_connections:
+#         active_connections[user_id] = set()
+#     active_connections[user_id].add(sid)
+#     await sio.enter_room(sid, f"user_{user_id}")
+#     print(f"[Socket] User {user_id} connected (sid: {sid})")
+
 @sio.on("connect")
 async def connect(sid, environ, auth: dict | None = None):
-    session_token = _extract_session_token(environ)
-    if not session_token:
-        return False # Reject connection if no session token is found
-    user_id = read_token(session_token)
+    token = None
+    if auth and isinstance(auth, dict):
+        token = auth.get("token")
+    if not token:
+        qs = environ.get("QUERY_STRING", "")
+        for part in qs.split("&"):
+            if part.startswith("token"):
+                token = part.split("=", 1)[1]
+    if not token:
+        return False
+    user_id = read_token(token)
+
     if user_id is None:
-        return False # Reject connection if session token is invalid
-    db = SessionDB()
+        return False
+    
+    db = session()
     try:
-        user = db.get(User, user_id)
-        if not user:
-            return False # Reject connection if user does not exist
+        u = db.get(User, user_id)
+        if not u:
+            return False
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
@@ -53,8 +85,6 @@ async def connect(sid, environ, auth: dict | None = None):
         active_connections[user_id] = set()
     active_connections[user_id].add(sid)
     await sio.enter_room(sid, f"user_{user_id}")
-    print(f"[Socket] User {user_id} connected (sid: {sid})")
-
 
 
 @sio.on("disconnect")
@@ -74,7 +104,7 @@ async def join_conversation(sid: str, data: dict):
     conversation_id = data.get("conversation_id")
     if not conversation_id:
         return
-    db = SessionDB()
+    db = session()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
@@ -108,7 +138,7 @@ async def send_message(sid: str, data: dict):
     content = data.get("content")
     if not conversation_id or not content:
         return
-    db = SessionDB()
+    db = session()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return

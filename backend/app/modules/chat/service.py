@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import select, func, update
-from app.socket_manager import sio
+from socket_manager import sio
 from .models import Conversation, ConversationParticipant, Message, Notification
 
 

@@ -4,13 +4,13 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded 
 from slowapi.util import get_remote_address
 
-from .database import init_db
-from .socket_manager import sio
-from .modules.auth.router import router 
-from .modules.chat import socket_handlers
-from .modules.chat.router import router as chat_router
+from databases import db_init
+from socket_manager import sio
+from router import router
+from modules.chat import socket_handlers
+from modules.chat.router import router as chat_router
 
-init_db()
+db_init()
 
 app = FastAPI()
 
