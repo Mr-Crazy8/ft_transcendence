@@ -6,8 +6,10 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
-from app.database import User
+from app.schemas import user as User
 from app.modules.friends.models import Friendships
+from app.modules.friends.schemas import FriendshipListItem
+
 
 def _pair_condition(user_a_id: int, user_b_id: int) -> ColumnElement[bool]:
     return or_(

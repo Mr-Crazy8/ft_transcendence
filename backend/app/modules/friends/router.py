@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, Path, Response, status
 from sqlalchemy.orm import Session
 
-from app.database import User, get_db
-from app.modules.auth.sessions import get_current_user
+from app.databases import get_db
+from app.modules.auth.session import get_current_user
+from app.schemas import user as User
 from app.modules.friends import service
 from app.modules.friends.schemas import FriendRequestCreate, FriendshipRead
 

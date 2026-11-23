@@ -1,4 +1,5 @@
-from auth.socket_manager import sio
+# from auth.socket_manager import sio
+from ..socket_manager import sio
 from auth.session import read_token
 from auth.main import SessionLocal, User
 from .service import ConversationService, MessageService

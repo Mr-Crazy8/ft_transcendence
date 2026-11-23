@@ -1,27 +1,21 @@
-# import os
 
-from fastapi import FastAPI, status, Depends, Request, Response
-from fastapi.responses import HTMLResponse
-from .database import init_db, get_db
-from app.modules.auth.sessions import make_token
-from app.modules.auth.schemas import UserCreate, UserLogin, UserRead
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
-from sqlalchemy.orm import Session
-from .modules.auth.crypt import Envelope
-from .modules.auth.sessions import get_current_user
-from .modules.auth.router import router
-from .modules.friends.router import router as friends_router
+from contextlib import asynccontextmanager
 
-init_db()
+from fastapi import FastAPI
 
-app = FastAPI()
+from app.databases import db_init
+from app.modules.posts.router import router as posts_router
+from app.router import router as auth_router
+from app.modules.friends.router import router as friends_router
 
-limiter = Limiter(key_func=get_remote_address)
 
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.include_router(router)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db_init()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(auth_router)
+app.include_router(posts_router)
 app.include_router(friends_router)
-
