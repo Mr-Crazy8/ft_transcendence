@@ -14,15 +14,15 @@ limiter = Limiter(key_func=get_remote_address)
 
 router.get("/users", response_model=list[UserRead])(get_users)
 
-router.get("/auth/me", response_model=UserRead)(me)
+router.get("/me", response_model=UserRead)(me)
 
-router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)(logout)
+router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)(logout)
 
 router.get("/", response_class=HTMLResponse)(test)
 
 router.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)(create_user)
 
-router.post("/auth/login", response_model=UserRead)(limiter.limit("5/minute")(login))
+router.post("/login", response_model=UserRead)(limiter.limit("5/minute")(login))
 
 @router.get("/crypto/public-key", response_class=PlainTextResponse)
 async def public_key() -> str:

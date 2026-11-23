@@ -9,7 +9,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/auth': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://localhost:22005',
         changeOrigin: true,
         secure: false,
       },

@@ -2,11 +2,11 @@ all:up
 	@echo "Run backend"
 	cd backend/app && uvicorn main:app --reload --port 8000 &
 	@echo "Run frontend"
-	cd frontend && npm run dev
+	cd frontend && npm run dev --host
 
 front:
 	@echo "Run frontend"
-	cd frontend && npm run dev
+	cd frontend && npm run dev --host
 
 back:
 	@echo "Run backend"

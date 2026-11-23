@@ -1,9 +1,9 @@
-import { useState, useEffect, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Footer from "../components/footer"
 import Header from "../components/header"
 import LoginCom from '../components/login'
-import {api, setAccessToken} from '../utils/api'
+import { api } from '../utils/api'
 
 export default function Login() {
   const [checkingAuth, setCheckingAuth] = useState(true)

@@ -57,7 +57,7 @@ export default function PostCard({ post, variant, onClick }: PostCardProps) {
             <p className="mb-4 max-w-2xl text-sm leading-relaxed text-[#9E9EA7]">
                 {post.excerpt}
             </p>
-            <div onClick={(event) => event.stopPropagantio()}>
+            <div onClick={(event) => event.stopPropagation()}>
                 <PostActions likes={post.likes} comments={post.comments}/>
             </div>
         </article>

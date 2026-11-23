@@ -1,5 +1,5 @@
-import { useState, type FormEvent, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import RegisterCom from '../components/Register'
 import Header from '../components/header'
 import Footer from '../components/footer'
