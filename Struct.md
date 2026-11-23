@@ -50,7 +50,7 @@ ft-transcendence/
 │   └── Dockerfile
 │
 ├── frontend/
-│   ├── app/                         # Next.js App Router pages
+│   ├── app/                         # App Router pages
 │   ├── components/
 │   │   └── ui/                      # shared button, input, verified badge, online dot, etc.
 │   ├── lib/

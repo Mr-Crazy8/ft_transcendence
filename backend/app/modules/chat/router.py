@@ -1,43 +1,74 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-# from auth.main import get_db, get_current_user, User
-from app.database import get_db
-from app.modules.auth.sessions import get_current_user, User
-from .service import ConversationService, MessageService, NotificationService
-from .schemas import ConversationResponse, MessageResponse, NotificationResponse, ConversationCreate
-# from auth.socket_manager import sio
+from app.database import get_db, User
+from app.modules.auth.sessions import get_current_user
 from app.socket_manager import sio
 
+from .service import ConversationService, MessageService, NotificationService
+from .schemas import ConversationResponse, ConversationParticipantResponse ,MessageResponse, NotificationResponse, ConversationCreate
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 @router.get("/conversations", response_model=list[ConversationResponse])
 async def get_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return ConversationService.get_all(db, user_id=current_user.id)
+    conversations = ConversationService.get_all(db, user_id=current_user.id)
 
+    return [
+        ConversationResponse(
+            id=conversation.id,
+            created_at=conversation.created_at,
+            updated_at=conversation.updated_at,
+            participants=[
+                ConversationParticipantResponse.model_validate(participant)
+                for participant in conversation.participants
+            ],
+            last_message=conversation.last_message,
+            unread_count=MessageService.unread_count(db, conversation.id, current_user.id),
+        )
+        for conversation in conversations
+    ]
 
+ 
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
-async def get_conversation(conversation_id: int,db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
+async def get_conversation(conversation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
     
-    if ConversationService.is_participant(db, conversation_id, current_user.id) is False:
+    if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     conversation = ConversationService.get_by_id(db, conversation_id)
 
     if conversation is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-    return conversation
+    return ConversationResponse(
+        id=conversation.id,
+        created_at=conversation.created_at,
+        updated_at=conversation.updated_at,
+        participants=[
+            ConversationParticipantResponse.model_validate(participant)
+            for participant in conversation.participants
+        ],
+        last_message=conversation.last_message,
+        unread_count=MessageService.unread_count(db, conversation.id, current_user.id),
+        )
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
 async def get_conversation_messages(conversation_id: int, limit: int = 50, offset: int = 0, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if ConversationService.is_participant(db, conversation_id, current_user.id) is False:
+    if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     messages = MessageService.get_history(db, conversation_id, limit, offset)
+    MessageService.mark_read(db, conversation_id, current_user.id)
     return messages
 
+
+@router.get("/notifications", response_model=list[NotificationResponse])
+async def get_notifications(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return NotificationService.get_all(db, current_user.id)
 
 
 @router.post("/notifications/{notification_id}/read", response_model=NotificationResponse)
@@ -54,7 +85,17 @@ async def mark_notification_as_read(notification_id: int, db: Session = Depends(
 async def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
-    return conversation
+    return ConversationResponse(
+        id=conversation.id,
+        created_at=conversation.created_at,
+        updated_at=conversation.updated_at,
+        participants=[
+            ConversationParticipantResponse.model_validate(participant)
+            for participant in conversation.participants
+        ],
+        last_message=conversation.last_message,
+        unread_count=0,
+    )
 
 
 #Summary of What You Will Build for Chat
