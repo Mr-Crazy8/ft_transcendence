@@ -8,7 +8,7 @@ type CommentItemProps = {
 }
 
 
-export default function CommentItem({ comment. postAuthorId}: CommentItemProps) {
+export default function CommentItem({ comment, postAuthorId}: CommentItemProps) {
     return (
         <article className="space-y-3 pt-3 border-t border-[#2A2B35]">
             <CommentHeader comment={comment} postAuthorId={postAuthorId} />

@@ -10,7 +10,7 @@ type CommentComposerProps = {
 export default function CommentComposer({ postAuthorId }: CommentComposerProps) {
     return (
         <div className="flex items-center gap-3 border border-[#2A2B35] rounded-lg p-4 bg-[#14151C]">
-            <Avatar name='AE' size="w-8 h-8" className="w-8 h-8" />
+            <Avatar name='AE' size="w-8 h-8"/>
             <div className="flex-1">
                 <textarea 
                 className="w-full min-h-[80px] resize-none bg-transparent border-none outline-none text-sm text-[#C4C9D5] placeholder-[#6D7689] placeholder:text-[#6D7689]"

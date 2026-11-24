@@ -10,7 +10,7 @@ type CommentHeaderProps = {
 export default function CommentHeader({ comment, postAuthorId} : CommentHeaderProps) {
     return (
         <div className="flex items-center gap-2.5 mb-1">
-            <Avatar name={comment.author.initials} size="w-6 h-6" className="w-6 h-6"/>
+            <Avatar name={comment.author.initials} size="w-6 h-6"/>
             <div className="flex items-center gap-1.5">
                 <span className="text-sm font-medium text-[#F4F4F7]">
                 {comment.author}

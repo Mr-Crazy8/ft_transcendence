@@ -14,7 +14,7 @@ export default function FeedPage() {
                 name: 'Anas',
                 initials: 'AN',
                 role: 'Engineering',
-                verified: true;
+                verified: true,
                 likes: 5,
                 comments: 2,
             },
