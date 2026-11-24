@@ -1,5 +1,5 @@
-import { useState, type FormEvent, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import RegisterCom from '../components/Register'
 import Header from '../components/header'
 import Footer from '../components/footer'
@@ -9,8 +9,7 @@ export default function Register() {
   const navigate = useNavigate()
 
     useEffect(() => 
-    {
-	    api('/auth/me').then((res) => {if (res.ok) navigate('/profile')}).catch(() => {})}, [navigate])
+    { api('/auth/me').then((res) => {if (res.ok) navigate('/profile')}).catch(() => {})}, [navigate])
 
 //      fetch('/auth/me', { credentials: 'include' }).then((res) => {
 //        if (res.ok)

@@ -1,8 +1,20 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Footer from "../components/footer"
 import Header from "../components/header"
+import { useAuth } from '../utils/api'
 
 export default function Home() {
+  const user = useAuth()
+  const navigate = useNavigate()
+
+  // The session is restored in the background on load, so this fires as soon as
+  // we know who is logged in instead of showing the landing page forever.
+  useEffect(() => {
+    if (user)
+      navigate('/profile')
+  }, [user, navigate])
+
   return (
     <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
     <Header />

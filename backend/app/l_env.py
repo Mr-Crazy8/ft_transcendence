@@ -23,6 +23,7 @@ SECRET_KEY = os.getenv("SESSION_SECRET")
 if not SECRET_KEY:
     raise RuntimeError("SESSION_SECRET is not set -- check backend/.env")
 
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").strip().lower() not in ("0", "false", "no", "off")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")

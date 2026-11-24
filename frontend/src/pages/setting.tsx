@@ -1,7 +1,7 @@
 import {useState, useEffect, type FormEvent} from 'react'
 import { Link, useNavigate} from 'react-router-dom'
 import { apiError } from '../utils/functions'
-import { api, setAccessToken} from '../utils/api'
+import { api, setAccessToken, setCurrentUser} from '../utils/api'
 
 
 type User = {id: number; username: string; email:string; avatar_url: string | null}
@@ -141,6 +141,7 @@ export default function Setting()
                 return
             }
 	    setAccessToken(null)
+            setCurrentUser(null)
             navigate('/login')
         }
         catch
@@ -172,6 +173,7 @@ export default function Setting()
           return
         }
         setUser(prev => prev ? { ...prev, avatar_url: body.avatar_url} : prev)
+        setCurrentUser({ ...user!, avatar_url: body.avatar_url})
         setAvatarFile(null)
         setAvatarMsg({type: 'ok', text: 'Avatar Updated.'})
       }

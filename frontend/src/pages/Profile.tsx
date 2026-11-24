@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import {api, setAccessToken} from '../utils/api'
-
+import {api, setAccessToken, setCurrentUser} from '../utils/api'
+import ProfilePosts from '../components/posts/ProfilePosts'
 
 type User = {id: number; username: string; email: string; avatar_url: string| null}
 
@@ -10,6 +10,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true)
   const [authError, setAuthError] = useState(false) 
   const navigate = useNavigate()
+  const [postCount, setPostCount] = useState(0)
 
       useEffect(() => {
     let isMounted = true
@@ -26,6 +27,7 @@ export default function Profile() {
       .then((data) => {
         if (isMounted && data) {
           setUser(data)
+          setCurrentUser(data)
           setLoading(false)
         }
       })
@@ -52,6 +54,7 @@ export default function Profile() {
     finally
     {
 	    setAccessToken(null)
+	    setCurrentUser(null)
 	    window.location.href = '/login'
     }
   }
@@ -234,7 +237,7 @@ export default function Profile() {
               <div className="my-5 border-t border-[#1F222F]"></div>
 
               <div className="flex items-center space-x-8 text-[13px]">
-                <div><span className="font-bold text-gray-200">0</span><span className="text-gray-400 font-medium ml-1">posts</span></div>
+                <div><span className="font-bold text-gray-200">{postCount}</span><span className="text-gray-400 font-medium ml-1">posts</span></div>
                 <div><span className="font-bold text-gray-200">0</span><span className="text-gray-400 font-medium ml-1">connections</span></div>
                 <div><span className="font-bold text-gray-200">0</span><span className="text-gray-400 font-medium ml-1">followers</span></div>
               </div>
@@ -249,7 +252,7 @@ export default function Profile() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1 items-start">
               <div className="lg:col-span-2">
-                <section className="bg-[#13141B] border border-[#202330] rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[340px]">
+                {/* <section className="bg-[#13141B] border border-[#202330] rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[340px]">
                   <div className="mb-4 text-indigo-400">
                     <svg className="w-7 h-7 mx-auto rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8"></path>
@@ -264,7 +267,9 @@ export default function Profile() {
                       Write your first post
                     </button>
                   </div>
-                </section>
+                </section> */}
+                <ProfilePosts username={user.username} currentUserId={user.id} onCountChange={setPostCount} />
+
               </div>
 
               <div className="lg:col-span-1 space-y-5">
