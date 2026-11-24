@@ -29,7 +29,7 @@ class change_pass(BaseModel):
     c_password: str=Field(min_length=8, max_length=72)
     n_password: str=Field(min_length=8, max_length=72)
 
-    @field_validator("n_password")
+    @field_validator("n_password", "c_password")
     @classmethod
     def c(cls, v: str) -> str:
         if len(v.encode()) > 72:
@@ -111,7 +111,7 @@ class Post(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     content: Mapped[str] = mapped_column(String(5000), nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True,)
-    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     author: Mapped["user"] = relationship(back_populates="posts")
 
@@ -122,6 +122,6 @@ class ResetPassword(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255)) 
-    expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(default=0)
 

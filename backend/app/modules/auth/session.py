@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 # from fastapi import status
 from schemas import user
 from databases import get_db
-from l_env import SECRET_KEY
+from l_env import SECRET_KEY, COOKIE_SECURE
 from modules.auth.tokens import decode_token, ac_token
 
 
@@ -86,7 +86,7 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
 def delete_session(response: Response) -> None:
     # response.delete_cookie(key="Session", path="/", secure=True, httponly=True, samesite="none")
    # response.delete_cookie(key="Session", path="/", secure=True, httponly=True, samesite="lax")
-   response.delete_cookie("refresh", path="/auth/refresh")
+   response.delete_cookie("refresh", path="/auth/refresh", secure=COOKIE_SECURE, httponly=True, samesite="lax")
    
 def set_refresh_cookie_simple(resp, user_id: int, token_v: int) -> None:
-    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 24*2, httponly=True, secure=True, samesite="lax", path="/auth/refresh")
+    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 24*2, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth/refresh")

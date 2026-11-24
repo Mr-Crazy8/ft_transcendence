@@ -32,4 +32,4 @@ fclean: clean
 # 	rm -fr /home/${USER}/data
 
 
-re: fclean up
+re: fclean db

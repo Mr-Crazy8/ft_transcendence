@@ -8,7 +8,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     const [posts, setPosts] = useState<Post[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    const [relaodKey, setReloadKey] = useState(0)
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
     let alive = true
@@ -36,7 +36,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     return () => {
       alive = false
     }
-  }, [username, refreshKey, relaodKey, onCountChange])
+  }, [username, refreshKey, reloadKey, onCountChange])
 
   function handleChange(updated: Post)
   {

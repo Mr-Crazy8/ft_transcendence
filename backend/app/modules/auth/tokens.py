@@ -17,7 +17,8 @@ def ac_token(user_id: int, token_v: int, cr:bool) -> str:
 
 def decode_token(token: str, expected_type: str) -> dict | None:
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        # a token missing a claim would otherwise raise KeyError -> 500
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"], options={"require": ["sub", "tv", "type", "exp"]})
     except jwt.PyJWTError:
         return None
     if payload.get("type") != expected_type:

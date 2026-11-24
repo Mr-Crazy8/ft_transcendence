@@ -9,7 +9,6 @@ backend/app/uploads/*
 tests/
 backend/tests/
 
-requirements.txt
 
 frontend/src/pages/Test.tsx
 
@@ -22,7 +21,13 @@ frontend/node_modules/
 TODO.md
 
 .gitignore
+.agent
 
 .pytest_cache/*
 
 partbypart.txt
+
+# local audit notes (not part of the project)
+conclusion/*
+# every markdown file, at any depth
+*.md
