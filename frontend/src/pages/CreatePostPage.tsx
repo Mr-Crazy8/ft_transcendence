@@ -168,13 +168,44 @@ export default function CreatePostPage() {
                 </form>
             ) : (
                 <div className="space-y-6">
-
+                    <div className="flex justify-between items-center">
+                        <h3 className="text-lg font-medium text-[#F4F4F7]">Preview</h3>
+                        <Button type="button" variant="ghost" onClick={() => setPreview(false)}>
+                            Back to Editor
+                        </Button>
+                    </div>
+                    <article className="prose prose-invert max-w-none">
+                        <h1 className="font-[Newsreader, Georgia, serif] text-3xl font-normal tracking-tight text-[#F4F4F7] mb-4">
+                            {title}
+                        </h1>
+                        <div className="text-sm text-[#9E9EA7] mb-6">
+                            {topix} . 0 min read
+                        </div>
+                        <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
+                            {blocks.map((block, index) => (
+                                <div key={index}>
+                                    {block.type === 'paragraph' && (
+                                        <p className="text-[18px] text-[#E2E5EA] leading-relaxed font-normal">{block.text}</p>
+                                    )}
+                                    {block.type === 'heading' && (
+                                        <h2 className="font-[Newsreader, Georgia, serif] pt-4 text-[26px] font-normal tracking-tight text-white">{block.text}</h2>
+                                    )}
+                                    {block.type === 'quote' && (
+                                        <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed">
+                                        {block.text}
+                                        </blockquote>
+                                    )}
+                                
+                                </div>
+                            ))}
+                        </div>
+                    </article>
+                    <div className="flex justify-end pt-4 border-t border-[#2A2B35]">
+                        <Button type="submit" from="create-post-form">Publish</Button>
+                    </div>
                 </div>
 
-            )
-        
-        
-        }
+            )}
         </section>
     )
 
