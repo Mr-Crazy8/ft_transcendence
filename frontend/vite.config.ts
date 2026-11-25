@@ -9,26 +9,26 @@ export default defineConfig({
   server: {
     proxy: {
       '/auth': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
       },
       '/api': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
       '/sockets': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         ws: true, 
       },
         '/uploads': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
       },
       '/posts': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
       }

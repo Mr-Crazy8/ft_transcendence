@@ -34,4 +34,4 @@ UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
                                                                              
-socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
+app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
