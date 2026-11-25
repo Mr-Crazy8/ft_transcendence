@@ -1,4 +1,5 @@
-import SectionHeader  from "../components/ui/SectionHeader";
+import SectionHeader from "../components/ui/SectionHeader";
+import { navigate } from "../router";
 
 
 export default function NotFoundPage() {
@@ -12,7 +13,7 @@ export default function NotFoundPage() {
 
                     <button
                         className="inline-flex items-center justify-center gap-2 rounded-lg font-medium px-4 py-2 bg-transparent border border-[#2A2B35] hover:bg-[#1A1B22] transition-colors text-sm text-[#F4F4F7]"
-                        onClick={() => navigation('/')}
+                        onClick={() => navigate('/')}
                     >
                         Go Home
                     </button>

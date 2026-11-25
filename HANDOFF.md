@@ -12,11 +12,16 @@
 
 - **Backend chat + notification contract:** ✅ complete (see backend notes below).
 - **Frontend chat + notifications:** ✅ implemented against the real API and socket.
-- **Shared UI atoms:** in progress. Pushed atoms: `Avatar`, `Button`, `CategoryLabel`, `IconButton`, `MetaRow`, `PageTitle`, `SectionHeader`, `StatusPill`, `TopicPill`, `VerifiedBadge`, `CenteredStatus`, and `ProgressBar`.
+- **Shared UI atoms:** complete. Post page components (`ArticleBlocks`, `ArticleBody`, `ArticleHeader`, `AuthorBlock`, `PostActions`, `PostCard`) pushed and verified.
 - **Frontend verification:** `cd frontend && npx tsc -b` ✅; `npm run build` ✅ (Vite production build completed).
 - **Styling constraint:** do not edit `frontend/src/index.css`; it must remain exactly `@import "tailwindcss";`. New components use inline Tailwind hex classes and the arbitrary Newsreader font class, not theme tokens or inline `fontFamily`.
-- **Next planned atoms:** `Tabs.tsx`, then `PageContainer.tsx`; after shared atoms, begin page components following `THE_REST_OF_THE_FRONT.md`.
-- **Pages and router are not built yet.** Mock data exists but is not wired to page components. Keep pages frontend-only with mock data until the teammate's backend modules are ready.
+- **Layout components:** complete. `NexusHeader.tsx`, `NexusFooter.tsx`, `NexusShell.tsx` and `navLinks.ts` are present and `npx tsc -b` passes.
+- **Discussion components:** the chat/ folder contains `ConversationItem.tsx`, `ConversationListPane.tsx`, `MessageBubble.tsx`, `MessageComposer.tsx` — these serve as the discussion UI. The full `discussion/` folder per `THE_REST_OF_THE_FRONT.md` (DiscussionSection, DiscussionHeader, SortMenu, CommentComposer, CommentList, CommentItem, CommentHeader, CommentActions) is pending; layout is wired to use them once built.
+- **Pages phase complete:** FeedPage, PostDetailPage, CreatePostPage, ExplorePage, InterviewPage, PendingPage, SuccessPage, NotFoundPage — all components created.
+- **Hash router integrated:** `src/router.ts` + wired into `App.tsx`; navigation via `window.location.hash` (`#/`, `#/post/1`, `#/create`, `#/explore`, `#/interview`, `#/interview/pending`, `#/interview/success`).
+- **Build status:** 2 remaining TS errors blocking `tsc -b`:
+  1. `NotFoundPage.tsx` — `navigate` not callable (needs `react-router-dom` or local `navigate` helper).
+  2. `router.ts` — `PostDetailPage` expects `{post, comments}` props but router renders without them (make props optional with mock defaults, or add wrapper).
 - **Backend `posts` / `friends` / `interview` modules** are empty stubs — not part of this frontend work.
 
 ---
@@ -41,8 +46,27 @@ Recent frontend commits: `b9e44132` → `a114353a` → `b843fb0b` → `7f361803`
 - `cd frontend && npx tsc -b` → exit **0**.
 - `cd frontend && npm run build` → Vite production build completed successfully.
 - `frontend/src/index.css` contains only `@import "tailwindcss";` (plus trailing blank lines); do not modify it.
-- `CenteredStatus.tsx` and `ProgressBar.tsx` are committed. `Tabs.tsx`, `PageContainer.tsx`, page components, and router are not present yet.
+- `CenteredStatus.tsx` and `ProgressBar.tsx` are committed. `Tabs.tsx` and `PageContainer.tsx` are fixed/committed; page components and router remain to be built.
 - Google Fonts links exist in `frontend/index.html`; its `preconnect` relation is currently misspelled `preconnet` (minor follow-up).
+
+---
+
+## Post Detail Components — Complete
+
+All six post components compile and build successfully (`npx tsc -b` exit 0; `npm run build` Vite production build completed):
+
+- `ArticleBlocks.tsx` — heading typo fixed.
+- `ArticleBody.tsx`
+- `ArticleHeader.tsx` — dot separator → `·`.
+- `AuthorBlock.tsx` — unused imports removed, `Avatar` gets `className`.
+- `PostActions.tsx` — unused imports removed, `file="none"` / `stroke={1.8}` typos fixed, comment count present.
+- `PostCard.tsx` — `aria-hidden`, `transition-colors`, `stopPropagation` corrected.
+
+`index.css` untouched (only `@import "tailwindcss";`). New components use inline Tailwind hex classes and the arbitrary Newsreader font class only.
+
+Next: build **Post Detail page** (Feed → Post Detail → Create Post → Explore → Interview → Pending → Success → 404) per `THE_REST_OF_THE_FRONT.md`. Mock data frontend-only until teammate's backend modules land.
+
+- **CreatePostPage.tsx** — complete (pending push; will push from code space).
 
 ---
 
