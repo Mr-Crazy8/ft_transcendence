@@ -105,7 +105,6 @@ export default function CreatePostPage() {
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="p-1"
                                         onClick={() => addBlock(block.type, index)}
                                     >
                                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -117,7 +116,6 @@ export default function CreatePostPage() {
                                             type="button"
                                             variant="ghost"
                                             size="sm"
-                                            className="p-1"
                                             onClick={() => removeBlock(index)}
                                         >
                                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -179,7 +177,7 @@ export default function CreatePostPage() {
                             {title}
                         </h1>
                         <div className="text-sm text-[#9E9EA7] mb-6">
-                            {topix} . 0 min read
+                            {topic} . 0 min read
                         </div>
                         <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
                             {blocks.map((block, index) => (
@@ -201,7 +199,7 @@ export default function CreatePostPage() {
                         </div>
                     </article>
                     <div className="flex justify-end pt-4 border-t border-[#2A2B35]">
-                        <Button type="submit" from="create-post-form">Publish</Button>
+                        <Button type="submit">Publish</Button>
                     </div>
                 </div>
 

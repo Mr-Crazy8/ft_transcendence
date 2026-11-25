@@ -25,7 +25,7 @@ export default function FeedPage() {
         {
             id: 2,
             title: 'Welcome back! Check out our latest article.',
-            execerpt: 'Check out our latest article.',
+            excerpt: 'Check out our latest article.',
             topic: 'Technology',
             readMinutes: 0,
             createdAtLabel: 'Just now',

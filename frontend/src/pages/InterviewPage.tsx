@@ -69,11 +69,10 @@ export default function InterviewPage() {
 
     return (
         <section className="mx-auto max-w-3xl py-8">
-            <ProgressBar value={progress} className="mb-8" />
+            <ProgressBar value={progress} />
 
             <SectionHeader 
                 title={`Interview - Question ${currentStep + 1} of ${QUESTIONS.length}`}
-                subtitle="Answer each question thoughtfully. Your responses will be evaluated by our AI"
             />
             <div className="space-y-6">
                 <div className="bg-[#1A1B22] border border-[#2A2B35] rounded-lg p-6">

@@ -9,7 +9,6 @@ export default function PendingPage() {
         <section className="mx-auto max-w-3xl py-8">
             <SectionHeader
                 title="Interview Submitted"
-                subtitle="Your responses are being evaluated by our AI. You'll be notified once the review is complete"
             />
             <div className="mt-8 space-y-4 text-[#C4C9D5]">
                 <p className="text-lg">

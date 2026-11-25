@@ -4,7 +4,7 @@ import SectionHeader  from "../components/ui/SectionHeader";
 export default function NotFoundPage() {
     return (
         <section className="mx-auto max-w-3xl py-8">
-            <SectionHeader title="Page Not Found" subtitle="The requested route does not exist." />
+            <SectionHeader title="Page Not Found" />
                 <div className="mt-6 text-center">
                     <p className="text-lg text-[#9E9EA7]">
                         Could Not Find This Page.

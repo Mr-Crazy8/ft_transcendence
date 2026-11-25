@@ -37,8 +37,9 @@ export default function Router() {
 
     const Component = routeMap[path] || NotFoundPage;
 
-    return <Component />;
+    return React.createElement(Component);
 }
+
 
 export function navigate(to: string) {
     window.location.hash = `#${to}`;

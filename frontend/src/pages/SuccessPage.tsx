@@ -9,7 +9,6 @@ export default function SuccessPage() {
         <section className="mx-auto max-w-3xl py-8">
             <SectionHeader
                 title="Interview Complete"
-                subtitle="Great job! You passed the interview. Your results have been submitted and your account in now verified."
             />
             <div className="mt-8 space-y-6 text-[#C4C9D5]">
                 <div className="text-center py-8 bg-[#1A1B22] border border-[#2A2B35] rounded-lg">
