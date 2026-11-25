@@ -1,37 +1,52 @@
-import { useEffect, useState } from "react"
-
-
-export type CurrentUser = { id: number; username: string; email: string; avatar_url: string | null }
+import { useSyncExternalStore } from 'react'
 
 let accessToken: string | null = null
-let refershPromise: Promise<boolean> | null = null
-let currentUser:CurrentUser | null = null
-const listeners = new Set<(u: CurrentUser | null) => void>()
+let refreshPromise: Promise<boolean> | null = null
 
+export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null }
 
-export function setAccessToken(t: string | null)
-{accessToken = t}
+// The session lives in a module variable, so React needs a store to re-render
+// when it appears/disappears (otherwise pages never learn a user is logged in).
+let currentUser: AuthUser | null = null
+const authListeners = new Set<() => void>()
 
-export function getAccessToken()
-{return accessToken}
+function subscribeAuth(listener: () => void)
+{
+	authListeners.add(listener)
+	return () => { authListeners.delete(listener) }
+}
 
-export function setCurrentUser(u: CurrentUser | null)
+export function setCurrentUser(u: AuthUser | null)
 {
 	currentUser = u
-	listeners.forEach((listeners) => listeners(u))
+	authListeners.forEach((l) => l())
 }
 
-export function useAuth()
+export function getCurrentUser()
 {
-	const [user, setUser] = useState<CurrentUser | null>(currentUser)
-	useEffect(() => {listeners.add(setUser);setUser(currentUser); return () => {listeners.delete(setUser)}},[])
-	return user
+	return currentUser
 }
+
+export function useAuth(): AuthUser | null
+{
+	return useSyncExternalStore(subscribeAuth, getCurrentUser)
+}
+
+export function setAccessToken(t: string | null)
+{
+	accessToken = t
+}
+
+export function getAccessToken()
+{
+	return accessToken
+}
+
 async function tryRefresh(): Promise<boolean>
 {
-	if (refershPromise)
-		return refershPromise
-	refershPromise = (async () => {
+	if (refreshPromise)
+		return refreshPromise
+	refreshPromise = (async () => {
 		try
 		{
 			const res = await fetch('/auth/refresh', {method: 'POST', credentials: 'include'})
@@ -47,13 +62,11 @@ async function tryRefresh(): Promise<boolean>
 		}
 		finally
 		{
-			refershPromise = null
+			refreshPromise = null
 		}
 	})()
-	return refershPromise
+	return refreshPromise
 }
-
-const PUBLIC = ['/login', '/register', '/reset_pass']
 
 export async function api(path: string, opts: RequestInit = {}): Promise<Response>
 {
@@ -62,7 +75,12 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 		headers.set('Authorization', `Bearer ${accessToken}`)
 	let res = await fetch(path, { ...opts, headers, credentials: 'include'})
 
-	if (res.status === 401 && accessToken)
+	const skipRefresh = path.startsWith('/auth/login') || path.startsWith('/auth/register') || path.startsWith('/auth/refresh')
+
+	// Also refresh when no token is in memory yet: on a fresh page load the
+	// bootstrap refresh may still be in flight, and before this check the
+	// request just failed as a 401 and looked like a logout.
+	if (res.status === 401 && !skipRefresh)
 	{
 		const ok = await tryRefresh()
 		if (ok)
@@ -74,7 +92,8 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 		{
 			accessToken = null
 			setCurrentUser(null)
-			if (!PUBLIC.includes(window.location.pathname))
+			const path = window.location.pathname.toLowerCase()
+			if (path !== '/login' && path !== '/register')
 			{
 				window.location.href = '/login'
 			}
@@ -83,14 +102,26 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 	return res
 }
 
-export async function bootsrapAuth()
+export async function bootstrapAuth(): Promise<AuthUser | null>
 {
-	if (!(await tryRefresh()))
-		return false
-	const res = await api('/auth/me')
-	if (!res.ok)
-		return false
-	setCurrentUser(await res.json())
-	return true
+	const ok = await tryRefresh()
+	if (!ok)
+	{
+		setCurrentUser(null)
+		return null
+	}
+	try
+	{
+		const res = await fetch('/auth/me', {headers: {Authorization: `Bearer ${accessToken}`}, credentials: 'include'})
+		if (!res.ok)
+			return null
+		const user: AuthUser = await res.json()
+		setCurrentUser(user)
+		return user
+	}
+	catch
+	{
+		return null
+	}
 }
 
