@@ -9,7 +9,7 @@ import { chatApi } from './api/chatApi'
 import { client } from './api/client'
 import { socketManager } from './api/socket'
 import type { ConversationResponse, MessageResponse } from './types/api'
-
+import Router from './router'
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 
@@ -187,6 +187,8 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {activeTab !== 'notifications' && activeTab !== 'messages' && <Router />}
       </div>
     </div>
   )
