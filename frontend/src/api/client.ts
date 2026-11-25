@@ -1,3 +1,4 @@
+import { api } from "../utils/api";
 
 const BASE_URL = '/api';
 
@@ -19,6 +20,7 @@ export class ApiError extends Error {
 
 async function request<T>(endpoint: string, options: RequestInit = {}) : Promise<T> {
 
+    
    { /** */ }
     const config: RequestInit = {
         ...options,

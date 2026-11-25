@@ -1,16 +1,32 @@
+import { useEffect, useState } from "react"
+
+
+export type CurrentUser = { id: number; username: string; email: string; avatar_url: string | null }
+
 let accessToken: string | null = null
 let refershPromise: Promise<boolean> | null = null
+let currentUser:CurrentUser | null = null
+const listeners = new Set<(u: CurrentUser | null) => void>()
+
 
 export function setAccessToken(t: string | null)
-{
-	accessToken = t
-}
+{accessToken = t}
 
 export function getAccessToken()
+{return accessToken}
+
+export function setCurrentUser(u: CurrentUser | null)
 {
-	return accessToken
+	currentUser = u
+	listeners.forEach((listeners) => listeners(u))
 }
 
+export function useAuth()
+{
+	const [user, setUser] = useState<CurrentUser | null>(currentUser)
+	useEffect(() => {listeners.add(setUser);setUser(currentUser); return () => {listeners.delete(setUser)}},[])
+	return user
+}
 async function tryRefresh(): Promise<boolean>
 {
 	if (refershPromise)
@@ -37,6 +53,8 @@ async function tryRefresh(): Promise<boolean>
 	return refershPromise
 }
 
+const PUBLIC = ['/login', '/register', '/reset_pass']
+
 export async function api(path: string, opts: RequestInit = {}): Promise<Response>
 {
 	const headers = new Headers(opts.headers)
@@ -55,7 +73,8 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 		else
 		{
 			accessToken = null
-			if (window.location.pathname !== '/login' && window.location.pathname !== '/Register')
+			setCurrentUser(null)
+			if (!PUBLIC.includes(window.location.pathname))
 			{
 				window.location.href = '/login'
 			}
@@ -66,6 +85,12 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 
 export async function bootsrapAuth()
 {
-	await tryRefresh()
+	if (!(await tryRefresh()))
+		return false
+	const res = await api('/auth/me')
+	if (!res.ok)
+		return false
+	setCurrentUser(await res.json())
+	return true
 }
 

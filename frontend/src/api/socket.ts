@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import { getAccessToken } from '../utils/api';
 
 
 class SocketManager {
@@ -12,6 +13,7 @@ class SocketManager {
             path: '/sockets',
             withCredentials: true,
             transports: ['websocket', 'polling'],
+            auth: (cb) => cb({token: getAccessToken() ?? ''}),
         });
 
         this.socket.on('connect', () => console.log('Socket connectd'));
