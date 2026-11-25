@@ -9,8 +9,7 @@ export default function Register() {
   const navigate = useNavigate()
 
     useEffect(() => 
-    {
-	    api('/auth/me').then((res) => {if (res.ok) navigate('/profile')}).catch(() => {})}, [navigate])
+    { api('/auth/me').then((res) => {if (res.ok) navigate('/profile')}).catch(() => {})}, [navigate])
 
 //      fetch('/auth/me', { credentials: 'include' }).then((res) => {
 //        if (res.ok)

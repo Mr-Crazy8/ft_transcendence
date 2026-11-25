@@ -10,7 +10,7 @@ import bcrypt
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 class user_create(BaseModel):
-    username: str=Field(min_length=3, max_length=20)
+    username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$",max_length=20)
     email: Email
     password: str=Field(min_length=8, max_length=72)
 
@@ -23,13 +23,13 @@ class user_create(BaseModel):
     # check about bcrypt max password
 
 class update_username(BaseModel):
-    username: str=Field(min_length=3, max_length=20)
+    username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$", max_length=20)
 
 class change_pass(BaseModel):
     c_password: str=Field(min_length=8, max_length=72)
     n_password: str=Field(min_length=8, max_length=72)
 
-    @field_validator("n_password")
+    @field_validator("n_password", "c_password")
     @classmethod
     def c(cls, v: str) -> str:
         if len(v.encode()) > 72:
@@ -70,7 +70,15 @@ class deletes(BaseModel):
 
 class user_login(BaseModel):
     email: Email
-    password: str
+    password: str=Field(min_length=8, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def c(cls, v: str) -> str:
+        if len(v.encode()) > 72:
+            raise ValueError("Password is too long")
+        return v
+
 
 
 # define the db
@@ -86,7 +94,8 @@ class user(Base):
     # edited_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
-    fortytwo_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 def hash_pass(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -102,7 +111,7 @@ class Post(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     content: Mapped[str] = mapped_column(String(5000), nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True,)
-    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     author: Mapped["user"] = relationship(back_populates="posts")
 
@@ -113,6 +122,6 @@ class ResetPassword(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255)) 
-    expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(default=0)
 

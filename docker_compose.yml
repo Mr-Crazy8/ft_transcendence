@@ -11,6 +11,8 @@ services:
     volumes:
      - postgres:/var/lib/postgresql
     network_mode: host
+
+
   nginx:
     image: nginx:1.0
     container_name: nginx

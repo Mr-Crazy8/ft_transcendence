@@ -22,7 +22,18 @@ export default defineConfig({
         target: 'http://localhost:22005',
         ws: true, 
       },
+        '/uploads': {
+        target: 'http://localhost:22005',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/posts': {
+        target: 'http://localhost:22005',
+        changeOrigin: true,
+        secure: false,
+      }
     }
   }
   }
 )
+

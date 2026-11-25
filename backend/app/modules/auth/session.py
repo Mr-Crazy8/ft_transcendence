@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 # from fastapi import HTTPException
 # from fastapi import status
 from schemas import user
-from databases import get_db, session
-from l_env import SECRET_KEY
-from modules.auth.tokens import decode_token
+from databases import get_db
+from l_env import SECRET_KEY, COOKIE_SECURE
+from modules.auth.tokens import decode_token, ac_token
 
 
 # load_dotenv()
@@ -51,21 +51,6 @@ from modules.auth.tokens import decode_token
 #         return uid, tv
 #     return None
 
-def read_token(token: str) -> tuple[int, int] | None:
-    payload = decode_token(token, "access")
-    if payload is None:
-        return None
-    uid = int(payload["sub"])
-    tv  = payload["tv"]
-    db = session()
-    try:
-        db_user = db.get(user, uid)
-        if db_user is None or db_user.token != tv:
-            return None
-        return uid
-    finally:
-        db.close()
-
 def get_current_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> user:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -101,6 +86,7 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
 def delete_session(response: Response) -> None:
     # response.delete_cookie(key="Session", path="/", secure=True, httponly=True, samesite="none")
    # response.delete_cookie(key="Session", path="/", secure=True, httponly=True, samesite="lax")
-   response.delete_cookie("refresh", path="/auth/refresh")
+   response.delete_cookie("refresh", path="/auth/refresh", secure=COOKIE_SECURE, httponly=True, samesite="lax")
    
-
+def set_refresh_cookie_simple(resp, user_id: int, token_v: int) -> None:
+    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 24*2, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth/refresh")

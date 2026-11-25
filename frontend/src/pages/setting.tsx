@@ -1,10 +1,10 @@
 import {useState, useEffect, type FormEvent} from 'react'
 import { Link, useNavigate} from 'react-router-dom'
 import { apiError } from '../utils/functions'
-import { api, setAccessToken} from '../utils/api'
+import { api, setAccessToken, setCurrentUser} from '../utils/api'
 
 
-type User = {id: number; username: string; email:string}
+type User = {id: number; username: string; email:string; avatar_url: string | null}
 
 export default function Setting()
 {
@@ -21,7 +21,11 @@ export default function Setting()
     const [usernameMsg, setUsernameMsg] = useState<{ type: 'ok' | 'err'; text: string} | null>(null)
     const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string} | null>(null)
     const [deleteMsg, setDeleteMsg] = useState<{ type: 'ok' | 'err'; text: string} | null>(null)
-    const [busy, setBusy] = useState<null | 'username' | 'password' | 'delete'>(null)
+    const [busy, setBusy] = useState<null | 'username' | 'password' | 'delete'| 'avatar'>(null)
+
+    const [avatarFile, setAvatarFile] = useState<File | null>(null)
+    const [avatarMsg, setAvatarMsg] = useState<{type:'ok' | 'err'; text: string} |null>(null)
+
 
     useEffect(() => { api('/auth/me').then((res) => {
         if (res.status == 401)
@@ -137,6 +141,7 @@ export default function Setting()
                 return
             }
 	    setAccessToken(null)
+            setCurrentUser(null)
             navigate('/login')
         }
         catch
@@ -147,6 +152,39 @@ export default function Setting()
         {
             setBusy(null)
         }
+    }
+
+    const uploadAvatar = async (e:FormEvent) => {
+      e.preventDefault()
+      if (!avatarFile)
+        return
+      setAvatarMsg(null)
+      setBusy('avatar')
+
+      const formData = new FormData()
+      formData.append('file', avatarFile)
+
+      try{
+        const res = await api('/auth/avatar', {method: 'POST', body: formData})
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok)
+        {
+          setAvatarMsg({type: 'err', text: apiError(body, 'Upload Failed.')})
+          return
+        }
+        setUser(prev => prev ? { ...prev, avatar_url: body.avatar_url} : prev)
+        setCurrentUser({ ...user!, avatar_url: body.avatar_url})
+        setAvatarFile(null)
+        setAvatarMsg({type: 'ok', text: 'Avatar Updated.'})
+      }
+      catch
+      {
+        setAvatarMsg({type: 'err', text: 'Server down.'})
+      }
+      finally
+      {
+        setBusy(null)
+      }
     }
 
     if (loading)
@@ -238,14 +276,40 @@ export default function Setting()
             <div className="bg-[#101217] border border-[#1d202b] rounded-xl p-6 sm:p-7 space-y-8 shadow-xl">
 
               {/* Avatar row */}
-              <div className="flex items-center gap-4 pb-2 border-b border-[#1c1f2a]">
-                <div className="w-16 h-16 rounded-full bg-[#1b1e28] border border-[#272b38] flex items-center justify-center text-lg font-normal text-gray-200">
-                  {initials}
+              <div className="pb-4 border-b border-[#1c1f2a]">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-[#1b1e28] border border-[#272b38] flex items-center justify-center text-lg font-normal text-gray-200 overflow-hidden shrink-0">
+                    {user.avatar_url ? (
+                      <img src={user.avatar_url} alt={user.username} className="w-full h-full object-cover" />
+                    ) : (
+                      initials
+                    )}
+                  </div>
+                  <div className="space-y-1 flex-1 min-w-0">
+                    <h2 className="text-xs font-medium text-gray-200">Profile picture</h2>
+                    <p className="text-[11px] text-gray-500 truncate">{user.email}</p>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <h2 className="text-xs font-medium text-gray-200">Your account</h2>
-                  <p className="text-[11px] text-gray-500">{user.email}</p>
-                </div>
+                <form onSubmit={uploadAvatar} className="flex items-center gap-3 mt-3">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
+                    className="flex-1 text-[11px] text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-[#1e212b] file:text-gray-200 hover:file:bg-[#272b38] file:cursor-pointer"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!avatarFile || busy !== null}
+                    className="px-3 py-1.5 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
+                  >
+                    {busy === 'username' ? 'Uploading...' : 'Upload'}
+                  </button>
+                </form>
+                {avatarMsg && (
+                  <p className={`text-[11px] mt-2 ${avatarMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
+                    {avatarMsg.text}
+                  </p>
+                )}
               </div>
 
               {/* Username section */}
