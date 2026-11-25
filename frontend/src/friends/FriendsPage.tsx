@@ -12,9 +12,11 @@ import { ListToolbar } from "./components/ListToolbar";
 import { useState, useEffect } from "react";
 import { getCurrentUser, getConnections, getIncomingrequests } from "./api";
 import type { Person } from "./types/friends";
+import type { FriendshipListItem } from "./types/friends";
 
 export function FriendsPage()
 {
+    const [connections, setConnections] = useState<FriendshipListItem[]>([]);
     const [friendships, setFriendships] = useState(mockFriendships);
     const [activeView, setActiveView] = useState<"connections" | "requests">("connections");
 
@@ -23,7 +25,7 @@ export function FriendsPage()
     useEffect(() => {
         getCurrentUser().then(setCurrentUser).catch(() =>
             setUserError("Could not load your account"));
-        getConnections().then((connections) => console.log("My Connections:", connections))
+        getConnections().then(setConnections)
         .catch((error) => console.error("Could not load connections: ", error));
         getIncomingrequests().then((requests) => console.log("Incoming requests:", requests))
         .catch((error) => console.error("Could not load incoming requests:", error));
@@ -62,7 +64,7 @@ export function FriendsPage()
         ? "A new perspective starts with a connection. Choose who joins your network."
         : "Manage and engage with your network."
     }/>
-        <ConnectionsTabs connectionsCount={acceptedFriendships.length}
+        <ConnectionsTabs connectionsCount={connections.length}
             requestsCount={receivedRequests.length}
             activeView={activeView}
             onViewChange={setActiveView}/>

@@ -1,4 +1,4 @@
-import type { Person } from  "./types/friends";
+import type { FriendshipListItem, Person } from  "./types/friends";
 import type { Friendship } from "./types/friends";
 import { api } from "../utils/api";
 
@@ -10,11 +10,11 @@ export async function getCurrentUser(): Promise<Person> {
     return user;
 }
 
-export async function getConnections(): Promise<Friendship[]> {
+export async function getConnections(): Promise<FriendshipListItem[]> {
     const response = await api("/friends");
     if(!response.ok)
         throw new Error(`Failed to fetch Connections (${response.status})`);
-    const connections: Friendship[] = await response.json();
+    const connections: FriendshipListItem[] = await response.json();
     return connections;
 }
 
