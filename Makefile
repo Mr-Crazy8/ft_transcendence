@@ -10,7 +10,7 @@ front:
 
 back:
 	@echo "Run backend"
-	cd backend/app && uvicorn main:app --reload --port 8000
+	cd backend/app && 
 up:
 	@mkdir -p /home/${USER}/data/postgres
 	@docker compose -f docker_compose.yml up -d
