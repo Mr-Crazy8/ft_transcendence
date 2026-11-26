@@ -4,9 +4,8 @@ from l_env import SECRET_KEY
 
 
 ACCESS_TTL = timedelta(minutes=10)
-REFRESH_TTL = timedelta(days=2)
+REFRESH_TTL = timedelta(hours=12)
 
-# the third param will differ from create and refresh
 def ac_token(user_id: int, token_v: int, cr:bool) -> str:
     x = datetime.now(timezone.utc)
     
@@ -17,7 +16,6 @@ def ac_token(user_id: int, token_v: int, cr:bool) -> str:
 
 def decode_token(token: str, expected_type: str) -> dict | None:
     try:
-        # a token missing a claim would otherwise raise KeyError -> 500
         payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"], options={"require": ["sub", "tv", "type", "exp"]})
     except jwt.PyJWTError:
         return None

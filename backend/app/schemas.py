@@ -1,12 +1,11 @@
 # define the shape of data returned by an API.
 from databases import Base
-from sqlalchemy import String, DateTime, ForeignKey
-from sqlalchemy.orm import mapped_column, Mapped, relationship
+from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
 import bcrypt
-from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
 
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
@@ -119,15 +118,6 @@ class Post(Base):
     comments: Mapped[list["Comment"]] = relationship(back_populates="post", cascade="all, delete-orphan")
     author: Mapped["user"] = relationship(back_populates="posts")
 
-# use jinja2 to use these instead of the functions <h3>{{ post.like_count }} Likes</h3> <p>{{ post.comment_count }} Comments</p>
-    @property
-    def like_count(self) -> int:
-        return len(self.likes)
-    
-    @property
-    def comment_count(self) -> int:
-        return len(self.comments)
-
 # In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.
 # ondelete="CASCADE" — deleting a user removes their pending reset; otherwise the FK blocks the delete.
 class ResetPassword(Base):
@@ -160,4 +150,6 @@ class Comment(Base):
     author: Mapped["user"] = relationship()
     
 
-                                                                                                                                                      
+# edit them later
+Post.like_count = column_property(select(func.count(PostLike.id)).where(PostLike.post_id == Post.id).correlate_except(PostLike).scalar_subquery())
+Post.comment_count = column_property(select(func.count(Comment.id)).where(Comment.post_id == Post.id).correlate_except(Comment).scalar_subquery())

@@ -1,16 +1,11 @@
-import os
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from dotenv import load_dotenv
-from fastapi import Response, Cookie, Depends, HTTPException, status, Header
+from fastapi import Response, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
-# from fastapi import HTTPException
-# from fastapi import status
 from schemas import user
 from databases import get_db, session as SessionLocal
-from l_env import SECRET_KEY, COOKIE_SECURE
+from l_env import COOKIE_SECURE
 from modules.auth.tokens import decode_token, ac_token
 
-def read_token(token: str) -> tuple[int, int] | None:
+def read_token(token: str) -> int | None:
     payload = decode_token(token, "access")
     if payload is None:
         return None
@@ -42,7 +37,7 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
     return db_user
 
 def delete_session(response: Response) -> None:
-   response.delete_cookie("refresh", path="/auth/refresh", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+   response.delete_cookie("refresh", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")
    
 def set_refresh_cookie_simple(resp, user_id: int, token_v: int) -> None:
-    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 24*2, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth/refresh")
+    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")

@@ -1,10 +1,9 @@
-from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request
+from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
 from databases import get_db
 from schemas import user , user_create, ResetPassword, user_login, reset, check_pass, hash_pass, deletes, send_m, verify_one_code, update_username, change_pass
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-#from modules.auth.session import set_session_cookie, get_current_user,  delete_session
 from modules.auth.session import delete_session, get_current_user, set_refresh_cookie_simple
 from modules.auth.functions import Checker
 from datetime import timezone, datetime, timedelta
@@ -32,22 +31,22 @@ MAX_FILE_SIZE = 5 * 1024 * 1024 # 5MB
 
 MAGIC = {".png": b"\x89PNG", ".jpg": b"\xff\xd8\xff", ".jpeg":b"\xff\xd8\xff"}
 limiter= Limiter(key_func=get_remote_address)
+DUMMY_HASH = hash_pass(secrets.token_urlsafe(16))
 
 @router.post("/login")
 @limiter.limit("5/minute")
 def login(request: Request, payload: user_login, response: Response, db:Session = Depends(get_db)):
     # pass
     # later add password in a secure way
-    check = db.execute(select(user).where(user.email == payload.email, )).scalar_one_or_none()
-    # lo =  check_pass(payload.password, check.password if check else "ssssssssssssss")
-    # if check is None or not lo:
-    if check is None or not check_pass(payload.password,check.password):
+    check = db.execute(select(user).where(user.email == payload.email)).scalar_one_or_none()
+    stored = check.password if check else DUMMY_HASH
+    ok = check_pass(payload.password, stored)
+    if check is None or not ok:
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    #set_session_cookie(response, check.id, check.token)
     access = ac_token(check.id, check.token, cr=True)
     refresh = ac_token(check.id, check.token, cr=False)
 
-    response.set_cookie("refresh", refresh, max_age= 60 * 60 * 24 * 2, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth/refresh") # why path
+    response.set_cookie("refresh", refresh, max_age= 60 * 60 * 12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
 #    return True    
     return {"access_token":access, "token_type":"bearer"}
 
@@ -92,11 +91,26 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
 
 
 @router.post("/logout")
-def logout(response: Response, current_user: user = Depends(get_current_user), db:Session = Depends(get_db)):
-    current_user.token += 1
-    db.commit()
+def logout(response: Response, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
+    payload = None
+    if authorization and authorization.startswith("Bearer "):
+        payload = decode_token(authorization.removeprefix("Bearer "), "access")
+    if payload is None and refresh:
+        payload = decode_token(refresh, "refresh")
+
+    if payload is not None:
+        db_user = db.get(user, int(payload["sub"]))
+        if db_user is not None and db_user.token == payload["tv"]:
+            db_user.token += 1
+            db.commit()
     delete_session(response)
     return True
+
+# def logout(response: Response, current_user: user = Depends(get_current_user), db:Session = Depends(get_db)):
+#     current_user.token += 1
+#     db.commit()
+#     delete_session(response)
+#     return True
 
     
 @router.get("/me", status_code=200)
@@ -150,40 +164,6 @@ def verify(request: Request, data: verify_one_code, db: Session = Depends(get_db
     Checker(db, data.email, data.code)
     return True
 
-# @router.post("/send-password", status_code=200)
-# def send_pass(data: send_m, db: Session = Depends(get_db)):
-#     # pass
-#     check = db.execute(select(user).where(user.email == data.email)).scalar_one_or_none()
-#     # check = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
-#     if check:
-#         code = f"{secrets.randbelow(1_000_000):06d}"
-#         expires = datetime.now(timezone.utc) + timedelta(minutes=10)
-#         # sn = pg_insert(ResetPassword).values(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempte=0,).on_conflict_do_update(index_elements=["user_id"],set_={"hashed": hash_pass(code), "expires_at":expires, "attemps":0,})
-#         row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
-#         if row is None:
-#             db.add(ResetPassword(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempts=0))
-#             # row = ResetPassword(user_id=check.id)
-#             try:
-#                 db.commit()
-#             except SQLAlchemyError:
-#                 db.rollback()
-#                 row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one()
-#                 row.hashed = hash_pass(code)
-#                 row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-#                 row.attempts = 0
-#                 # db.execute()
-#                 db.commit()
-#         else:
-#             row.hashed = hash_pass(code)
-#             row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-#             row.attempts = 0
-#             # db.execute()
-#             db.commit()
-#         print(f"[DEV ONLY] reset code for {check.email}: {code}")
-#     else:
-#         check_pass("sssssss", hash_pass("wdssssss")) #dummy for sec
-#     return True
-
 def send_code_safely(email: str, code: str) -> None:
     try:
         mail_sender(email, code)
@@ -223,24 +203,6 @@ def send_pass(request: Request,data: send_m, background: BackgroundTasks, db: Se
         db.rollback()
         return True
     background.add_task(send_code_safely, check.email, code)
-    # send_mail(check.email, code)
-    # background_tasks.add_task(send_code_safely, check.email, code)
-                # row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one()
-                # row.hashed = hash_pass(code)
-                # row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-                # row.attempts = 0
-                # db.execute()
-                # db.commit()
-        # else:
-            # row.hashed = hash_pass(code)
-            # row.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-            # row.attempts = 0
-            # db.execute()
-            # db.commit()
-    # print(f"[DEV ONLY] reset code for {check.email}: {code}")
-    # else:
-        # check_pass("sssssss", hash_pass("wdssssss")) #dummy for sec
-    # print(f"reset code for {check.email}: {code}")
     return True
 
 
@@ -277,7 +239,7 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
     try:
         access_token = ex_code_for_token(code, oauth_verifier)
         info = fetch_user(access_token)
-        if not info.get("email_varified"):
+        if not info.get("email_verified"):
             return oauth_fail("email_not_verified")
     except Exception as e:
         print(f"[WARN] G OAUTH failed this is why : {e}")
@@ -336,9 +298,8 @@ def chenge_pass(data: change_pass, response: Response, current_user: user = Depe
     new_refresh = ac_token(current_user.id, current_user.token, cr=False)
     new_access = ac_token(current_user.id, current_user.token, cr=True)
 
-    #set_session_cookie(response, current_user.id, current_user.token)
     #return True
-    response.set_cookie("refresh", new_refresh, max_age=60*60*24*2, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth/refresh")
+    response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
     return {"access_token": new_access, "token_type": "bearer"}
 
 
@@ -381,6 +342,3 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
     db.refresh(current_user)
 
     return {"avatar_url": current_user.avatar_url, "size": size}
-#
-#   return {"message": "File upload success", "filename": unique_filename, "original_name": file.filename, "size": size}
-
