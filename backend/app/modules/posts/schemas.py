@@ -38,3 +38,35 @@ class post_response(BaseModel):
     author: author_public
     model_config = {"from_attributes": True}
 
+class post_response(BaseModel):
+    id: int
+    content: str
+    created_at: datetime
+    edited_at: datetime | None
+    author: author_public
+    like_count: int = 0
+    comment_count: int = 0
+    model_config = {"from_attributes": True}
+
+class like_response(BaseModel):
+    liked: bool
+    like_count: int
+
+class comment_create(BaseModel):
+    content: str = Field(min_length=0, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def __str_str(cls, v:str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("It's an empty comment")
+        return v
+
+class comment_res(BaseModel):
+    id: int
+    content: str
+    created_at: datetime
+    author: author_public
+    model_config = {"from_attributes": True}
+

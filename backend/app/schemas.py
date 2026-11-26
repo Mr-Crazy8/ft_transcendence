@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
 import bcrypt
+from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint
+
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
@@ -113,7 +115,18 @@ class Post(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True,)
     created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+    likes: Mapped[list["PostLike"]] = relationship(back_populates="post", cascade="all, delete-orphan")
+    comments: Mapped[list["Comment"]] = relationship(back_populates="post", cascade="all, delete-orphan")
     author: Mapped["user"] = relationship(back_populates="posts")
+
+# use jinja2 to use these instead of the functions <h3>{{ post.like_count }} Likes</h3> <p>{{ post.comment_count }} Comments</p>
+    @property
+    def like_count(self) -> int:
+        return len(self.likes)
+    
+    @property
+    def comment_count(self) -> int:
+        return len(self.comments)
 
 # In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.
 # ondelete="CASCADE" — deleting a user removes their pending reset; otherwise the FK blocks the delete.
@@ -125,3 +138,26 @@ class ResetPassword(Base):
     expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(default=0)
 
+
+class PostLike(Base):
+    __tablename__ = "POST_LIKES"
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_post_likes_post_user"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("POSTS.id", ondelete="CASCADE"),index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"),index=True)
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    post: Mapped["Post"] = relationship(back_populates="likes")
+
+class Comment(Base):
+    __tablename__ = "COMMENTS"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("POSTS.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True,)
+    content: Mapped[str] = mapped_column(String(2000), nullable=False)
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    post: Mapped["Post"] = relationship(back_populates="comments")
+    author: Mapped["user"] = relationship()
+    
+
+                                                                                                                                                      

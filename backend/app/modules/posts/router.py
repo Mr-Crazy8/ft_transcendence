@@ -1,10 +1,10 @@
 from fastapi import APIRouter, status, Depends, HTTPException, Query
-from modules.posts.schemas import post_response, post_create, post_update
-from schemas import Post, user
+from modules.posts.schemas import post_response, post_create, post_update, like_response, comment_create, comment_res
+from schemas import Post, user, PostLike, Comment
 from modules.auth.session import get_current_user
 from databases import get_db
-from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import select, func
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -20,7 +20,8 @@ def create_post(payload: post_create, current_user: user = Depends(get_current_u
 @router.get("", response_model=list[post_response])
 def list_posts(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
     # pass
-    return(db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    return db.execute(select(Post).options(joinedload(Post.author),selectinload(Post.likes),selectinload(Post.comments)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.get("/user/{username}", response_model=list[post_response])
 def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0)):
@@ -29,7 +30,8 @@ def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Qu
     if author is None:
         raise HTTPException(status_code=404, detail="User no found")
 
-    return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    # return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    return db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author),selectinload(Post.likes),selectinload(Post.comments)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.delete("/{post_id}", status_code=204)
 def delete_posts(post_id: int, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -60,3 +62,60 @@ def edit_post(payload: post_update, post_id: int,  current_user: user = Depends(
     return post
 
 
+@router.get("/{post_id}/like", response_model=like_response)
+def like_status(post_id: int, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    if db.get(Post, post_id) is None:
+        raise HTTPException(status_code=404, detail="Post no found")
+    like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
+    count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
+    return {"liked": like is not None, "like_count": count}
+
+@router.post("/{post_id}/like", response_model=like_response)
+def toggle_like(post_id: int, current_user: user = Depends(get_current_user), db: Session= Depends(get_db)):
+    if db.get(Post, post_id) is None:
+        raise HTTPException(status_code=404, detail="Post no found")
+    like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
+    if like is None:
+        db.add(PostLike(post_id=post_id, user_id=current_user.id))
+        liked = True
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+    else:
+        db.delete(like)
+        db.commit()
+        liked = False
+    count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
+    return {"liked": liked, "like_count": count}
+
+@router.get("/{post_id}/comments", response_model=list[comment_res])
+def list_comm(post_id: int, db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    if db.get(Post, post_id) is None:
+        raise HTTPException(status_code=404, detail="Post no found")
+    return db.execute(select(Comment).where(Comment.post_id == post_id).options(joinedload(Comment.author)).order_by(Comment.created_at.asc()).offset(offset).limit(limit)).scalars().all()
+
+@router.get("/{post_id}/comments", response_model=list[comment_res], status_code=201)
+def creat_comm(payload: comment_create, post_id: int, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    if db.get(Post, post_id) is None:
+        raise HTTPException(status_code=404, detail="Post no found")    
+    comment = Comment(post_id=post_id, author_id=current_user.id, content=payload.content)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment, attribute_names["author"])
+    return comment
+
+@router.delete("/{post_id}/comments/{comment_id}", status_code=204)
+def del_comm(post_id: int, comment_id: int, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    comment = db.get(Comment, comment_id)
+    if comment is None or comment.post_id != post_id:
+        raise HTTPException(status_code=404, detail="Comment no found")
+    if comment.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You can't delete this comment")
+    db.delete(comment)
+    db.commit()
+
+
+
+
+                                                                                              
