@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
 from databases import get_db
-from schemas import user , user_create, ResetPassword, user_login, reset, check_pass, hash_pass, deletes, send_m, verify_one_code, update_username, change_pass
+from modules.auth.schemas import user_create, user_login, send_m, deletes, verify_one_code, reset, change_pass, update_username, user_create
+from modules.auth.model import user, ResetPassword
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from modules.auth.session import delete_session, get_current_user, set_refresh_cookie_simple
-from modules.auth.functions import Checker
+from modules.auth.functions import Checker, hash_pass, check_pass
 from datetime import timezone, datetime, timedelta
 import secrets
 from modules.auth.email import mail_sender

@@ -57,3 +57,5 @@ con/
 
 __pycache__/
 *.pyc
+
+backend/app/cookies.txt

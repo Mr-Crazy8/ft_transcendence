@@ -1,6 +1,6 @@
 from fastapi import Response, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
-from schemas import user
+from modules.auth.model import user
 from databases import get_db, session as SessionLocal
 from l_env import COOKIE_SECURE
 from modules.auth.tokens import decode_token, ac_token
