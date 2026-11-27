@@ -118,6 +118,15 @@ def del_comm(post_id: int, comment_id: int, current_user: user = Depends(get_cur
     db.commit()
 
 
-
+@router.get("/{post_id}, response_model=post_response")
+def get_post(post_id: int, db: Session = Depends(get_db)):
+    post = db.execute(
+        select(Post)
+        .where(Post.id == post_id)
+        .options(joinedload(Post.author))
+    ).scalar_one_or_none()
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return post
 
                                                                                               

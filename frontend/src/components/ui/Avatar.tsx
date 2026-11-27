@@ -63,7 +63,7 @@ type AvatarProps = {
 // [WHY WE NEED IT] : TypeScript uses this to catch bugs. If someone tries to pass a number instead of a text string for name, TypeScript will warn you immediately in your editor.
 
 
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
     const parts = name.trim().split(' ')
     if (parts.length >= 2)
         return (parts[0][0] + parts[1][0]).toUpperCase()
