@@ -16,5 +16,5 @@ def get_db():
 
 
 
-def db_init():
-    Base.metadata.create_all(bind=engine)
+# def db_init():
+#     Base.metadata.create_all(bind=engine)
