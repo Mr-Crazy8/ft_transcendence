@@ -1,13 +1,22 @@
+import { useEffect, useState } from "react";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
 import PostActions from "../components/post/PostActions";
 import DiscussionSection from "../components/discussion/DiscussionSection";
+import { ApiCommentToComment, apiPostToPost,postApi } from "../api/postApi";
+import type { Comment, Post } from "../types/posts";
+import { callbackify } from "util";
+
+
 
 type PostDetailProps = {
-    post?: any
-    comments?: any[]
+    postId?: number
+    post?: Post
+    comments?: Comment[]
 }
+
+
 
 const mockPost = {
     id: 1,
@@ -30,9 +39,66 @@ const mockPost = {
     },
 }
 
-export default function PostDetail({ post, comments }: PostDetailProps) {
-    const p = post ?? mockPost
-    const c = comments ?? []
+export default function PostDetail({ postId, post, comments }: PostDetailProps) {
+    const [loadedPost, setLoadedPost] = useState<Post | null>(null)
+    const [loadedComments, setLoadedComments] = useState<Comment[]>([])
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+
+    useEffect(() => {
+        if (postId === undefined) return
+
+        let cancelled = false
+        setLoading(true)
+        setError(null)
+
+        Promise.all([postApi.get(postId), postApi.comments(postId)]).then(([apiPost, apiComments]) => {
+            if (cancelled) return
+            setLoadedPost(apiPostToPost(apiPost))
+            setLoadedComments(apiComments.map(ApiCommentToComment))
+        }).catch((err) => {
+            if (!cancelled) {
+                setError(err instanceof Error ? err.message : "Failed to load post")
+            }
+        })
+        .finally(() => {
+            if (!cancelled) setLoading(false)
+        })
+
+        return () => {
+            cancelled = true
+        }
+    }, [postId])
+
+    const p = post ?? loadedPost ?? (postId === undefined ? mockPost : null)
+    const c = comments ?? loadedComments
+
+    if (loading) {
+        return (
+            <section className="mx-auto max-w-3xl py-8">
+                <p className="text-sm text-[#9E9EA7]">Loading post...</p>
+            </section>
+        )
+    }
+
+    if (error) {
+        return (
+            <section className="mx-auto max-w-3xl py-8">
+                <p className="text-sm text-[#EF4444]">{error}</p>
+            </section>
+        )
+    }
+
+    if (!p) {
+        return (
+            <section className="mx-auto max-w-3xl py-8">
+                <p className="text-sm text-[#9E9EA7]">Post not found.</p>
+            </section>
+        )
+    }
+
+
     return (
         <section className="mx-auto max-w-3xl py-8">
             <ArticleHeader
@@ -40,6 +106,7 @@ export default function PostDetail({ post, comments }: PostDetailProps) {
                 createdAtLabel={p.createdAtLabel}
                 readMinutes={p.readMinutes}
             />
+            <h1 className="my-4 font-[Newsreader, Georgia, serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">{p.title}</h1>
             <ArticleBody body={p.body} />
             <AuthorBlock 
                 avatarInitials={p.author.initials}

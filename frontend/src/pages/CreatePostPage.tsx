@@ -1,3 +1,5 @@
+import { postApi } from "../api/postApi";
+import { navigate } from "../router";
 import { useState } from "react";
 import Button from "../components/ui/Button";
 
@@ -16,8 +18,10 @@ export default function CreatePostPage() {
         { type: 'paragraph', text: ''}
     ])
 
-
     const [preview, setPreview] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
 
     const topics = [
         'Distributed Systems',
@@ -49,13 +53,57 @@ export default function CreatePostPage() {
     }
 
 
+    const buildContent = () => {
+        const body = blocks.map((block) => {
+            const text = block.text.trim()
+            if (!text) return ""
+            if (block.type === 'heading') return `## ${text}`
+            if (block.type === 'quote') return `> ${text}`
+            return text
+        }).filter(Boolean).join("\n\n")
+
+        return [title.trim(), body].filter(Boolean).join("\n\n")
+    }
+
+
+    const submitPost = async () => {
+        if (!title.trim()) {
+            setError("Title is required.")
+            return
+        }
+
+        const content = buildContent()
+
+        if (content.length < 10) {
+            setError("Write at least 10 characters.")
+            return
+        }
+
+        setSubmitting(true)
+        setError(null)
+
+        try {
+            const created = await postApi.create(content)
+            navigate(`/post/${created.id}`)
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to publish post")
+        } finally {
+            setSubmitting(false)
+        }
+    }
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
-        console.log('Submit:', { title, topic, blocks})
+        void submitPost()
     }
+
+
 
     return (
         <section className="mx-auto max-w-4xl py-8">
+            {error && (
+                <p className="mb-4 text-sm text-[#EF4444]">{error}</p>
+            )}
             {!preview ? (
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
@@ -161,7 +209,7 @@ export default function CreatePostPage() {
                         <Button type="button" variant="ghost" onClick={() => setPreview(true)}>
                             Preview
                         </Button>
-                        <Button type="submit">Publish</Button>
+                        <Button type="submit" disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
                     </div>
                 </form>
             ) : (
@@ -199,7 +247,7 @@ export default function CreatePostPage() {
                         </div>
                     </article>
                     <div className="flex justify-end pt-4 border-t border-[#2A2B35]">
-                        <Button type="submit">Publish</Button>
+                        <Button type="button" onClick={() => { void submitPost()}} disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
                     </div>
                 </div>
 
