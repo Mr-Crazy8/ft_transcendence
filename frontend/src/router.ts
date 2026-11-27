@@ -34,6 +34,14 @@ export default function Router() {
         return () => window.removeEventListener('hashchange', handleHashChange);
     }, []);
 
+    const segments = path.split('/').filter(Boolean);
+
+    if (segments[0] === 'post' && segments.length === 2) {
+        const postId = Number(segments[1]);
+        if (Number.isInteger(postId) && postId > 0) {
+            return React.createElement(PostDetailPage, { postId });
+        }
+    }
 
     const Component = routeMap[path] || NotFoundPage;
 
