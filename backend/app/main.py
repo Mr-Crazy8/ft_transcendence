@@ -9,6 +9,8 @@ from .socket_manager import sio
 from .modules.auth.router import router 
 from .modules.chat import socket_handlers
 from .modules.chat.router import router as chat_router
+from .modules.posts.router import router as posts_router
+from .modeles.posts import models
 
 init_db()
 
@@ -19,6 +21,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(router)
 app.include_router(chat_router)
+app.include_router(posts_router)
 
 socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
 
