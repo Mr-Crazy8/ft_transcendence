@@ -3,6 +3,8 @@ from .models import InterviewSession, Question, Answer
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from datetime import datetime, timezone
+from .ai_service import generate_questions
+
 # InterviewSession.user_id = user_id assigns to the class. Calling InterviewSession(...)
 #  creates one interview object. Inside the parentheses, field=field means “set this object’s 
 #  field to the value of the function parameter field.” That’s different from 
@@ -10,14 +12,13 @@ from datetime import datetime, timezone
 
 def start_session(db: Session, user_id: int, field: str) -> InterviewSession:
     try:
+        # generate three questions
+        question_texts = generate_questions(field)
+        # create the interview
         interview = InterviewSession(user_id=user_id, field=field, status="in_progress")
         db.add(interview)
         db.flush()
-        question_texts = [
-            f"What are the core concepts of {field}?",
-            f"Explain a challenging problem you solved recently in {field}.",
-            f"How do you handle scalability or performance optimization in {field}?",
-        ]
+        # save those three questions
         for position, text in enumerate(question_texts, start=1):
             question = Question(
                 session_id=interview.id,
