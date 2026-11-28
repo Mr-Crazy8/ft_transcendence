@@ -2,7 +2,7 @@
 # ft_transcendence — dev orchestration
 # ─────────────────────────────────────────────────────────────────────
 
-PG_CONTAINER := ft_transcendence-postgresql-1
+PG_SERVICE   := postgresql
 BACKEND_CMD  := cd backend && uv run uvicorn app.main:socket_app --reload --port 22005
 FRONTEND_CMD := cd frontend && npm run dev
 
@@ -11,7 +11,7 @@ dev:
 	@mkdir -p /home/${USER}/data/Posrgres
 	@docker compose -f docker-compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
-	@until docker exec $(PG_CONTAINER) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+	@until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
 		sleep 1; \
 	done
 	@echo "PostgreSQL is ready!"
@@ -26,7 +26,7 @@ up:
 	@mkdir -p /home/${USER}/data/Posrgres
 	@docker compose -f docker-compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
-	@until docker exec $(PG_CONTAINER) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+	@until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
 		sleep 1; \
 	done
 	@echo "PostgreSQL is ready!"
@@ -48,14 +48,14 @@ db-down:
 # ─── Shutdown ────────────────────────────────────────────────────────
 down:
 	docker compose -f docker-compose.yml down
-	@pkill -f "uvicorn app.main:socket_app" || true
-	@pkill -f "next dev"             || true
+	@pkill -f "[u]vicorn app.main:socket_app" || true
+	@pkill -f "[v]ite" || true
 
 stop-backend:
-	@pkill -f "uvicorn app.main:socket_app" || true
+	@pkill -f "[u]vicorn app.main:socket_app" || true
 
 stop-frontend:
-	@pkill -f "next dev" || true
+	@pkill -f "[v]ite" || true
 
 stop: stop-backend stop-frontend
 	docker compose -f docker-compose.yml stop

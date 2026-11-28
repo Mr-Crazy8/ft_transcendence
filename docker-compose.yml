@@ -22,7 +22,7 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: /home/anel-men/data/Posrgres
+      device: ${HOME}/data/Posrgres
 
 # networks:
 #   test:
