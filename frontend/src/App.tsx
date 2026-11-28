@@ -6,10 +6,10 @@ import MessageComposer from './components/chat/MessageComposer'
 import ConversationListPane, { conversationName} from './components/chat/ConversationListPane'
 import TopNavbar from './components/ui/TopNavbar'
 import { chatApi } from './api/chatApi'
-import { client } from './api/client'
 import { socketManager } from './api/socket'
 import type { ConversationResponse, MessageResponse } from './types/api'
-import Router from './router'
+import Router, { navigate, useHashRoute, AUTH_ROUTES } from './router'
+import { useAuth } from './utils/api'
 
 type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifications' | 'settings'
 
@@ -19,7 +19,7 @@ type NavigationTab = 'feed' | 'explore' | 'connections' | 'messages' | 'notifica
 
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavigationTab>('notifications')
+  const [activeTab, setActiveTab] = useState<NavigationTab>('feed')
   const [messages, setMessages] = useState<MessageResponse[]>([])
   
   const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null)
@@ -28,14 +28,35 @@ export default function App() {
 
   const [NotificationsRefresh, setNotificationsRefresh] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+
+  // ── CHANGED: the signed-in user comes from the shared auth store (not a
+  // one-off /auth/me call), so the shell reacts to login and logout.
+  const user = useAuth()
+  const currentUserId = user?.id ?? null
+
+  const route = useHashRoute()
+  const isAuthRoute = AUTH_ROUTES.includes(route)
 
   const joinedConversationId = useRef<number | null>(null)
 
 
+  // ── CHANGED: three-way gate — logged-out visitors only see the auth pages,
+  // logged-in visitors never see them, and the sidebar tracks the hash route.
   useEffect(() => {
-    client.get<{ id: number}>('/auth/me').then((me) => setCurrentUserId(me.id)).catch((err) => console.error('Could not load current user:', err))
-  }, [])
+    if (!user && !isAuthRoute)
+      navigate('/login')
+    else if (user && isAuthRoute)
+      navigate('/')
+  }, [user, isAuthRoute])
+
+  useEffect(() => {
+    if (route === 'explore')
+      setActiveTab('explore')
+    else if (route === 'settings')
+      setActiveTab('settings')
+    else if (route === '')
+      setActiveTab('feed')
+  }, [route])
 
 
 
@@ -116,6 +137,23 @@ export default function App() {
 
 
 
+  // ── CHANGED: logged-out visitors render the auth pages on their own,
+  // without the app chrome. (Redirect happens in the effect above.)
+  if (!user)
+    return isAuthRoute ? <Router /> : null
+
+  // ── CHANGED: sidebar tabs drive the hash route so the two stay in sync.
+  const handleTabChange = (tab: NavigationTab) => {
+    if (tab === 'feed')
+      navigate('/')
+    else if (tab === 'explore')
+      navigate('/explore')
+    else if (tab === 'settings')
+      navigate('/settings')
+    setActiveTab(tab)
+  }
+
+
   const selectedConversation = conversations.find(
     (c) => c.id === selectedConversationId
   )
@@ -146,7 +184,7 @@ export default function App() {
 
       <div className="flex-1   flex flex-col md:flex-row overflow-hidden  ">
 
-          <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+          <Sidebar activeTab={activeTab} onTabChange={handleTabChange} />
 
           {activeTab === 'notifications' && <NotificationSection key={NotificationsRefresh} />}
 

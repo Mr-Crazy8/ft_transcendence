@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import { getAccessToken } from '../utils/api';
 
 
 class SocketManager {
@@ -12,6 +13,9 @@ class SocketManager {
             path: '/sockets',
             withCredentials: true,
             transports: ['websocket', 'polling'],
+            // ── CHANGED: authenticate the Socket.IO handshake with the Stack A
+            // access token (the backend reads it from the `auth` payload).
+            auth: { token: getAccessToken() ?? '' },
         });
 
         this.socket.on('connect', () => console.log('Socket connectd'));

@@ -7,6 +7,12 @@ import InterviewPage from './pages/InterviewPage';
 import PendingPage from './pages/PendingPage';
 import SuccessPage from './pages/SuccessPage';
 import NotFoundPage from './pages/NotFoundPage';
+// ── CHANGED: abrami auth + profile pages (ported onto the hash router)
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ResetPassPage from './pages/ResetPassPage';
+import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
 
 
 const routeMap: Record<string, React.ComponentType> = {
@@ -17,22 +23,34 @@ const routeMap: Record<string, React.ComponentType> = {
     interview: InterviewPage,
     'interview/pending' : PendingPage,
     'interview/success' : SuccessPage,
+    // ── CHANGED: new routes
+    login: LoginPage,
+    register: RegisterPage,
+    reset_pass: ResetPassPage,
+    profile: ProfilePage,
+    settings: SettingsPage,
 };
 
 
-export default function Router() {
-    const [path, setPath] = React.useState('');
+// ── CHANGED: extracted so App.tsx can also subscribe to the current route.
+function readKey(): string {
+    const hash = window.location.hash.replace(/^#/, '') || '/';
+    return hash.replace(/^\//, '');
+}
 
+export function useHashRoute(): string {
+    const [key, setKey] = React.useState(readKey);
     React.useEffect(() => {
-        const handleHashChange = () => {
-            const hash = window.location.hash.replace(/^#/, '') || '/';
-            const key = hash.replace(/^\//, '');
-            setPath(key);
-        };
-        handleHashChange();
+        const handleHashChange = () => setKey(readKey());
         window.addEventListener('hashchange', handleHashChange);
         return () => window.removeEventListener('hashchange', handleHashChange);
     }, []);
+    return key;
+}
+
+
+export default function Router() {
+    const path = useHashRoute();
 
     const segments = path.split('/').filter(Boolean);
 
@@ -53,4 +71,4 @@ export function navigate(to: string) {
     window.location.hash = `#${to}`;
 }
 
-
+export const AUTH_ROUTES = ['login', 'register', 'reset_pass'];

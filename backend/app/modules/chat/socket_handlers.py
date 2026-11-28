@@ -1,4 +1,3 @@
-from http.cookies import CookieError, SimpleCookie
 from sqlalchemy import select
 from app.databases import session as SessionDB
 from app.modules.auth.models import user as User
@@ -13,40 +12,31 @@ active_connections: dict[int, set[str]] = {} # user_id -> set of socket session 
 sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
 
 
-def _extract_session_token(environ: dict):
-    headers = dict(environ.get("asgi.scope", {}).get("headers", []))
-    cookie_bytes = headers.get(b"cookie")
-
-    if cookie_bytes:
-        cookie_str = cookie_bytes.decode("latin-1")
-    else:
-        cookie_str = environ.get("HTTP_COOKIE", "")
-
-    if not cookie_str:
-        return None
-    cookies = SimpleCookie()
-    try:
-        cookies.load(cookie_str)
-    except CookieError:
-        return None
-
-    session = cookies.get("Session")
-    return session.value if session else None
-
-
+# ── CHANGED: socket auth now uses the Stack A access token (Bearer/JWT) ──
+# The token arrives in the Socket.IO handshake `auth` payload, or as a
+# `?token=...` query parameter fallback on the websocket/polling transport.
 @sio.on("connect")
 async def connect(sid, environ, auth: dict | None = None):
-    session_token = _extract_session_token(environ)
-    if not session_token:
-        return False # Reject connection if no session token is found
-    user_id = read_token(session_token)
+    token = None
+    if auth and isinstance(auth, dict):
+        token = auth.get("token")
+    if not token:
+        qs = environ.get("QUERY_STRING", "")
+        for part in qs.split("&"):
+            if part.startswith("token"):
+                token = part.split("=", 1)[1]
+    if not token:
+        return False
+    user_id = read_token(token)
+
     if user_id is None:
-        return False # Reject connection if session token is invalid
+        return False
+
     db = SessionDB()
     try:
-        user = db.get(User, user_id)
-        if not user:
-            return False # Reject connection if user does not exist
+        u = db.get(User, user_id)
+        if not u:
+            return False
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
@@ -54,8 +44,6 @@ async def connect(sid, environ, auth: dict | None = None):
         active_connections[user_id] = set()
     active_connections[user_id].add(sid)
     await sio.enter_room(sid, f"user_{user_id}")
-    print(f"[Socket] User {user_id} connected (sid: {sid})")
-
 
 
 @sio.on("disconnect")

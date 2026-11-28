@@ -1,5 +1,9 @@
+import { getAccessToken, refreshSession } from '../utils/api'
 
 const BASE_URL = '/api';
+
+// Endpoints that must not spawn a silent refresh+retry (a 401 there is final).
+const SKIP_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh'];
 
 export class ApiError extends Error {
 
@@ -19,22 +23,29 @@ export class ApiError extends Error {
 
 async function request<T>(endpoint: string, options: RequestInit = {}) : Promise<T> {
 
-   { /** */ }
-    const config: RequestInit = {
-        ...options,
-        headers: {
+   { /** Builds a fresh config each attempt so the Authorization header is re-read */ }
+    const buildConfig = (): RequestInit => {
+        const headers: Record<string, string> = {
             'Content-Type' : 'application/json',
-            ...options.headers,
-        }, 
-        credentials:  'include',
+            ...(options.headers as Record<string, string> | undefined),
+        };
+        // ── CHANGED: carry the Stack A access token on every request.
+        const token = getAccessToken();
+        if (token)
+            headers['Authorization'] = `Bearer ${token}`;
+        return { ...options, headers, credentials: 'include' };
     };
-     { /** */ }
 
 
-     { /** */ }
-    const response = await fetch(`${BASE_URL}${endpoint}`, config);
-     { /** */ }
-    
+    let response = await fetch(`${BASE_URL}${endpoint}`, buildConfig());
+
+    // ── CHANGED: on 401, refresh once (via /auth/refresh) and replay the request.
+    if (response.status === 401 && !SKIP_REFRESH.some((p) => endpoint.startsWith(p))) {
+        const refreshed = await refreshSession();
+        if (refreshed)
+            response = await fetch(`${BASE_URL}${endpoint}`, buildConfig());
+    }
+
      { /** */ }
     if (response.status === 204)
         return null as T;
@@ -79,4 +90,3 @@ export const client = {
         request<T>(endpoint, { ...options, method: 'DELETE'}),
 
 };
-
