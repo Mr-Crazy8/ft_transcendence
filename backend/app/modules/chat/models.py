@@ -2,7 +2,7 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Index, UniqueConstraint, Text, JSON
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.databases import Base
-from app.modules.auth.models import User
+from app.modules.auth.models import user
 
 
 

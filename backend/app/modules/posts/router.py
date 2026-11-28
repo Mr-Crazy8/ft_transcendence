@@ -5,8 +5,8 @@ from ...databases import get_db
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
-from .model import Post, PostLike, Comment
-from ..auth.model import user
+from .models import Post, PostLike, Comment
+from ..auth.models import user
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 

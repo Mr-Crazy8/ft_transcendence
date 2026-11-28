@@ -3,11 +3,8 @@ from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, sel
 from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 
 from ...databases import Base
-from ..author.models import user
-# define the shape of data returned by an API.
-from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
-from typing import Annotated
-import bcrypt
+from ..auth.models import user
+
 
 
 class Post(Base):
