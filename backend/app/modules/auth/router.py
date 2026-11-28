@@ -21,9 +21,8 @@ from slowapi.util import get_remote_address
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# UPLOAD_DIR = Path("/uploads/")
-UPLOAD_DIR = Path(__file__).parent / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# main.py mounts this same folder at /uploads
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
 
@@ -69,13 +68,18 @@ def refresh(response: Response, refresh: str | None = Cookie(None), db: Session 
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
 def register(request: Request,data: user_create, db: Session = Depends(get_db)):
-    # pass
+        # pass
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
     seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail="Username or email already taken")
 
-    new_user = user( email=data.email, username=data.username,password=hash_pass(data.password),)
+    new_user = user(
+        email=data.email,
+        username=data.username,
+        password=hash_pass(data.password),
+        expertise=data.expertise,
+    )
 
     db.add(new_user)
     try:
@@ -85,9 +89,12 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Username or email already taken")
     
     db.refresh(new_user)
-    # return { "id": new_user.id, "username": new_user.username, "email": new_user.email, "created_at": new_user.created_at,}
-    # return True
-    return {"id": new_user.id, "username":new_user.username , "email": new_user.email}
+    return {
+        "id": new_user.id,
+        "username": new_user.username,
+        "email": new_user.email,
+        "expertise": new_user.expertise,
+    }
     # return user
 
 
@@ -116,7 +123,13 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
     
 @router.get("/me", status_code=200)
 def me(current_user: user = Depends(get_current_user)):
-    return {"id": current_user.id, "username": current_user.username, "email":current_user.email, "avatar_url": current_user.avatar_url}
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "email": current_user.email,
+        "avatar_url": current_user.avatar_url,
+        "expertise": current_user.expertise,
+    }
 
 
 # why not .delete ???
@@ -222,6 +235,18 @@ def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
     return resp
 
 
+def make_user(
+    email: str, username: str, password: str, google_id: str | None, expertise: str | None
+) -> user:
+    return user(
+        email=email,
+        username=username,
+        password=password,
+        google_id=google_id,
+        expertise=expertise,
+    )
+
+
 @router.get("/google/login")
 def oauth_login():
     state = secrets.token_urlsafe(32) # why 32
@@ -260,7 +285,13 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
         n += 1
         username = f"{base}_{n}"[:20]
     
-    new_user = user(username=username, email=info["email"], password=hash_pass(secrets.token_urlsafe(32)), google_id=info["google_id"])
+    new_user = make_user(
+        email=info["email"],
+        username=username,
+        password=hash_pass(secrets.token_urlsafe(32)),
+        google_id=info["google_id"],
+        expertise=None,
+    )
     db.add(new_user)
     
     try:
@@ -287,7 +318,13 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         db.rollback()
         raise HTTPException(status_code=409, detail="Username already taken")
     db.refresh(current_user)
-    return {"id": current_user.id, "username": current_user.username, "email":current_user.email, "avatar_url": current_user.avatar_url}
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "email": current_user.email,
+        "avatar_url": current_user.avatar_url,
+        "expertise": current_user.expertise,
+    }
 
 @router.post("/change-password", status_code=200)
 def chenge_pass(data: change_pass, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -313,7 +350,7 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
     if extention not in ALLOWED_EX:
         raise HTTPException(status_code=400, detail="File type isn't allowed")
 
-    head = file.read(8); file.seek(0)
+    head = file.file.read(8); file.file.seek(0)
     if not head.startswith(MAGIC[extention]):
         raise HTTPException(status_code=400, detail="File isn't allowd")
         
@@ -324,7 +361,7 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
         size = 0
         
         with file_path.open("wb") as buffer:
-            while chunk := file.read(1024 * 1024):
+            while chunk := file.file.read(1024 * 1024):
                 size += len(chunk)
 
                 if size > MAX_FILE_SIZE:
@@ -339,7 +376,15 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
         old_file.unlink(missing_ok=True)
 
     current_user.avatar_url = f"/uploads/avatars/{unique_filename}"
-    db.commit()
-    db.refresh(current_user)
+    # db.commit()
+    # db.refresh(current_user)
+    try:
+        db.commit()
+        db.refresh(current_user)
+    except Exception:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="File aren't commited")
+
 
     return {"avatar_url": current_user.avatar_url, "size": size}

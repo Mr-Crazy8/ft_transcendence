@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export default function Footer()
 {
     return (
@@ -6,11 +8,12 @@ export default function Footer()
           <div className="flex flex-col space-y-1.5">
             <span className="text-white font-semibold text-base tracking-tight">@42</span>
             <p className="text-xs text-gray-500">
-              © {new Date().getFullYear()} FD Transcendence. Knowledge deserves better.(change it later)
+              © {new Date().getFullYear()} FD Transcendence. Knowledge deserves better.
             </p>
           </div>
           <nav className="flex items-center space-x-8 text-xs font-medium text-gray-400">
-            <a href="/Policy" className="hover:text-gray-200 transition-colors">Policy & something</a>
+            <Link to="/privacy" className="hover:text-gray-200 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-gray-200 transition-colors">Terms of Service</Link>
           </nav>
         </div>
       </footer>

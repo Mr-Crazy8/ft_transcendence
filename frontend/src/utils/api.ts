@@ -2,8 +2,12 @@ import { useSyncExternalStore } from 'react'
 
 let accessToken: string | null = null
 let refreshPromise: Promise<boolean> | null = null
+let sessionDead = false
+let authReady = false
+let bootstrapping = false
 
-export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null }
+export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null }
+const skipRefPaths = new Set<string>(['/auth/login', '/auth/register', '/auth/refresh'])
 
 // The session lives in a module variable, so React needs a store to re-render
 // when it appears/disappears (otherwise pages never learn a user is logged in).
@@ -20,6 +24,15 @@ export function setCurrentUser(u: AuthUser | null)
 {
 	currentUser = u
 	authListeners.forEach((l) => l())
+}
+
+export function getAuthReady(): boolean
+{
+	return authReady
+}
+export function useAuthReady(): boolean
+{
+	return useSyncExternalStore(subscribeAuth, getAuthReady)
 }
 
 export function getCurrentUser()
@@ -53,6 +66,8 @@ async function tryRefresh(): Promise<boolean>
 			if (!res.ok)
 				return false
 			const data = await res.json()
+			if(typeof data?.access_token !== 'string')
+				return false
 			accessToken = data.access_token
 			return true
 		}
@@ -70,17 +85,20 @@ async function tryRefresh(): Promise<boolean>
 
 export async function api(path: string, opts: RequestInit = {}): Promise<Response>
 {
+	if (sessionDead && !skipRefPaths.has(path))
+	{
+		return new Response(JSON.stringify({detail: 'Session Expired'}), {status: 401, headers: {'Content-Type': 'application/json'}})
+
+		// return new Response(null, {status: 401})
+
+	}
+
 	const headers = new Headers(opts.headers)
 	if (accessToken)
 		headers.set('Authorization', `Bearer ${accessToken}`)
 	let res = await fetch(path, { ...opts, headers, credentials: 'include'})
 
-	const skipRefresh = path.startsWith('/auth/login') || path.startsWith('/auth/register') || path.startsWith('/auth/refresh')
-
-	// Also refresh when no token is in memory yet: on a fresh page load the
-	// bootstrap refresh may still be in flight, and before this check the
-	// request just failed as a 401 and looked like a logout.
-	if (res.status === 401 && !skipRefresh)
+	if (res.status === 401 && !(skipRefPaths.has(path)))
 	{
 		const ok = await tryRefresh()
 		if (ok)
@@ -88,14 +106,19 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 			headers.set('Authorization', `Bearer ${accessToken}`)
 			res = await fetch(path, { ...opts, headers, credentials: 'include'})
 		}
-		else
+		if (res.status === 401)
 		{
-			accessToken = null
-			setCurrentUser(null)
-			const path = window.location.pathname.toLowerCase()
-			if (path !== '/login' && path !== '/register')
+			if (!sessionDead)
 			{
-				window.location.href = '/login'
+				sessionDead = true
+				accessToken = null
+				setCurrentUser(null)
+				// authReady = false
+				if (window.location.pathname.toLowerCase() !== '/login'
+					&& window.location.pathname.toLowerCase() !== '/register')
+				{
+					window.location.href = '/login'
+				}
 			}
 		}
 	}
@@ -104,24 +127,42 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 
 export async function bootstrapAuth(): Promise<AuthUser | null>
 {
-	const ok = await tryRefresh()
-	if (!ok)
-	{
-		setCurrentUser(null)
+	if (bootstrapping)
 		return null
-	}
+	bootstrapping = true
 	try
 	{
-		const res = await fetch('/auth/me', {headers: {Authorization: `Bearer ${accessToken}`}, credentials: 'include'})
-		if (!res.ok)
+		const ok = await tryRefresh()
+		if (!ok)
+		{
+			setCurrentUser(null)
 			return null
-		const user: AuthUser = await res.json()
-		setCurrentUser(user)
-		return user
+		}
+		try
+		{
+			const res = await api('/auth/me')
+			if (!res.ok)
+			{
+				accessToken = null
+				setCurrentUser(null)
+				return null
+			}
+			const user: AuthUser = await res.json()
+			setCurrentUser(user)
+			return user
+		}
+		catch
+		{
+			accessToken = null
+			setCurrentUser(null)
+			return null
+		}
 	}
-	catch
+	finally
 	{
-		return null
+		bootstrapping = false
+		authReady = true
+		authListeners.forEach((l) => l())
 	}
 }
 

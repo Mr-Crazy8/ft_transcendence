@@ -9,3 +9,15 @@ export function apiError(body: {detail?: unknown}, fallback:string): string
     return fallback
 }
 
+export const EXPERTISE_LABELS: Record<string, string> = {
+    engineering: 'Engineering & Technology',
+    product: 'Product & Design',
+    datascience: 'Data Science & AI',
+    business: 'Business & Strategy',
+}
+
+export function expertiseLabel(key: string | null | undefined): string
+{
+    return EXPERTISE_LABELS[key ?? ''] ?? (key ?? 'Expertise')
+}
+

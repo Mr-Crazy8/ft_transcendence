@@ -33,9 +33,8 @@ backend/app/__pycache__
 backend/app/uploads/*
 !backend/app/uploads/.gitkeep
 !backend/app/uploads/avatars/
+backend/app/uploads/avatars/*
 !backend/app/uploads/avatars/.gitkeep
-tests/
-backend/tests/
 
 
 frontend/src/pages/Test.tsx

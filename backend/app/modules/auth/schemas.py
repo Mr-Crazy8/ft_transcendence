@@ -14,12 +14,22 @@ class user_create(BaseModel):
     username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$",max_length=20)
     email: Email
     password: str=Field(min_length=8, max_length=72)
+    expertise: str | None = Field(default=None, max_length=20)
 
     @field_validator("password")
     @classmethod
     def c(cls, v: str) -> str:
         if len(v.encode()) > 72:
             raise ValueError("Password is too long")
+        return v
+
+    @field_validator("expertise", check_fields=False)
+    @classmethod
+    def expertise_in_list(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if v not in ("engineering", "product", "datascience", "business"):
+            raise ValueError("expertise must be one of: engineering, product, datascience, business")
         return v
     # check about bcrypt max password
 
