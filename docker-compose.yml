@@ -11,18 +11,13 @@ services:
     volumes:
       - postgres:/var/lib/postgresql
 
-    network_mode: host
-      # - test
-    # ports:
-    #   - "5432:5432" because i use codespace
+    # Publish on the dev container's localhost. This works in Codespaces,
+    # where `network_mode: host` does not reliably expose the port.
+    ports:
+      - "5432:5432"
 
 volumes:
   postgres:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${HOME}/data/Posrgres
 
 # networks:
 #   test:

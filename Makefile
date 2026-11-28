@@ -8,14 +8,20 @@ FRONTEND_CMD := cd frontend && npm run dev
 
 # ─── One-shot: db + wait + backend + frontend ────────────────────────
 dev:
-	@mkdir -p /home/${USER}/data/Posrgres
 	@docker compose -f docker-compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
-	@until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+	@n=0; until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+		n=$$((n+1)); \
+		if [ $$n -ge 60 ]; then \
+			echo "PostgreSQL not ready after 60s — showing status and logs:"; \
+			docker compose -f docker-compose.yml ps; \
+			docker compose -f docker-compose.yml logs --tail=40 $(PG_SERVICE); \
+			exit 1; \
+		fi; \
 		sleep 1; \
 	done
 	@echo "PostgreSQL is ready!"
-	@echo "Starting backend (22005) + frontend (3000). Ctrl-C to stop both."
+	@echo "Starting backend (22005) + frontend (5173). Ctrl-C to stop both."
 	@trap 'trap - INT TERM; kill 0' INT TERM; \
 	( $(BACKEND_CMD) ) & \
 	( $(FRONTEND_CMD) ) & \
@@ -23,10 +29,16 @@ dev:
 
 # ─── Individual services (run each in its own terminal) ──────────────
 up:
-	@mkdir -p /home/${USER}/data/Posrgres
 	@docker compose -f docker-compose.yml up -d
 	@echo "Waiting for PostgreSQL..."
-	@until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+	@n=0; until docker compose exec -T $(PG_SERVICE) pg_isready -U TEST -d testdb >/dev/null 2>&1; do \
+		n=$$((n+1)); \
+		if [ $$n -ge 60 ]; then \
+			echo "PostgreSQL not ready after 60s — showing status and logs:"; \
+			docker compose -f docker-compose.yml ps; \
+			docker compose -f docker-compose.yml logs --tail=40 $(PG_SERVICE); \
+			exit 1; \
+		fi; \
 		sleep 1; \
 	done
 	@echo "PostgreSQL is ready!"
