@@ -4,9 +4,9 @@ import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
 import PostActions from "../components/post/PostActions";
 import DiscussionSection from "../components/discussion/DiscussionSection";
-import { ApiCommentToComment, apiPostToPost,postApi } from "../api/postApi";
+import { apiCommentToComment, apiPostToPost,postApi } from "../api/postApi";
 import type { Comment, Post } from "../types/posts";
-import { callbackify } from "util";
+
 
 
 
@@ -18,9 +18,10 @@ type PostDetailProps = {
 
 
 
-const mockPost = {
+const mockPost: Post = {
     id: 1,
     title: "The hardest part of distributed systems isn't the distribution.",
+    excerpt: "Distributed systems are hard because the network is not reliable.",
     topic: "Distributed Systems",
     createdAtLabel: "2h ago",
     readMinutes: 8,
@@ -42,7 +43,7 @@ const mockPost = {
 export default function PostDetail({ postId, post, comments }: PostDetailProps) {
     const [loadedPost, setLoadedPost] = useState<Post | null>(null)
     const [loadedComments, setLoadedComments] = useState<Comment[]>([])
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(postId !== undefined)
     const [error, setError] = useState<string | null>(null)
 
 
@@ -56,7 +57,7 @@ export default function PostDetail({ postId, post, comments }: PostDetailProps) 
         Promise.all([postApi.get(postId), postApi.comments(postId)]).then(([apiPost, apiComments]) => {
             if (cancelled) return
             setLoadedPost(apiPostToPost(apiPost))
-            setLoadedComments(apiComments.map(ApiCommentToComment))
+            setLoadedComments(apiComments.map(apiCommentToComment))
         }).catch((err) => {
             if (!cancelled) {
                 setError(err instanceof Error ? err.message : "Failed to load post")

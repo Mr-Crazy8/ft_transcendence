@@ -13,7 +13,7 @@ export default function CommentHeader({ comment, postAuthorId} : CommentHeaderPr
             <Avatar name={comment.author.initials} size="w-6 h-6"/>
             <div className="flex items-center gap-1.5">
                 <span className="text-sm font-medium text-[#F4F4F7]">
-                {comment.author}
+                {comment.author.name}
                 </span>
                 {comment.author.verified && <VerifiedBadge size="xs" />}
                 <span className="text-xs text-[#6D7689]">.</span>

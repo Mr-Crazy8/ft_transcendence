@@ -1,5 +1,5 @@
 import { client } from "./client";
-import type { Post, PostBlock } from "../types/posts";
+import type { Comment, Post, PostBlock } from "../types/posts";
 import { timeAgo } from "../utils/datetime";
 import { getInitials } from "../components/ui/Avatar";
 
@@ -57,17 +57,20 @@ function contentToBlocks(content: string): PostBlock[] {
 
 export function apiPostToPost(api: ApiPost): Post {
     const content = api.content.trim();
-    const firstLine = content.split("\n")[0] ?? content;
+    const [firstLine, ...restLines] = content.split("\n");
+    const bodyText = restLines.join("\n").trim();
+    const excerptSource = bodyText || content;
+    const titleSource = firstLine.trim() || "Untitled post";
+    const title =  titleSource.length > 90 ? `${titleSource.slice(0, 90)}...` : titleSource;
 
-    const title = firstLine.length > 90 ? `${firstLine.slice(0, 90)}...` : firstLine;
+    const excerpt = excerptSource.length > 180 ? `${excerptSource.slice(0, 180)}...` :  excerptSource;
 
-    const excerpt = content.length > 180 ? `${content.slice(0, 180)}...` : content;
+    const words = excerptSource.split(/\s+/).filter(Boolean).length;
 
-    const words = content.split(/\s+/).filter(Boolean).length;
 
     return {
         id: api.id,
-        title: title || "Untitled post",
+        title,
         excerpt,
         topic: "General",
         readMinutes: Math.max(1, Math.round(words / 200)),
@@ -79,14 +82,14 @@ export function apiPostToPost(api: ApiPost): Post {
             role: "Member",
             verified: false,
         },
-        body: [{ type: "paragraph", text: content}],
+        body: contentToBlocks(excerptSource),
         likes: api.like_count,
         comments: api.comment_count,
     };
 }
 
 
-export function ApiCommentToComment(api: ApiComment): Comment {
+export function apiCommentToComment(api: ApiComment): Comment {
 
     return {
         id: api.id,

@@ -1,10 +1,9 @@
 import SectionHeader from "../components/ui/SectionHeader";
-import { useNavigate } from 'react-router-dom'
+import { navigate } from '../router'
 
 
 export default function SuccessPage() {
-    const navigate = useNavigate()
-
+    
     return (
         <section className="mx-auto max-w-3xl py-8">
             <SectionHeader
@@ -31,7 +30,7 @@ export default function SuccessPage() {
                     </button>
                     <button
                         className="w-full py-3 bg-transparent border border-[#2A2B35] rounded-lg font-medium text-sm text-[#F4F4F7] hover:bg-[#1A1B22] transition-colors"
-                        onClick={() => navigate('/create-post')}
+                        onClick={() => navigate('/create')}
                         >
                             Create Post
                     </button>
