@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from .schemas import post_response, post_content , like_response, comment_create, comment_res
-from ..auth.session import get_current_user
-from ..databases import get_db
+from ..auth.sessions import get_current_user
+from ...databases import get_db
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from .model import Post, PostLike, Comment
-from modules.auth.model import user
+from ..auth.model import user
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -118,7 +118,7 @@ def del_comm(post_id: int, comment_id: int, current_user: user = Depends(get_cur
     db.commit()
 
 
-@router.get("/{post_id}, response_model=post_response")
+@router.get("/{post_id}", response_model=post_response)
 def get_post(post_id: int, db: Session = Depends(get_db)):
     post = db.execute(
         select(Post)

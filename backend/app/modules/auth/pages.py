@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from .sessions import get_current_user, get_db, set_session_cookie, clear_cookie
 from .schemas import UserCreate, UserLogin
 from .crypt import Envelope, open_envelope, hash_pass, verify_pass, parse_payload
-from ...database import User
+from .models import user as User
 
 def get_users(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return db.execute(select(User)).scalars().all()

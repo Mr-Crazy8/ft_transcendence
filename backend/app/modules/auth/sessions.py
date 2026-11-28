@@ -5,7 +5,9 @@ from fastapi import Response, Cookie, Response, Depends
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from fastapi import status
-from ...database import User, get_db
+from ...databases import get_db
+from .models import user as User
+
 
 load_dotenv()
 

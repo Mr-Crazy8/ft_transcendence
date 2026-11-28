@@ -1,6 +1,7 @@
 from http.cookies import CookieError, SimpleCookie
 from sqlalchemy import select
-from app.database import SessionDB, User
+from app.databases import session as SessionDB
+from app.modules.auth.models import user as User
 from app.modules.auth.sessions import read_token
 from app.socket_manager import sio
 from .models import ConversationParticipant

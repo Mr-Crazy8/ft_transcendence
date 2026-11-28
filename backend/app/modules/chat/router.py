@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database import get_db, User
+from app.databases import get_db
+from app.modules.auth.models import user as User
 from app.modules.auth.sessions import get_current_user
 from app.socket_manager import sio
 
