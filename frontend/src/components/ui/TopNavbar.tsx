@@ -1,0 +1,89 @@
+import { useState, useRef, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import Avatar from '../Avatar'
+import { useAuth, setAccessToken, setCurrentUser } from '../../utils/api'
+
+export default function TopNavbar() {
+    const user = useAuth()
+    const navigate = useNavigate()
+    const [menuOpen, setMenuOpen] = useState(false)
+    const menuRef = useRef<HTMLDivElement>(null)
+
+    // Close the menu when clicking anywhere outside of it
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setMenuOpen(false)
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside)
+        return () => document.removeEventListener("mousedown", handleClickOutside)
+    }, [])
+
+    const handleLogout = () => {
+        setAccessToken(null)
+        setCurrentUser(null)
+        navigate('/login')
+    }
+
+    return (
+        <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-6 flex items-center justify-between">
+            
+            {/* Logo */}
+            <div className="flex items-center min-w-55">
+                <Link to="/feed" className="text-white text-base tracking-tight flex items-center space-x-1 hover:opacity-90 transition">
+                    <span className="font-bold tracking-tight">FD /</span>
+                    <span className="font-normal text-gray-300">transcendence</span>
+                </Link>
+            </div>
+
+            {/* Avatar and Dropdown */}
+            <div className="flex items-center space-x-5 relative" ref={menuRef}>
+                
+                {/* Clicking the avatar toggles the menu */}
+                <button 
+                    onClick={() => setMenuOpen(!menuOpen)} 
+                    className="focus:outline-none rounded-full ring-2 ring-transparent hover:ring-indigo-500 transition-all"
+                >
+                    <Avatar name={user?.username ?? 'Guest'} src={user?.avatar_url} size="w-8 h-8" />
+                </button>
+
+                {/* The Dropdown Menu */}
+                {menuOpen && user && (
+                    <div className="absolute top-12 right-0 w-48 bg-[#14151C] border border-[#2A2B35] rounded-md shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                        
+                        {/* User Info Header */}
+                        <div className="px-4 py-2 border-b border-[#2A2B35]">
+                            <p className="text-sm text-white font-medium truncate">{user.username}</p>
+                            <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                        </div>
+
+                        {/* Links */}
+                        <Link 
+                            to="/profile" 
+                            onClick={() => setMenuOpen(false)}
+                            className="block px-4 py-2 text-sm text-gray-300 hover:bg-[#1A1B22] hover:text-white transition-colors"
+                        >
+                            View Profile
+                        </Link>
+                        <Link 
+                            to="/settings" 
+                            onClick={() => setMenuOpen(false)}
+                            className="block px-4 py-2 text-sm text-gray-300 hover:bg-[#1A1B22] hover:text-white transition-colors"
+                        >
+                            Settings
+                        </Link>
+                        
+                        {/* Logout Button */}
+                        <button 
+                            onClick={handleLogout}
+                            className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#1A1B22] hover:text-red-300 transition-colors border-t border-[#2A2B35] mt-1 pt-2"
+                        >
+                            Log out
+                        </button>
+                    </div>
+                )}
+            </div>
+        </header>
+    )
+}

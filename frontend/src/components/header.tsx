@@ -8,6 +8,11 @@ export default function Header()
           <Link to="/" className="text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
             @42
           </Link>
+          <nav className="flex items-center space-x-6 text-[13px] text-[#9ea3b2]">
+            <Link to="/feed" className="hover:text-white transition-colors">Feed</Link>
+            <Link to="/messages" className="hover:text-white transition-colors">Messages</Link>
+            <Link to="/create" className="hover:text-white transition-colors">Write</Link>
+          </nav>
           <nav className="hidden sm:flex items-center space-x-9 text-[13.5px] text-[#9ea3b2]">
             <a className="hover:text-white transition-colors" href="#difference">The difference</a>
             <a className="hover:text-white transition-colors" href="#how-it-works">How it works</a>

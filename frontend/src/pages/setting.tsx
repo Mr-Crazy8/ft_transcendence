@@ -2,8 +2,6 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../utils/functions'
 import { api, setAccessToken, setCurrentUser } from '../utils/api'
-import SettingHeader from '../components/setting/SettingHeader'
-import Sidebar from '../components/Sid'
 import AccountSection from '../components/setting/AccountSection'
 import DangerZone from '../components/setting/DangerZone'
 
@@ -159,36 +157,13 @@ export default function Setting() {
     }
   }
 
-    const handleLogout = async () => {
-    try {
-      await api('/auth/logout', { method: 'POST' })
-    } catch (err) {
-      console.error('Failed to logout', err)
-    } finally {
-      setAccessToken(null)
-      setCurrentUser(null)
-      window.location.href = '/login'
-    }
-  }
-
   if (loading)
-    return (
-      <div className="min-h-screen bg-[#0b0c10] flex items-center justify-center text-gray-400">
-        Loading...
-      </div>
-    )
+    return <p className="py-8 text-sm text-gray-400">Loading...</p>
 
   if (!user) return null
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0b0c10] text-[#e0e4ec] selection:bg-indigo-600 selection:text-white">
-      <SettingHeader user={user} />
-
-      <div className="flex-1 flex w-full">
-        <Sidebar onLogout={handleLogout}/>
-
-        <main className="flex-1 px-8 lg:px-14 py-8 overflow-y-auto">
-          <div className="max-w-2xl mx-auto space-y-6">
+    <section className="w-full max-w-2xl mx-auto py-8 space-y-6">
             <header className="space-y-1">
               <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-gray-500">
                 ACCOUNT / <Link to="/profile" className="hover:text-gray-300">PUBLIC PROFILE</Link>
@@ -229,9 +204,6 @@ export default function Setting() {
               setDeletePassword={setDeletePassword}
               deleteAccount={deleteAccount}
             />
-          </div>
-        </main>
-      </div>
-    </div>
+    </section>
   )
 }
