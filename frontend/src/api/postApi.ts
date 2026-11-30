@@ -2,6 +2,7 @@ import { client } from "./client";
 import type { Comment, Post, PostBlock } from "../types/posts";
 import { timeAgo } from "../utils/datetime";
 import { getInitials } from "../components/Avatar";
+import { translate } from "../i18n";
 
 export interface ApiPost {
     id: number;
@@ -62,7 +63,7 @@ export function apiPostToPost(api: ApiPost): Post {
     const bodySource = bodyText || content;
     // Strip block markers so the card doesn't show raw "## " / "> " syntax.
     const excerptSource = bodySource.replace(/^#{1,6} /gm, "").replace(/^> /gm, "");
-    const titleSource = firstLine.trim() || "Untitled post";
+    const titleSource = firstLine.trim() || translate("Untitled post");
     const title =  titleSource.length > 90 ? `${titleSource.slice(0, 90)}...` : titleSource;
 
     const excerpt = excerptSource.length > 180 ? `${excerptSource.slice(0, 180)}...` :  excerptSource;
@@ -74,14 +75,14 @@ export function apiPostToPost(api: ApiPost): Post {
         id: api.id,
         title,
         excerpt,
-        topic: "General",
+        topic: translate("General"),
         readMinutes: Math.max(1, Math.round(words / 200)),
         createdAtLabel: timeAgo(api.created_at),
         author: {
             id: api.author.id,
             name: api.author.username,
             initials: getInitials(api.author.username),
-            role: "Member",
+            role: translate("Member"),
             verified: false,
         },
         body: contentToBlocks(bodySource),
@@ -99,7 +100,7 @@ export function apiCommentToComment(api: ApiComment): Comment {
             id: api.author.id,
             name: api.author.username,
             initials: getInitials(api.author.username),
-            role: "Member",
+            role: translate("Member"),
             verified: false,
         },
         createdAtLabel: timeAgo(api.created_at),

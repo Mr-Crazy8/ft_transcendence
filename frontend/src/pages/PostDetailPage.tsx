@@ -8,6 +8,7 @@ import PostActions from "../components/post/PostActions";
 import DiscussionSection from "../components/discussion/DiscussionSection";
 import { apiCommentToComment, apiPostToPost,postApi } from "../api/postApi";
 import type { Comment, Post } from "../types/posts";
+import { useI18n } from "../i18n";
 
 
 
@@ -19,30 +20,8 @@ type PostDetailProps = {
 }
 
 
-
-const mockPost: Post = {
-    id: 1,
-    title: "The hardest part of distributed systems isn't the distribution.",
-    excerpt: "Distributed systems are hard because the network is not reliable.",
-    topic: "Distributed Systems",
-    createdAtLabel: "2h ago",
-    readMinutes: 8,
-    likes: 42,
-    comments: 5,
-    body: [
-        { type: "paragraph", text: "Distributed systems are hard because the network is not reliable." },
-        { type: "heading", text: "Why it matters" },
-    ],
-    author: {
-        id: 1,
-        name: "Anas",
-        initials: "AN",
-        role: "Engineering",
-        verified: true,
-    },
-}
-
 function PostDetail({ postId, post, comments }: PostDetailProps) {
+    const { t } = useI18n()
     const [loadedPost, setLoadedPost] = useState<Post | null>(null)
     const [loadedComments, setLoadedComments] = useState<Comment[]>([])
     const [loading, setLoading] = useState(postId !== undefined)
@@ -62,7 +41,7 @@ function PostDetail({ postId, post, comments }: PostDetailProps) {
             setLoadedComments(apiComments.map(apiCommentToComment))
         }).catch((err) => {
             if (!cancelled) {
-                setError(err instanceof Error ? err.message : "Failed to load post")
+                setError(err instanceof Error ? err.message : t('Failed to load post'))
             }
         })
         .finally(() => {
@@ -74,13 +53,13 @@ function PostDetail({ postId, post, comments }: PostDetailProps) {
         }
     }, [postId])
 
-    const p = post ?? loadedPost ?? (postId === undefined ? mockPost : null)
+    const p = post ?? loadedPost
     const c = comments ?? loadedComments
 
     if (loading) {
         return (
             <section className="w-full mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#9E9EA7]">Loading post...</p>
+                <p className="text-sm text-[#9E9EA7]">{t('Loading post...')}</p>
             </section>
         )
     }
@@ -96,7 +75,7 @@ function PostDetail({ postId, post, comments }: PostDetailProps) {
     if (!p) {
         return (
             <section className="w-full mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#9E9EA7]">Post not found.</p>
+                <p className="text-sm text-[#9E9EA7]">{t('Post not found.')}</p>
             </section>
         )
     }

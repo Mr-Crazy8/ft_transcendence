@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiError } from '../../utils/functions'
 import { api, setAccessToken, setCurrentUser } from '../../utils/api'
+import { useI18n } from '../../i18n'
 import Signin from '../../components/Signin'
 import AuthInput from './AuthInput'
 import AuthLinks from './AuthLink'
 
 export default function LoginCom() {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,7 +30,7 @@ export default function LoginCom() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        setError(apiError(body, 'Login failed. Please try again.'))
+        setError(apiError(body, t('Login failed. Please try again.')))
         return
       }
 
@@ -40,7 +42,7 @@ export default function LoginCom() {
       } catch { /* session still works; profile will fetch it */ }
       navigate('/profile')
     } catch {
-      setError('Cannot reach the server. Please try again in a moment.')
+      setError(t('Cannot reach the server. Please try again in a moment.'))
     } finally {
       setLoading(false)
     }
@@ -51,10 +53,10 @@ export default function LoginCom() {
       <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-8 sm:p-10 shadow-2xl relative">
         <div className="mb-7">
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3">
-            Welcome back.
+            {t('Welcome back.')}
           </h2>
           <p className="text-gray-400 text-xs sm:text-sm">
-            Enter your email and password to log in to your account.
+            {t('Enter your email and password to log in to your account.')}
           </p>
         </div>
 
@@ -91,7 +93,7 @@ export default function LoginCom() {
               disabled={loading}
               className="w-full bg-[#6366f1] hover:bg-[#5254e0] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loading ? 'Logging in…' : 'Log In'}
+              {loading ? t('Logging in…') : t('Log In')}
             </button>
           </div>
 

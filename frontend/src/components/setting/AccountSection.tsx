@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { useI18n } from '../../i18n'
 
 type Props = {
   user: {
@@ -49,6 +50,7 @@ export default function AccountSection({
   changePassword,
   uploadAvatar,
 }: Props) {
+  const { t } = useI18n()
   const initials = user.username.substring(0, 2).toUpperCase()
 
   return (
@@ -64,7 +66,7 @@ export default function AccountSection({
             )}
           </div>
           <div className="space-y-1 flex-1 min-w-0">
-            <h2 className="text-xs font-medium text-gray-200">Profile picture</h2>
+            <h2 className="text-xs font-medium text-gray-200">{t('Profile picture')}</h2>
             <p className="text-[11px] text-gray-500 truncate">{user.email}</p>
           </div>
         </div>
@@ -74,14 +76,14 @@ export default function AccountSection({
             type="file"
             accept="image/png,image/jpeg"
             onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
-            className="flex-1 text-[11px] text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-[#1e212b] file:text-gray-200 hover:file:bg-[#272b38] file:cursor-pointer"
+            className="flex-1 text-[11px] text-gray-400 file:me-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-[#1e212b] file:text-gray-200 hover:file:bg-[#272b38] file:cursor-pointer"
           />
           <button
             type="submit"
             disabled={!avatarFile || busy !== null}
             className="px-3 py-1.5 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
           >
-            {busy === 'avatar' ? 'Uploading...' : 'Upload'}
+            {busy === 'avatar' ? t('Uploading...') : t('Upload')}
           </button>
         </form>
 
@@ -95,8 +97,8 @@ export default function AccountSection({
       {/* Username */}
       <form onSubmit={changeUsername} className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-white mb-1">Username</h3>
-          <p className="text-[11px] text-gray-500 mb-3">3–20 characters. This is your public handle.</p>
+          <h3 className="text-sm font-medium text-white mb-1">{t('Username')}</h3>
+          <p className="text-[11px] text-gray-500 mb-3">{t('3–20 characters. This is your public handle.')}</p>
         </div>
         <div className="flex items-center gap-3">
           <input
@@ -113,7 +115,7 @@ export default function AccountSection({
             disabled={busy !== null || newUsername === user.username}
             className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {busy === 'username' ? 'Saving...' : 'Save'}
+            {busy === 'username' ? t('Saving...') : t('Save')}
           </button>
         </div>
         {usernameMsg && (
@@ -128,12 +130,12 @@ export default function AccountSection({
       {/* Password */}
       <form onSubmit={changePassword} className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-white mb-1">Password</h3>
-          <p className="text-[11px] text-gray-500 mb-3">Changing your password logs out all other devices.</p>
+          <h3 className="text-sm font-medium text-white mb-1">{t('Password')}</h3>
+          <p className="text-[11px] text-gray-500 mb-3">{t('Changing your password logs out all other devices.')}</p>
         </div>
         <input
           type="password"
-          placeholder="Current password"
+          placeholder={t('Current password')}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
@@ -143,7 +145,7 @@ export default function AccountSection({
         />
         <input
           type="password"
-          placeholder="New password (min 8 characters)"
+          placeholder={t('New password (min 8 characters)')}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           required
@@ -153,7 +155,7 @@ export default function AccountSection({
         />
         <input
           type="password"
-          placeholder="Confirm new password"
+          placeholder={t('Confirm new password')}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
@@ -174,7 +176,7 @@ export default function AccountSection({
             disabled={busy !== null}
             className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 transition-colors"
           >
-            {busy === 'password' ? 'Updating...' : 'Change password'}
+            {busy === 'password' ? t('Updating...') : t('Change password')}
           </button>
         </div>
       </form>

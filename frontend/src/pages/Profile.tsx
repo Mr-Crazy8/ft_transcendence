@@ -7,8 +7,10 @@ import ExpertiseCards from '../components/profile/ExpertiseCard'
 import ProfilePosts from '../components/posts/ProfilePosts'
 import { useAuth, useAuthReady } from '../utils/api'
 import { expertiseLabel } from '../utils/functions'
+import { useI18n } from '../i18n'
 
 export default function Profile() {
+  const { t } = useI18n()
   const user = useAuth()
   const ready = useAuthReady()
   const navigate = useNavigate()
@@ -21,7 +23,7 @@ export default function Profile() {
   if (!ready || !user) {
     return (
       <div className="min-h-screen bg-[#0D0E12] flex items-center justify-center text-gray-400">
-        Loading profile...
+        {t('Loading profile...')}
       </div>
     )
   }
@@ -32,8 +34,8 @@ export default function Profile() {
 
       <main className="flex-1 w-full max-w-[960px] mx-auto px-4 py-8 space-y-7">
         <div className="flex items-baseline justify-between pt-1">
-          <h1 className="text-4xl font-serif tracking-tight text-white font-normal">Your profile</h1>
-          <span className="text-[11px] font-semibold tracking-[0.16em] text-gray-500 uppercase">YOUR PUBLIC PRESENCE</span>
+          <h1 className="text-4xl font-serif tracking-tight text-white font-normal">{t('Your profile')}</h1>
+          <span className="text-[11px] font-semibold tracking-[0.16em] text-gray-500 uppercase">{t('YOUR PUBLIC PRESENCE')}</span>
         </div>
 
         <ProfileInfoCard user={user} postCount={postCount} />

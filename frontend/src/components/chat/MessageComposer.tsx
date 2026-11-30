@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useI18n } from '../../i18n'
 
 
 type MessageComposerProps = {
@@ -7,6 +8,7 @@ type MessageComposerProps = {
 
 export default function MessageComposer({onSendMessage } : MessageComposerProps) 
 {
+    const { t } = useI18n()
     const [text, setText] = useState('')
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -23,7 +25,7 @@ export default function MessageComposer({onSendMessage } : MessageComposerProps)
                 type="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Type a message..."
+                placeholder={t('Type a message...')}
                 className="flex-1 bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-2.5 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF]"
             />
 
@@ -32,7 +34,7 @@ export default function MessageComposer({onSendMessage } : MessageComposerProps)
                 disabled={!text.trim()}
                 className="px-4 py-2.5 bg-[#7F77FF] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
-            Send 
+            {t('Send')}
             </button>
         </form>
     )

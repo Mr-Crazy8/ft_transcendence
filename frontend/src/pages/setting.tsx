@@ -2,12 +2,14 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../utils/functions'
 import { api, setAccessToken, setCurrentUser } from '../utils/api'
+import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import DangerZone from '../components/setting/DangerZone'
 
 type User = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null }
 
 export default function Setting() {
+  const { t } = useI18n()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
@@ -58,14 +60,14 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setUsernameMsg({ type: 'err', text: apiError(body, 'Update failed.') })
+        setUsernameMsg({ type: 'err', text: apiError(body, t('Update failed.')) })
         return
       }
       setUser(body)
       setCurrentUser(body)
-      setUsernameMsg({ type: 'ok', text: 'Username updated.' })
+      setUsernameMsg({ type: 'ok', text: t('Username updated.') })
     } catch {
-      setUsernameMsg({ type: 'err', text: 'server down try later' })
+      setUsernameMsg({ type: 'err', text: t('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -75,7 +77,7 @@ export default function Setting() {
     e.preventDefault()
     setPasswordMsg(null)
     if (newPassword !== confirmPassword) {
-      setPasswordMsg({ type: 'err', text: 'Password does not match ' })
+      setPasswordMsg({ type: 'err', text: t('Password does not match') })
       return
     }
     setBusy('password')
@@ -87,16 +89,16 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setPasswordMsg({ type: 'err', text: apiError(body, 'Password Update failed.') })
+        setPasswordMsg({ type: 'err', text: apiError(body, t('Password Update failed.')) })
         return
       }
       setAccessToken(body.access_token)
-      setPasswordMsg({ type: 'ok', text: 'Password has beed updated' })
+      setPasswordMsg({ type: 'ok', text: t('Password has beed updated') })
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch {
-      setPasswordMsg({ type: 'err', text: 'server down try later' })
+      setPasswordMsg({ type: 'err', text: t('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -105,7 +107,7 @@ export default function Setting() {
   const deleteAccount = async (e: FormEvent) => {
     e.preventDefault()
     setDeleteMsg(null)
-    if (!window.confirm('Permanently delete your account? This cannot be undone.')) {
+    if (!window.confirm(t('Permanently delete your account? This cannot be undone.'))) {
       return
     }
     setBusy('delete')
@@ -117,14 +119,14 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setDeleteMsg({ type: 'err', text: apiError(body, 'Delete failed.') })
+        setDeleteMsg({ type: 'err', text: apiError(body, t('Delete failed.')) })
         return
       }
       setAccessToken(null)
       setCurrentUser(null)
       navigate('/login')
     } catch {
-      setDeleteMsg({ type: 'err', text: 'server down try later' })
+      setDeleteMsg({ type: 'err', text: t('server down try later.') })
     } finally {
       setBusy(null)
     }
@@ -143,22 +145,22 @@ export default function Setting() {
       const res = await api('/auth/avatar', { method: 'POST', body: formData })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setAvatarMsg({ type: 'err', text: apiError(body, 'Upload Failed.') })
+        setAvatarMsg({ type: 'err', text: apiError(body, t('Upload Failed.')) })
         return
       }
       setUser((prev) => (prev ? { ...prev, avatar_url: body.avatar_url } : prev))
       setCurrentUser({ ...user!, avatar_url: body.avatar_url, expertise: user!.expertise })
       setAvatarFile(null)
-      setAvatarMsg({ type: 'ok', text: 'Avatar Updated.' })
+      setAvatarMsg({ type: 'ok', text: t('Avatar Updated.') })
     } catch {
-      setAvatarMsg({ type: 'err', text: 'Server down.' })
+      setAvatarMsg({ type: 'err', text: t('Server down.') })
     } finally {
       setBusy(null)
     }
   }
 
   if (loading)
-    return <p className="py-8 text-sm text-gray-400">Loading...</p>
+    return <p className="py-8 text-sm text-gray-400">{t('Loading...')}</p>
 
   if (!user) return null
 
@@ -166,13 +168,13 @@ export default function Setting() {
     <section className="w-full max-w-2xl mx-auto py-8 space-y-6">
             <header className="space-y-1">
               <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-gray-500">
-                ACCOUNT / <Link to="/profile" className="hover:text-gray-300">PUBLIC PROFILE</Link>
+                {t('ACCOUNT /')} <Link to="/profile" className="hover:text-gray-300">{t('PUBLIC PROFILE')}</Link>
               </p>
               <h1 className="text-3xl sm:text-[34px] font-normal tracking-tight text-white font-serif pt-1">
-                Settings
+                {t('Settings')}
               </h1>
               <p className="text-xs sm:text-[13px] text-gray-400 pt-0.5">
-                Manage your account, security, and preferences.
+                {t('Manage your account, security, and preferences.')}
               </p>
             </header>
 

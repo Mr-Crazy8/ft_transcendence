@@ -1,4 +1,5 @@
 import Avatar from "../Avatar"
+import { useI18n } from "../../i18n"
 
 
 type ConversationItemProps = {
@@ -12,6 +13,7 @@ type ConversationItemProps = {
 
 export default function ConversationItem({ name, lastMessage, unreadCount, updatedAt, isSelected, onSelect} : ConversationItemProps) 
 {
+    const { t } = useI18n()
 
     return (
         <div
@@ -28,11 +30,11 @@ export default function ConversationItem({ name, lastMessage, unreadCount, updat
             {name}
             </span>
             <span className={`text-xs ${isSelected ? "text-[#9E9EA7]" : "text-[#5D5E6B]"}`}>
-            {updatedAt}
+            <bdi>{updatedAt}</bdi>
             </span>
             </div>
-            <p className={`text-xs truncate ${isSelected ? "text-[#9E9EA7]" : "text-[#5D5E6B]"}`}>
-                {lastMessage ?? "No messages yet"}
+            <p dir="auto" className={`text-xs truncate ${isSelected ? "text-[#9E9EA7]" : "text-[#5D5E6B]"}`}>
+                {lastMessage ?? t("No messages yet")}
             </p> 
         </div>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import IconButton from '../ui/IconButton'
+import { useI18n } from '../../i18n'
 
 
 type PostActionsProps = {
@@ -8,6 +9,7 @@ type PostActionsProps = {
 }
 
 export default function PostActions({ likes, comments}: PostActionsProps) {
+    const { t } = useI18n()
     const [liked, setLiked] = useState(false)
     const [bookmarked, setBookmarked] = useState(false)
 
@@ -16,7 +18,7 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
             <div className="flex items-center gap-6">
                 <button
                     type="button"
-                    aria-label={liked ? 'Unlike': 'Like'}
+                    aria-label={liked ? t('Unlike') : t('Like')}
                     aria-pressed={liked}
                     onClick={(event) => {
                         event.stopPropagation()
@@ -45,7 +47,7 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
                 
                 <button 
                     type="button"
-                    aria-label="View comments"
+                    aria-label={t('View comments')}
                     onClick={(event) => event.stopPropagation()}
                     className="flex items-center gap-1.5 hover:text-[#F4F4F7] transition-colors cursor-pointer"
                     >
@@ -66,7 +68,7 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
                 </button>
             </div>
             <IconButton
-                label={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+                label={bookmarked ? t('Remove bookmark') : t('Bookmark')}
                 onClick={() => setBookmarked((value) => !value)}
             >
                 <svg 

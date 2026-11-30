@@ -4,9 +4,11 @@ import { apiPostToPost, postApi } from "../api/postApi";
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import type { Post } from "../types/posts";
+import { useI18n } from "../i18n";
 
 
 export default function FeedPage() {
+    const { t } = useI18n()
     const nav = useNavigate()
     const [params] = useSearchParams()
     const query = params.get('q') ?? ''
@@ -46,7 +48,7 @@ export default function FeedPage() {
     return (
         <section className="w-full mx-auto max-w-4xl py-8">
             {loading && (
-                <p className="text-sm text-[#9E9EA7]">Loading posts...</p>
+                <p className="text-sm text-[#9E9EA7]">{t('Loading posts...')}</p>
             )}
             {error && (
                 <p className="text-sm text-[#EF4444]">{error}</p>
@@ -54,13 +56,13 @@ export default function FeedPage() {
 
             {!loading && !error && posts.length === 0 && (
                 <p className="text-sm text-[#9E9EA7]">
-                    No posts yet. <Link to="/create" className="text-[#9B8BFF] hover:underline">Create the first one!</Link>
+                    {t('No posts yet.')} <Link to="/create" className="text-[#9B8BFF] hover:underline">{t('Create the first one!')}</Link>
                 </p>
             )}
 
 
             {!loading && !error && posts.length > 0 && visible.length === 0 && (
-                <p className="text-sm text-[#9E9EA7]">No posts match "{query.trim()}".</p>
+                <p className="text-sm text-[#9E9EA7]">{t('No posts match "{q}".', { q: query.trim() })}</p>
             )}
 
             {visible.map((post) => (

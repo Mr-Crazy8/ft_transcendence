@@ -23,7 +23,7 @@ export default function ArticlBlocks({ block }: ArticlBlocksProps) {
 
     if (block.type === 'quote') {
         return (
-            <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed">
+            <blockquote className="mt-4 border-s-2 border-[#2A2B35] ps-6 italic font-normal text-[#9E9EA7] leading-relaxed">
                 {block.text}
             </blockquote>
         )

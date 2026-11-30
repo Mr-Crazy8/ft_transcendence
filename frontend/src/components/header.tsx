@@ -1,23 +1,28 @@
 import { Link } from 'react-router-dom'
+import LanguageToggle from './ui/LanguageToggle'
+import { useI18n } from '../i18n'
 
 export default function Header()
 {
+    const { t } = useI18n()
+
     return (
       <header className="w-full border-b border-[#1c1f29] px-8 sm:px-12 md:px-16 py-5">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between">
           <Link to="/" className="text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
             @42
           </Link>
-          <nav className="flex items-center space-x-6 text-[13px] text-[#9ea3b2]">
-            <Link to="/feed" className="hover:text-white transition-colors">Feed</Link>
-            <Link to="/messages" className="hover:text-white transition-colors">Messages</Link>
-            <Link to="/create" className="hover:text-white transition-colors">Write</Link>
+          <nav className="flex items-center gap-x-6 text-[13px] text-[#9ea3b2]">
+            <Link to="/feed" className="hover:text-white transition-colors">{t('Feed')}</Link>
+            <Link to="/messages" className="hover:text-white transition-colors">{t('Messages')}</Link>
+            <Link to="/create" className="hover:text-white transition-colors">{t('Write')}</Link>
           </nav>
-          <nav className="hidden sm:flex items-center space-x-9 text-[13.5px] text-[#9ea3b2]">
-            <a className="hover:text-white transition-colors" href="#difference">The difference</a>
-            <a className="hover:text-white transition-colors" href="#how-it-works">How it works</a>
-            <a className="hover:text-white transition-colors" href="#community">Our community</a>
+          <nav className="hidden sm:flex items-center gap-x-9 text-[13.5px] text-[#9ea3b2]">
+            <a className="hover:text-white transition-colors" href="#difference">{t('The difference')}</a>
+            <a className="hover:text-white transition-colors" href="#how-it-works">{t('How it works')}</a>
+            <a className="hover:text-white transition-colors" href="#community">{t('Our community')}</a>
           </nav>
+          <LanguageToggle />
         </div>
       </header>
     )
@@ -28,7 +33,7 @@ export default function Header()
   //       <Link to="/" className="text-xl font-bold tracking-tight text-white hover:text-slate-200 transition-colors">
   //         @42
   //       </Link>
-  //       <nav className="flex items-center space-x-9 text-[13px] text-slate-300 font-normal">
+  //       <nav className="flex items-center gap-x-9 text-[13px] text-slate-300 font-normal">
   //         {/* <a className="hover:text-white transition-colors" href="/about">ABOUT</a> */}
   //         {/* <a className="hover:text-white transition-colors" href="#difference">The difference</a> */}
   //         {/* <a className="hover:text-white transition-colors" href="#how-it-works">How it works</a> */}

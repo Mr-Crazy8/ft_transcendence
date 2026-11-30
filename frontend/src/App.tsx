@@ -1,5 +1,6 @@
-import { Routes, Route, Outlet, Navigate } from 'react-router-dom'
+import { Routes, Route, Outlet } from 'react-router-dom'
 import { useAuthReady } from './utils/api'
+import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Resgister'
@@ -20,6 +21,7 @@ import TopNavbar from './components/ui/TopNavbar'
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
 function Shell() {
+  const { t } = useI18n()
   const ready = useAuthReady()
 
   return (
@@ -33,7 +35,7 @@ function Shell() {
           {ready ? (
             <Outlet />
           ) : (
-            <p className="py-8 text-sm text-[#9E9EA7]">Loading...</p>
+            <p className="py-8 text-sm text-[#9E9EA7]">{t('Loading...')}</p>
           )}
         </main>
       </div>

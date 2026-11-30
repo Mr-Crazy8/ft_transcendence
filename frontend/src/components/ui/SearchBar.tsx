@@ -1,8 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
+import { useI18n } from '../../i18n'
 
 export { SearchBar }
 
 function SearchBar() {
+  const { t } = useI18n()
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
 
@@ -12,7 +14,7 @@ function SearchBar() {
         <div className="relative">
           <input
             type="text"
-            placeholder="Search knowledge, people, topic..."
+            placeholder={t('Search knowledge, people, topic...')}
             value={query}
             onChange={(e) => {
               const next = new URLSearchParams(params)

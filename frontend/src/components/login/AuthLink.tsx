@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
+import { useI18n } from '../../i18n'
 
 type Props = {
   mode: 'login' | 'register'
 }
 
 export default function AuthLinks({ mode }: Props) {
+  const { t } = useI18n()
   const linkClass = "text-gray-200 hover:text-white font-medium underline underline-offset-4 decoration-gray-600 hover:decoration-white transition-colors"
 
   return (
@@ -12,23 +14,23 @@ export default function AuthLinks({ mode }: Props) {
       {mode === 'login' ? (
         <>
           <div>
-            <span className="text-gray-400">New here? </span>
+            <span className="text-gray-400">{t('New here?')}{' '}</span>
             <Link to="/register" className={linkClass}>
-              Create an account
+              {t('Create an account')}
             </Link>
           </div>
           <div>
-            <span className="text-gray-400">Reset Password? </span>
+            <span className="text-gray-400">{t('Reset Password?')}{' '}</span>
             <Link to="/reset_pass" className={linkClass}>
-              Reset
+              {t('Reset')}
             </Link>
           </div>
         </>
       ) : (
         <div>
-          <span className="text-gray-400">Already have an account? </span>
+          <span className="text-gray-400">{t('Already have an account?')}{' '}</span>
           <Link to="/login" className={linkClass}>
-            Log in
+            {t('Log in')}
           </Link>
         </div>
       )}

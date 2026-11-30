@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../Avatar'
+import LanguageToggle from './LanguageToggle'
+import { useI18n } from '../../i18n'
 import { useAuth, setAccessToken, setCurrentUser } from '../../utils/api'
 
 export default function TopNavbar() {
+    const { t } = useI18n()
     const user = useAuth()
     const navigate = useNavigate()
     const [menuOpen, setMenuOpen] = useState(false)
@@ -31,15 +34,17 @@ export default function TopNavbar() {
             
             {/* Logo */}
             <div className="flex items-center min-w-55">
-                <Link to="/feed" className="text-white text-base tracking-tight flex items-center space-x-1 hover:opacity-90 transition">
+                <Link to="/feed" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
                     <span className="font-bold tracking-tight">FD /</span>
                     <span className="font-normal text-gray-300">transcendence</span>
                 </Link>
             </div>
 
             {/* Avatar and Dropdown */}
-            <div className="flex items-center space-x-5 relative" ref={menuRef}>
-                
+            <div className="flex items-center gap-x-5 relative" ref={menuRef}>
+
+                <LanguageToggle />
+
                 {/* Clicking the avatar toggles the menu */}
                 <button 
                     onClick={() => setMenuOpen(!menuOpen)} 
@@ -50,12 +55,12 @@ export default function TopNavbar() {
 
                 {/* The Dropdown Menu */}
                 {menuOpen && user && (
-                    <div className="absolute top-12 right-0 w-48 bg-[#14151C] border border-[#2A2B35] rounded-md shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute top-12 end-0 w-48 bg-[#14151C] border border-[#2A2B35] rounded-md shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                         
                         {/* User Info Header */}
                         <div className="px-4 py-2 border-b border-[#2A2B35]">
-                            <p className="text-sm text-white font-medium truncate">{user.username}</p>
-                            <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                            <p className="text-sm text-white font-medium truncate"><bdi>{user.username}</bdi></p>
+                            <p className="text-xs text-gray-500 truncate"><bdi>{user.email}</bdi></p>
                         </div>
 
                         {/* Links */}
@@ -64,22 +69,22 @@ export default function TopNavbar() {
                             onClick={() => setMenuOpen(false)}
                             className="block px-4 py-2 text-sm text-gray-300 hover:bg-[#1A1B22] hover:text-white transition-colors"
                         >
-                            View Profile
+                            {t('View Profile')}
                         </Link>
                         <Link 
                             to="/settings" 
                             onClick={() => setMenuOpen(false)}
                             className="block px-4 py-2 text-sm text-gray-300 hover:bg-[#1A1B22] hover:text-white transition-colors"
                         >
-                            Settings
+                            {t('Settings')}
                         </Link>
                         
                         {/* Logout Button */}
                         <button 
                             onClick={handleLogout}
-                            className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#1A1B22] hover:text-red-300 transition-colors border-t border-[#2A2B35] mt-1 pt-2"
+                            className="block w-full text-start px-4 py-2 text-sm text-red-400 hover:bg-[#1A1B22] hover:text-red-300 transition-colors border-t border-[#2A2B35] mt-1 pt-2"
                         >
-                            Log out
+                            {t('Log out')}
                         </button>
                     </div>
                 )}

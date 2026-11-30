@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n'
+
 const features = [
   {
     title: 'Verified Expertise',
@@ -17,11 +19,13 @@ const features = [
 ]
 
 export default function FeaturesSection() {
+  const { t } = useI18n()
+
   return (
     <section className="py-20 px-6" id="difference">
       <div className="max-w-6xl mx-auto">
         <h2 className="font-serif tracking-[-0.02em] text-3xl sm:text-4xl text-center text-white font-normal mb-14">
-          Less noise. More knowledge.
+          {t('Less noise. More knowledge.')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {features.map((f) => (
@@ -31,8 +35,8 @@ export default function FeaturesSection() {
                   <path d={f.path} strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <h3 className="text-white font-semibold text-lg mb-3">{f.title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{f.body}</p>
+              <h3 className="text-white font-semibold text-lg mb-3">{t(f.title)}</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">{t(f.body)}</p>
             </div>
           ))}
         </div>

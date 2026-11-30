@@ -6,8 +6,10 @@ import { chatApi } from '../api/chatApi'
 import { socketManager } from '../api/socket'
 import type { ConversationResponse, MessageResponse } from '../types/api'
 import { useAuth } from '../utils/api'
+import { useI18n } from '../i18n'
 
 export default function MessagesPage() {
+    const { t } = useI18n()
     const user = useAuth()
     const currentUserId = user?.id ?? null
     const [conversations, setConversations] = useState<ConversationResponse[]>([])
@@ -53,27 +55,27 @@ export default function MessagesPage() {
         }
     }, [selectedConversationId])
 
-    if (!user) return <p className="p-6 text-sm text-[#9E9EA7]">Sign in to view messages.</p>
+    if (!user) return <p className="p-6 text-sm text-[#9E9EA7]">{t('Sign in to view messages.')}</p>
 
     const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
-    const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId) : null
+    const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId, t) : null
     const conversationMessages = messages.filter((msg) => msg.conversation_id === selectedConversationId)
 
     return (
         <div className="flex flex-col md:flex-row flex-1 min-h-[70vh] overflow-hidden">
-            <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-r border-[#2A2B35]">
+            <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-e border-[#2A2B35]">
                 <ConversationListPane conversations={conversations} currentUserId={currentUserId} selectedConversationId={selectedConversationId} onSelectConversation={setSelectedConversationId} />
             </div>
             <div className="flex-1 flex flex-col h-full bg-[#14151C]">
                 <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
-                    <h1 className="text-sm font-semibold text-[#F4F4F7]">{conversationTitle ?? 'Select a conversation'}</h1>
+                    <h1 className="text-sm font-semibold text-[#F4F4F7]">{conversationTitle ?? t('Select a conversation')}</h1>
                 </div>
                 <div className="flex-1 p-4 overflow-y-auto space-y-3">
                     {conversationMessages.map((msg) => (
                         <MessageBubble key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUserId} />
                     ))}
                     {conversationMessages.length === 0 && (
-                        <div className="text-center text-xs text-[#5D5E6B] py-8">NO messages yet. Start the conversation!</div>
+                        <div className="text-center text-xs text-[#5D5E6B] py-8">{t('NO messages yet. Start the conversation!')}</div>
                     )}
                 </div>
                 <MessageComposer onSendMessage={(text) => {

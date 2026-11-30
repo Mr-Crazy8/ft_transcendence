@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { PostApiError , type Post , createPost } from '../../utils/posts'
+import { useI18n } from '../../i18n'
 
 const MIN = 10
 const MAX = 5000
@@ -21,6 +22,7 @@ type Props = {onCreated: (post: Post) => void}
 
 // export default function PostCard({post, currentUserId, onChanged, onDeleted}: Props){
 export default function PostComp({onCreated}: Props){
+    const { t } = useI18n()
     const [content, setContent] = useState('')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -89,7 +91,7 @@ export default function PostComp({onCreated}: Props){
         }
         catch (err)
         {
-            setError(err instanceof PostApiError ? err.message: 'COuld not publish this postz')
+            setError(err instanceof PostApiError ? err.message: t('Could not publish this post'))
         }
         finally
         {setBusy(false)}
@@ -97,7 +99,7 @@ export default function PostComp({onCreated}: Props){
     }
     return (
         <form onSubmit={submit} className="bg-[#13141B] border border-[#202330] rounded-xl p-6 space-y-3">
-            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder="What do you want to say"
+            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder={t('What do you want to say')}
             className="w-full resize-y bg-[#0F1117] text-[13.5px] leading-relaxed text-gray-200 placeholder-gray-500 border border-[#232733] rounded-md px-3 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" />
             <div className=" flex items-center justify-between gap-4">
                 <span
@@ -106,10 +108,10 @@ export default function PostComp({onCreated}: Props){
                   }`}
                 >
                   {trimmed.length}/{MAX}
-                  {tooShort && trimmed.length > 0 ? ` · at least ${MIN} characters` : ''}
+                  {tooShort && trimmed.length > 0 ? ` · ${t('at least {n} characters', { n: MIN })}` : ''}
                 </span>
                 <button type="submit" disabled={busy || tooLong || tooShort} className="px-5 py-2 rounded-md bg-[#6663FD] hover:bg-[#5854f0] text-white text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                  {busy ? 'Publishing…' : 'Publish'}
+                  {busy ? t('Publishing…') : t('Publish')}
                 </button>
             </div>
             {error && <p className="text-[12px] text-[#ea5a65]">{error}</p>}

@@ -1,3 +1,7 @@
 @import "tailwindcss";
 
+/* Arabic needs an Arabic-capable font; the Latin stacks used elsewhere lack those glyphs. */
+html[dir="rtl"] {
+  font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", Arial, sans-serif;
+}
 

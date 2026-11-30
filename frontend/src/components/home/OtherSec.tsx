@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n'
+
 const testimonials = [
   { initials: 'MC', name: 'Maya Chen',     tag: 'Machine Learning',      quote: 'Finally, a place where the depth of your work matters more than the reach of your posts.' },
   { initials: 'EM', name: 'Elias Morgan',  tag: 'Systems Engineering',   quote: 'The best conversations I’ve had online started with people who actually know their craft.' },
@@ -5,25 +7,27 @@ const testimonials = [
 ]
 
 export default function TestimonialsSection() {
+  const { t } = useI18n()
+
   return (
     <section className="py-20 pb-28 px-6" id="community">
       <div className="max-w-6xl mx-auto">
         <h2 className="font-serif tracking-[-0.02em] text-3xl sm:text-4xl text-center text-white font-normal mb-14">
-          In good, thoughtful company.
+          {t('In good, thoughtful company.')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {testimonials.map((t) => (
-            <div key={t.name} className="bg-[#151720] border border-white/[0.07] rounded-[0.875rem] p-8 sm:p-9 flex flex-col justify-between">
+          {testimonials.map((item) => (
+            <div key={item.name} className="bg-[#151720] border border-white/[0.07] rounded-[0.875rem] p-8 sm:p-9 flex flex-col justify-between">
               <blockquote className="font-serif tracking-[-0.02em] text-lg sm:text-[19px] leading-relaxed text-slate-200 mb-9 font-normal">
-                “{t.quote}”
+                “{t(item.quote)}”
               </blockquote>
-              <div className="flex items-center space-x-3.5 pt-2">
+              <div className="flex items-center gap-x-3.5 pt-2">
                 <div className="w-10 h-10 rounded-full bg-slate-800/80 border border-white/10 flex items-center justify-center text-xs font-semibold text-slate-300 shrink-0">
-                  {t.initials}
+                  {item.initials}
                 </div>
-                <div className="text-left">
-                  <div className="text-sm font-medium text-white leading-tight">{t.name}</div>
-                  <div className="text-xs text-amber-500/90 font-normal mt-0.5">Verified · {t.tag}</div>
+                <div className="text-start">
+                  <div className="text-sm font-medium text-white leading-tight">{item.name}</div>
+                  <div className="text-xs text-amber-500/90 font-normal mt-0.5">{t('Verified')} · {t(item.tag)}</div>
                 </div>
               </div>
             </div>

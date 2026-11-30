@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { translate } from '../i18n'
 
 let accessToken: string | null = null
 let refreshPromise: Promise<boolean> | null = null
@@ -87,7 +88,7 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 {
 	if (sessionDead && !skipRefPaths.has(path))
 	{
-		return new Response(JSON.stringify({detail: 'Session Expired'}), {status: 401, headers: {'Content-Type': 'application/json'}})
+		return new Response(JSON.stringify({detail: translate('Session Expired')}), {status: 401, headers: {'Content-Type': 'application/json'}})
 
 		// return new Response(null, {status: 401})
 

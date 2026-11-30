@@ -1,4 +1,5 @@
 import Avatar from '../Avatar'
+import { useI18n } from '../../i18n'
 
 
 type AuthorBlockProps = {
@@ -17,6 +18,8 @@ export default function AuthorBlock({
     verified = false,
     onFollow,
 }: AuthorBlockProps) {
+    const { t } = useI18n()
+
     return (
         <div className="flex items-center  justify-between gap-4  border-b border-[#2A2B35] pb-6 pt-2">
             <div className="flex items-center gap-3.5">
@@ -28,7 +31,7 @@ export default function AuthorBlock({
                         <span className="text-xs text-[#9E9EA7]">{role}</span>
                     </div>
                     {verified && (
-                        <p className="text-[11.5px] text-[#5D5DE6B]">Verified via AI</p>
+                        <p className="text-[11.5px] text-[#5D5DE6B]">{t('Verified via AI')}</p>
                     )}
                 </div>
             </div>
@@ -38,7 +41,7 @@ export default function AuthorBlock({
                     onClick={onFollow}
                     className="rounded-full border border-[#2A2B35] bg-[#14151C] px-4 py-1.5 font-medium text-[#F4F4F7] transition-colors hover:border-[#6C63FF] hover:text-white"
                     >
-                    Follow 
+                    {t('Follow')}
                 </button>
             )}
         </div>

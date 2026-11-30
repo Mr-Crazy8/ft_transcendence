@@ -4,15 +4,17 @@ import Footer from '../components/footer'
 import LoginCom from '../components/login/LoginCom'
 import LoginHero from '../components/login/LoginHero'
 import { useAuth, useAuthReady } from '../utils/api'
+import { useI18n } from '../i18n'
 
 export default function Login() {
+  const { t } = useI18n()
   const user = useAuth()
   const ready = useAuthReady()
 
   if (!ready) {
     return (
       <div className="min-h-screen bg-[#0c0d12] flex items-center justify-center text-gray-400">
-        Checking session...
+        {t('Checking session...')}
       </div>
     )
   }

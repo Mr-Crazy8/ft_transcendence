@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiError } from '../../utils/functions'
 import { api } from '../../utils/api'
+import { useI18n } from '../../i18n'
 import AuthInput from '../login/AuthInput'
 import AuthLinks from '../login/AuthLink'
 import Signin from '../Signin'
 
 export default function RegisterCom() {
+  const { t } = useI18n()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,7 +23,7 @@ export default function RegisterCom() {
     setError(null)
 
     if (password !== verifyPassword) {
-      setError('Passwords do not match.')
+      setError(t('Passwords do not match.'))
       return
     }
 
@@ -36,13 +38,13 @@ export default function RegisterCom() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        setError(apiError(body, 'Registration failed. Please try again.'))
+        setError(apiError(body, t('Registration failed. Please try again.')))
         return
       }
 
       navigate('/login')
     } catch {
-      setError('Cannot reach the server. Is the backend running?')
+      setError(t('Cannot reach the server. Is the backend running?'))
     } finally {
       setLoading(false)
     }
@@ -56,10 +58,10 @@ export default function RegisterCom() {
             id="register-heading"
             className="font-serif text-3xl sm:text-[2rem] text-[#f4f5f7] font-normal tracking-tight mb-2"
           >
-            Create your account
+            {t('Create your account')}
           </h2>
           <p className="text-[14px] text-[#787f91]">
-            Your knowledge is the starting point.
+            {t('Your knowledge is the starting point.')}
           </p>
         </div>
 
@@ -89,7 +91,7 @@ export default function RegisterCom() {
               className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
               htmlFor="expertise"
             >
-              Area of expertise
+              {t('Area of expertise')}
             </label>
             <select
               id="expertise"
@@ -98,10 +100,10 @@ export default function RegisterCom() {
               onChange={(e) => setExpertise(e.target.value)}
               className="custom-select w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-[#e0e3eb] focus:outline-none focus:ring-1 focus:ring-\[33\.53\.159\] focus:border-\[33\.53\.159\] cursor-pointer transition-colors"
             >
-              <option value="engineering">Engineering &amp; Technology</option>
-              <option value="product">Product &amp; Design</option>
-              <option value="datascience">Data Science &amp; AI</option>
-              <option value="business">Business &amp; Strategy</option>
+              <option value="engineering">{t('Engineering & Technology')}</option>
+              <option value="product">{t('Product & Design')}</option>
+              <option value="datascience">{t('Data Science & AI')}</option>
+              <option value="business">{t('Business & Strategy')}</option>
             </select>
           </div>
 
@@ -133,7 +135,7 @@ export default function RegisterCom() {
 
           <div className="pt-1">
             <p className="text-[13px] text-[#71788a] leading-normal">
-              Start with your email. Your expertise interview comes next.
+              {t('Start with your email. Your expertise interview comes next.')}
             </p>
           </div>
 
@@ -143,7 +145,7 @@ export default function RegisterCom() {
               disabled={loading}
               className="w-full py-3 px-4 bg-[#675cfb] hover:bg-[#574cf0] active:bg-[#4b40e3] text-white font-medium text-[14.5px] rounded-lg shadow-sm transition-colors duration-150 flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loading ? 'Creating Account...' : 'Create Account'}
+              {loading ? t('Creating Account...') : t('Create Account')}
             </button>
           </div>
 

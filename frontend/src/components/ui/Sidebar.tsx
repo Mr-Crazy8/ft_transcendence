@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { api, setAccessToken, setCurrentUser } from '../../utils/api'
+import { useI18n } from '../../i18n'
 
 type SidebarLinkProps = {
     to: string
@@ -10,16 +11,17 @@ type SidebarLinkProps = {
 }
 
 function SidebarLink({ to, label, icon, end }: SidebarLinkProps) {
+    const { t } = useI18n()
     return (
         <NavLink
             to={to}
             end={end}
-            className={({ isActive }) => `shrink-0 md:w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+            className={({ isActive }) => `shrink-0 md:w-full text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 isActive ? 'bg-[#1e2029] text-[#F4F4F7] border border-[#3F404E]': 'text-[#9E9EA7] hover:bg-[#1a1b23] hover:text-[#F4F4F7]'
             }`}
         >
             {icon}
-            <span className="hidden md:block">{label}</span>
+            <span className="hidden md:block">{t(label)}</span>
         </NavLink>
     )
 }
@@ -39,8 +41,9 @@ async function logout() {
 }
 
 export default function Sidebar() {
+    const { t } = useI18n()
     return (
-        <aside className="w-full md:w-64 flex flex-row md:flex-col bg-[#14151C] border-b md:border-b-0 md:border-r border-[#2a2b35] shrink-0 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
+        <aside className="w-full md:w-64 flex flex-row md:flex-col bg-[#14151C] border-b md:border-b-0 md:border-e border-[#2a2b35] shrink-0 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
             <nav className="flex-1 p-4 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
 
                 <SidebarLink
@@ -93,10 +96,10 @@ export default function Sidebar() {
                 <button
                     onClick={logout}
                     type="button"
-                    className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#EF4444] hover:bg-[#1a1b23] hover:text-[#F87171] transition-colors flex items-center gap-2"
+                    className="w-full text-start px-3 py-2 rounded-lg text-sm font-medium text-[#EF4444] hover:bg-[#1a1b23] hover:text-[#F87171] transition-colors flex items-center gap-2"
                 >
-                    <svg className={iconClass} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    <span className="hidden md:block">Log out</span>
+                    <svg className={`${iconClass} rtl:-scale-x-100`} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    <span className="hidden md:block">{t('Log out')}</span>
                 </button>
             </div>
         </aside>
