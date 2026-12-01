@@ -236,7 +236,7 @@ def list_friends(db: Session, current_user_id: int) -> list[FriendshipListItem]:
     )
     friendships = db.scalars(statement).all()
     return [
-        _to_list_item(db, frinedship, current_user_id)
+        _to_list_item(db, friendship, current_user_id)
         for friendship in friendships
     ]
 

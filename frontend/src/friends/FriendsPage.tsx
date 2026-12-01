@@ -1,23 +1,17 @@
-// import { PersonInfo } from "./components/PersonInfo";
-import {
-  mockCurrentUser,
-  mockFriendships,
-  mockPeople,
-} from "./data/mockFriends";
 import { RequestCard } from "./components/RequestCard";
 import { ConnectionCard } from "./components/ConnectionCard";
 import { PageHeading } from "./components/PageHeading";
 import { ConnectionsTabs } from "./components/ConnectionsTabs";
 import { ListToolbar } from "./components/ListToolbar";
 import { useState, useEffect } from "react";
-import { getCurrentUser, getConnections, getIncomingrequests } from "./api";
+import { getCurrentUser, getConnections, getIncomingrequests, respondToFriendrequests} from "./api";
 import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
 
 export function FriendsPage()
 {
     const [connections, setConnections] = useState<FriendshipListItem[]>([]);
-    const [friendships, setFriendships] = useState(mockFriendships);
+    const [friendships, setFriendships] = useState<FriendshipListItem[]>([]);
     const [activeView, setActiveView] = useState<"connections" | "requests">("connections");
 
     const [currentUser, setCurrentUser] = useState<Person | null>(null);
@@ -27,34 +21,32 @@ export function FriendsPage()
             setUserError("Could not load your account"));
         getConnections().then(setConnections)
         .catch((error) => console.error("Could not load connections: ", error));
-        getIncomingrequests().then((requests) => console.log("Incoming requests:", requests))
+        getIncomingrequests().then(setFriendships)
         .catch((error) => console.error("Could not load incoming requests:", error));
     }, []);
     const receivedRequests = friendships.filter(
         (friendship) =>
-        friendship.status === "pending" &&
-        friendship.receiver_id === mockCurrentUser.id
+        friendship.status === "pending"
     );
-    const acceptedFriendships = friendships.filter(
-        (friendship) =>
-        friendship.status === "accepted" && (friendship.requester_id === mockCurrentUser.id ||
-            friendship.receiver_id === mockCurrentUser.id)
-    );
-    function updateRequestStatus(requestId: number,status: "accepted" | "declined") {
-  const acceptedAt = new Date().toISOString();
+    async function updateRequestStatus(requestId: number, action: "accepted" | "declined") {
+    try{
+        await respondToFriendrequests(requestId, action);
+    }
+    catch {
+        setUserError(`Could not `)
+    }
 
-  setFriendships((current) =>
+    setFriendships((current) =>
     current.map((friendship) => {
       if (friendship.id !== requestId) return friendship;
-
-      return {
-        ...friendship,
-        status: status,
-        updated_at: acceptedAt,
-      };
-    })
-  );
-}
+        return {
+            ...friendship,
+            status: status,
+            updated_at: acceptedAt,
+            };
+            })
+        );
+    }
 
     return (
         <div className="min-h-screen bg-slate-950 p-6 text-gray-200">
@@ -68,30 +60,20 @@ export function FriendsPage()
             requestsCount={receivedRequests.length}
             activeView={activeView}
             onViewChange={setActiveView}/>
-        {activeView === "connections" && acceptedFriendships.length === 0 && (
+        {activeView === "connections" && connections.length === 0 && (
             <p className="rounded-xl border border-slate-700 p-5 text-sm text-gray-400">
                 No Connections yet
             </p>
         )}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
      {activeView === "connections" &&
-        acceptedFriendships.map((friendship) => {
-            const otherUserId =
-            friendship.requester_id === mockCurrentUser.id
-                ? friendship.receiver_id
-                : friendship.requester_id;
-            const person = mockPeople.find((person) => person.id === otherUserId);
-
-            if (!person) return null;
-
-            return (
+        connections.map((connection) => (
             <ConnectionCard
-                key={friendship.id}
-                person={person}
-                connectedDate={friendship.updated_at}
+                key={connection.id}
+                person={connection.other_user}
+                connectedDate={connection.updated_at}
             />
-            );
-        })}
+        ))}
 
         </div>
         {activeView === "requests" && (
@@ -103,16 +85,12 @@ export function FriendsPage()
                     </p>
                 )}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {receivedRequests.map((request) => {
-                    const sender = mockPeople.find(
-                    (person) => person.id === request.requester_id
-                    );
-                    return sender ? (
-                    <RequestCard key={request.id} person={sender} receivedDate={request.created_at}
+                {receivedRequests.map((request) => (
+                    <RequestCard key={request.id} person={request.other_user} receivedDate={request.created_at}
                         onAccept={() => updateRequestStatus(request.id, "accepted")}
                         onDecline={() => updateRequestStatus(request.id, "declined")}/>
-                    ) : null;
-                })}
+                    )
+                )}
                 </div>
         </section>
         )}

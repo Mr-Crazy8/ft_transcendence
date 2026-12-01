@@ -1,5 +1,5 @@
 import type { FriendshipListItem, Person } from  "./types/friends";
-import type { Friendship } from "./types/friends";
+// import type { Friendship } from "./types/friends";
 import { api } from "../utils/api";
 
 export async function getCurrentUser(): Promise<Person> {
@@ -18,10 +18,21 @@ export async function getConnections(): Promise<FriendshipListItem[]> {
     return connections;
 }
 
-export async function getIncomingrequests(): Promise<Friendship[]> {
+export async function getIncomingrequests(): Promise<FriendshipListItem[]> {
     const response = await api("/friends/requests/incoming");
     if(!response.ok)
         throw new Error(`Failed to fetch incoming requests (${response.status})`);
-    const connections: Friendship[] = await response.json();
-    return connections;
+    const requests: FriendshipListItem[] = await response.json();
+    return requests;
+}
+
+export async function respondToFriendrequests(
+    requestId: number,
+    action: "accept" | "decline",
+): Promise<void> {
+    const response = await api(`/friends.requests/${requestId}/${action}`, {
+        method: "POST",
+    })
+    if(!response.ok)
+        throw new Error(`Could not ${action} friend request (${response.status})`);
 }
