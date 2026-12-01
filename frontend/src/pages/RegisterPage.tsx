@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import NexusHeader from '../components/layout/NexusHeader'
 import NexusFooter from '../components/layout/NexusFooter'
 import RegisterCom from '../components/Register'
-import { useAuth } from '../utils/api'
+import { useAuth } from '../api/api'
 import { navigate } from '../router'
 
 export default function RegisterPage() {

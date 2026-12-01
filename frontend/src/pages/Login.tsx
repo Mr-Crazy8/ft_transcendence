@@ -3,7 +3,7 @@ import Header from '../components/header'
 import Footer from '../components/footer'
 import LoginCom from '../components/login/LoginCom'
 import LoginHero from '../components/login/LoginHero'
-import { useAuth, useAuthReady } from '../utils/api'
+import { useAuth, useAuthReady } from '../api/api'
 import { useI18n } from '../i18n'
 
 export default function Login() {

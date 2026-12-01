@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Avatar from '../Avatar'
-import type { AuthUser } from '../../utils/api'
-import { expertiseLabel } from '../../utils/functions'
+import type { AuthUser } from '../../api/api'
+import { expertiseLabel } from '../../api/functions'
 import { useI18n } from '../../i18n'
 
 type Props = {

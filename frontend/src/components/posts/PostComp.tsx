@@ -2,7 +2,7 @@
 // ── CHANGED: ported from abrami's src/components/posts/PostComp.tsx.
 //    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useState, type FormEvent } from 'react'
-import { PostApiError , type Post , createPost } from '../../utils/posts'
+import { PostApiError , type Post , createPost } from '../../api/posts'
 
 const MIN = 10
 const MAX = 5000

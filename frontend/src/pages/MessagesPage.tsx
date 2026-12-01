@@ -5,7 +5,7 @@ import MessageComposer from '../components/chat/MessageComposer'
 import { chatApi } from '../api/chatApi'
 import { socketManager } from '../api/socket'
 import type { ConversationResponse, MessageResponse } from '../types/api'
-import { useAuth } from '../utils/api'
+import { useAuth } from '../api/api'
 import { useI18n } from '../i18n'
 
 export default function MessagesPage() {

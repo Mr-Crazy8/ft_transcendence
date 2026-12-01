@@ -1,5 +1,5 @@
-// ── NEW FILE: frontend/src/utils/functions.ts
-// ── CHANGED: copied verbatim from abrami's src/utils/functions.ts.
+// ── NEW FILE: frontend/src/api/functions.ts
+// ── CHANGED: copied verbatim from abrami's src/api/functions.ts.
 export function apiError(body: {detail?: unknown}, fallback: string): string
 {
     const d = body.detail

@@ -4,7 +4,7 @@
 //    * Header/Footer -> our NexusHeader/NexusFooter
 //    * POST /auth/send-password | /auth/verify | /auth/reset-password (unchanged endpoints)
 import { useState, type FormEvent } from 'react'
-import { apiError } from '../utils/functions'
+import { apiError } from '../api/functions'
 import { navigate } from '../router'
 import NexusHeader from '../components/layout/NexusHeader'
 import NexusFooter from '../components/layout/NexusFooter'

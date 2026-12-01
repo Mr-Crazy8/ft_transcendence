@@ -2,7 +2,7 @@
 // ── CHANGED: ported from abrami's src/components/posts/PostCard.tsx.
 //    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useState } from 'react'
-import { deletePost, updatePost, PostApiError, type Post } from '../../utils/posts'
+import { deletePost, updatePost, PostApiError, type Post } from '../../api/posts'
 
 const MIN = 10
 const MAX = 5000

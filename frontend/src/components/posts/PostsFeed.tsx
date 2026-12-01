@@ -2,7 +2,7 @@
 // ── CHANGED: ported from abrami's src/components/posts/PostsFeed.tsx.
 //    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useEffect, useState } from "react";
-import { listUserPosts, listPosts, type Post } from "../../utils/posts";
+import { listUserPosts, listPosts, type Post } from "../../api/posts";
 import PostCard from "./PostCard";
 
 type Props = { currentUserId: number; username?: string; refreshKey?: number; onCountChange?: (count: number) => void}

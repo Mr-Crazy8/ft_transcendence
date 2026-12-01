@@ -1,4 +1,4 @@
-import { api } from '../utils/api'
+import { api } from '../api/api'
 import { translate } from '../i18n'
 
 export class ApiError extends Error {

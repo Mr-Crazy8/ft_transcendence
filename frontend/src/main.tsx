@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { LanguageProvider } from './i18n'
-import {bootstrapAuth} from './utils/api'
+import {bootstrapAuth} from './api/api'
 
 // Fire the session restore, but do not block the first paint on it: a slow or
 // stalled /auth/refresh used to freeze the app on a blank screen.

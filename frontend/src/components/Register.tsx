@@ -3,7 +3,7 @@
 //    * react-router <Link>/useNavigate  ->  navigate() from src/router
 //    * colours moved onto our design tokens
 import { useState, type FormEvent } from 'react'
-import { apiError } from '../utils/functions'
+import { apiError } from '../api/functions'
 import { navigate } from '../router'
 
 export default function RegisterCom() {

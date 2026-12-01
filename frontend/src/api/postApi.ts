@@ -1,6 +1,6 @@
 import { client } from "./client";
 import type { Comment, Post, PostBlock } from "../types/posts";
-import { timeAgo } from "../utils/datetime";
+import { timeAgo } from "../api/datetime";
 import { getInitials } from "../components/ui/Avatar";
 
 export interface ApiPost {

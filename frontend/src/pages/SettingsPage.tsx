@@ -4,8 +4,8 @@
 //    * user seeded from the shared auth store; page renders inside our App shell
 //    * same endpoints: PATCH /auth/me, /auth/change-password, /auth/avatar, /auth/delete
 import { useState, useEffect, type FormEvent } from 'react'
-import { apiError } from '../utils/functions'
-import { api, useAuth, setAccessToken, setCurrentUser } from '../utils/api'
+import { apiError } from '../api/functions'
+import { api, useAuth, setAccessToken, setCurrentUser } from '../api/api'
 import { navigate } from '../router'
 
 type User = { id: number; username: string; email: string; avatar_url: string | null }

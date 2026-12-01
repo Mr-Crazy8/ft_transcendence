@@ -1,5 +1,5 @@
 import { Routes, Route, Outlet } from 'react-router-dom'
-import { useAuthReady } from './utils/api'
+import { useAuthReady } from './api/api'
 import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'

@@ -2,7 +2,7 @@ import NotificationItem from "./NotificationItem"
 import { useState, useEffect } from "react"
 import { chatApi } from "../api/chatApi"
 import type { NotificationResponse } from "../types/api"
-import { parseServerDate, timeAgo } from "../utils/datetime"
+import { parseServerDate, timeAgo } from "../api/datetime"
 import { useI18n } from "../i18n"
 
 

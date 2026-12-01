@@ -4,8 +4,8 @@
 //    * colours moved onto our design tokens
 //    * after login we refresh the auth store (no full page reload needed)
 import { useState, type FormEvent } from 'react'
-import { apiError } from '../utils/functions'
-import { api, setAccessToken, loadCurrentUser } from '../utils/api'
+import { apiError } from '../api/functions'
+import { api, setAccessToken, loadCurrentUser } from '../api/api'
 import { navigate } from '../router'
 import Signin from '../components/Signin'
 

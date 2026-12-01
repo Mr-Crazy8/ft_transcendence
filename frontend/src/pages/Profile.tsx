@@ -5,8 +5,8 @@ import Footer from '../components/footer'
 import ProfileInfoCard from '../components/profile/ProfileInf'
 import ExpertiseCards from '../components/profile/ExpertiseCard'
 import ProfilePosts from '../components/posts/ProfilePosts'
-import { useAuth, useAuthReady } from '../utils/api'
-import { expertiseLabel } from '../utils/functions'
+import { useAuth, useAuthReady } from '../api/api'
+import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 
 export default function Profile() {

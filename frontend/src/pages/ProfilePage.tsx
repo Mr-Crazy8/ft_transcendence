@@ -4,7 +4,7 @@
 //    * user comes from the shared auth store (useAuth), not a raw /auth/me fetch
 //    * page chrome (its own header/sidebar) removed: it now renders inside our App shell
 import { useEffect, useState } from 'react'
-import { api, useAuth, setAccessToken, setCurrentUser } from '../utils/api'
+import { api, useAuth, setAccessToken, setCurrentUser } from '../api/api'
 import { navigate } from '../router'
 import ProfilePosts from '../components/posts/ProfilePosts'
 

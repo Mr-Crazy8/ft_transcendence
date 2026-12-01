@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { getAccessToken } from '../utils/api';
+import { getAccessToken } from '../api/api';
 
 
 class SocketManager {

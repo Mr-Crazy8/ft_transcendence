@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../Avatar'
 import LanguageToggle from './LanguageToggle'
 import { useI18n } from '../../i18n'
-import { useAuth, setAccessToken, setCurrentUser } from '../../utils/api'
+import { useAuth, setAccessToken, setCurrentUser } from '../../api/api'
 
 export default function TopNavbar() {
     const { t } = useI18n()

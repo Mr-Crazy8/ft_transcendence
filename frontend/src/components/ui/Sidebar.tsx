@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, setAccessToken, setCurrentUser } from '../../utils/api'
+import { api, setAccessToken, setCurrentUser } from '../../api/api'
 import { useI18n } from '../../i18n'
 
 type SidebarLinkProps = {
