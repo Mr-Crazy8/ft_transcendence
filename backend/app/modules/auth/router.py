@@ -388,3 +388,10 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
 
 
     return {"avatar_url": current_user.avatar_url, "size": size}
+
+
+def oauth_fail(reason: str) -> RedirectResponse:
+    resp = RedirectResponse(f"{FRONTEND_URL}/oauth-error?reason={reason}")
+    resp.delete_cookie("oauth_state")
+    resp.delete_cookie("oauth_verifier")
+    return resp

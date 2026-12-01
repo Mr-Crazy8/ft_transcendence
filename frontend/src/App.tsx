@@ -7,8 +7,8 @@ import Register from './pages/Resgister'
 import Profile from './pages/Profile'
 import ResetPass from './pages/Reset'
 import Setting from './pages/setting'
-import Privacy from './pages/Privacy'
-import Terms from './pages/Terms'
+// import Privacy from './pages/Privacy'
+// import Terms from './pages/Terms'
 import FeedPage from './pages/FeedPage'
 import PostDetailPage from './pages/PostDetailPage'
 import CreatePostPage from './pages/CreatePostPage'
@@ -17,6 +17,7 @@ import MessagesPage from './pages/MessagesPage'
 import NotificationsPage from './pages/NotificationsPage'
 import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
+import OAuthError from './pages/oauth'
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
@@ -50,9 +51,10 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/reset_pass" element={<ResetPass />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
+      {/* <Route path="/privacy" element={<Privacy />} /> */}
+      {/* <Route path="/terms" element={<Terms />} /> */}
       <Route path="/Profile" element={<Profile />} />
+      <Route path="/oauth-error" element={<OAuthError />} />
       <Route element={<Shell />}>
         <Route path="/settings" element={<Setting />} />
         <Route path="/feed" element={<FeedPage />} />

@@ -350,6 +350,26 @@ const ar: Record<string, string> = {
   'Frontend': 'الواجهة الأمامية',
   'DevOps': 'ديف أوبس',
   'Security': 'الأمن',
+
+  // OAuth Errors
+  'Sign-in cancelled': 'تم إلغاء تسجيل الدخول',
+  'You cancelled the Google sign-in. No changes were made.': 'لقد ألغيت تسجيل الدخول عبر Google. لم يتم إجراء أي تغييرات.',
+  'Try again': 'حاول مرة أخرى',
+  'Security check failed': 'فشل التحقق الأمني',
+  'Your sign-in session expired or was interrupted. Please start again.': 'انتهت جلسة تسجيل الدخول أو تمت مقاطعتها. يرجى البدء من جديد.',
+  'Back to login': 'العودة لتسجيل الدخول',
+  'Email not verified': 'البريد الإلكتروني غير موثّق',
+  "Your Google email isn't verified. Verify it with Google, then try again.": 'بريدك الإلكتروني على Google غير موثّق. قم بتوثيقه ثم حاول مرة أخرى.',
+  'Email already registered': 'البريد الإلكتروني مسجل مسبقاً',
+  'An account with this email already exists. Log in with your email and password instead.': 'يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول باستخدام بريدك وكلمة المرور.',
+  'Log in with password': 'تسجيل الدخول بكلمة المرور',
+  'Google sign-in failed': 'فشل تسجيل الدخول عبر Google',
+  "We couldn't complete the sign-in with Google. Please try again in a moment.": 'تعذّر إكمال تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى بعد قليل.',
+  'Account creation failed': 'فشل إنشاء الحساب',
+  "We couldn't create your account. Please try again or register with email.": 'تعذّر إنشاء حسابك. يرجى المحاولة مرة أخرى أو التسجيل بالبريد الإلكتروني.',
+  'Register': 'إنشاء حساب',
+  'Something went wrong': 'حدث خطأ ما',
+  'An unknown error happened during sign-in.': 'حدث خطأ غير معروف أثناء تسجيل الدخول.',
 }
 
 const fr: Record<string, string> = {
@@ -697,6 +717,26 @@ const fr: Record<string, string> = {
   // Search
   'Search knowledge, people, topic...': 'Rechercher un savoir, une personne, un sujet...',
   'e.g. maya_chen': 'ex. maya_chen',
+
+  // OAuth Errors
+  'Sign-in cancelled': 'Connexion annulée',
+  'You cancelled the Google sign-in. No changes were made.': 'Vous avez annulé la connexion Google. Aucune modification n’a été effectuée.',
+  'Try again': 'Réessayer',
+  'Security check failed': 'Échec de la vérification de sécurité',
+  'Your sign-in session expired or was interrupted. Please start again.': 'Votre session a expiré ou a été interrompue. Veuillez recommencer.',
+  'Back to login': 'Retour à la connexion',
+  'Email not verified': 'E-mail non vérifié',
+  "Your Google email isn't verified. Verify it with Google, then try again.": 'Votre e-mail Google n’est pas vérifié. Vérifiez-le auprès de Google, puis réessayez.',
+  'Email already registered': 'E-mail déjà enregistré',
+  'An account with this email already exists. Log in with your email and password instead.': 'Un compte avec cet e-mail existe déjà. Connectez-vous plutôt avec votre e-mail et votre mot de passe.',
+  'Log in with password': 'Se connecter avec mot de passe',
+  'Google sign-in failed': 'Échec de la connexion Google',
+  "We couldn't complete the sign-in with Google. Please try again in a moment.": 'Nous n’avons pas pu finaliser la connexion avec Google. Veuillez réessayer dans un instant.',
+  'Account creation failed': 'Échec de la création du compte',
+  "We couldn't create your account. Please try again or register with email.": 'Nous n’avons pas pu créer votre compte. Veuillez réessayer ou vous inscrire par e-mail.',
+  'Register': 'S’inscrire',
+  'Something went wrong': 'Quelque chose s’est mal passé',
+  'An unknown error happened during sign-in.': 'Une erreur inconnue est survenue lors de la connexion.',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }
