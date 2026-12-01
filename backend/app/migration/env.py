@@ -1,6 +1,6 @@
 from alembic import context
 from databases import Base, engine
-import modules.auth.model
+import modules.auth.models
 import modules.posts.model
 import modules.chat.models
 

@@ -1,10 +1,10 @@
 from sqlalchemy import select
-from app.databases import session as SessionDB
-from app.modules.auth.models import user as User
-from app.modules.auth.sessions import read_token
-from app.socket_manager import sio
-from .models import ConversationParticipant
-from .service import ConversationService, MessageService, notify_user
+from databases import session as SessionDB
+from modules.auth.models import user as User
+from modules.auth.session import read_token
+from socket_manager import sio
+from modules.chat.models import ConversationParticipant
+from modules.chat.service import ConversationService, MessageService, notify_user
 
 
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs

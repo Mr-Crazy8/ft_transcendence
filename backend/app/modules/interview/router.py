@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.modules.auth.session import get_current_user
-from app.databases import get_db
-from app.schemas import user as User
-from .schemas import SessionOut, StartSessionRequest, SubmitAnswerRequest, SessionResultOut
-from . import service
+from modules.auth.session import get_current_user
+from databases import get_db
+from schemas import user as User
+from modules.interview.schemas import SessionOut, StartSessionRequest, SubmitAnswerRequest, SessionResultOut
+from modules.interview import service
 
 
 router = APIRouter(prefix="/interview", tags=["Interview"])

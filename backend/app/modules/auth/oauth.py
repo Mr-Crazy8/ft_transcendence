@@ -1,6 +1,6 @@
 import base64, hashlib, secrets, httpx
 from urllib.parse import urlencode
-from ...l_env import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+from l_env import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
 
 
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"

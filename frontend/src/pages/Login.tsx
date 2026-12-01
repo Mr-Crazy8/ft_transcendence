@@ -20,7 +20,7 @@ export default function Login() {
   }
 
   if (user)
-    return <Navigate to="/profile" replace />
+    return <Navigate to="/feed" replace />
 
   return (
     <div className="min-h-screen bg-[#0c0d12] flex flex-col justify-between selection:bg-indigo-500 selection:text-white antialiased">

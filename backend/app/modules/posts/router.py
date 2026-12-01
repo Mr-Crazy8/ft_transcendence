@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment
-from modules.auth.model import user
+from modules.auth.models import user
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 

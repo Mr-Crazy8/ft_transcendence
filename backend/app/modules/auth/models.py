@@ -1,5 +1,5 @@
 # define the shape of data returned by an API.
-from ...databases import Base
+from databases import Base
 from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
@@ -20,9 +20,9 @@ class user(Base):
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-
-
-
+    expertise: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
 
 
 # In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.
@@ -33,4 +33,6 @@ class ResetPassword(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255)) 
     expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
-    attempts: Mapped[int] = mapped_column(default=0)
+    # attempts: Mapped[int] = mapped_column(default=0)
+
+# class R
