@@ -1,6 +1,8 @@
+// ── NEW FILE: frontend/src/components/posts/PostCard.tsx
+// ── CHANGED: ported from abrami's src/components/posts/PostCard.tsx.
+//    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useState } from 'react'
 import { deletePost, updatePost, PostApiError, type Post } from '../../utils/posts'
-import { useI18n } from '../../i18n'
 
 const MIN = 10
 const MAX = 5000
@@ -14,7 +16,6 @@ function formatDate(iso: string)
 
 
 export default function PostCard({post, currentUserId, onChanged, onDeleted}: Props){
-    const { t } = useI18n()
     const owns = post.author.id === currentUserId
     const initials = post.author.username.substring(0,2).toUpperCase()
     const [editing, setEditing] = useState(false)
@@ -24,7 +25,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
     const trimmed = draft.trim()
     const invalid = trimmed.length < MIN || trimmed.length > MAX
 
-    
+
     function startEdit()
     {
         setDraft(post.content)
@@ -44,7 +45,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
         }
         catch (err)
         {
-            setError(err instanceof PostApiError ? err.message: t('Could not save your changes.'))
+            setError(err instanceof PostApiError ? err.message: 'Could not save your changes.')
         }
         finally
         {
@@ -55,7 +56,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
     async function remove() {
         if (busy)
             return
-        if (!window.confirm(t('Are you sure , Delete this post')))
+        if (!window.confirm('Are you sure , Delete this post'))
             return
         setBusy('delete')
         setError(null)
@@ -66,7 +67,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
         }
         catch (err)
         {
-            setError(err instanceof PostApiError ? err.message: t('Could not delete the post.'))
+            setError(err instanceof PostApiError ? err.message: 'Could not delete the post.')
         }
         finally
         {
@@ -88,8 +89,8 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
               {post.author.username}
             </p>
             <p className="text-[11px] text-gray-500 mt-0.5">
-              <bdi>{formatDate(post.created_at)}</bdi>
-              {post.edited_at && <span className="ms-1.5 italic">· {t('edited')}</span>}
+              {formatDate(post.created_at)}
+              {post.edited_at && <span className="ml-1.5 italic">· edited</span>}
             </p>
           </div>
         </div>
@@ -101,7 +102,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
               onClick={startEdit}
               className="px-2.5 py-1 text-[11.5px] text-gray-300 border border-[#2E3344] hover:bg-[#1E212E] rounded-md transition-colors"
             >
-              {t('Edit')}
+              Edit
             </button>
             <button
               type="button"
@@ -109,7 +110,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
               disabled={busy !== null}
               className="px-2.5 py-1 text-[11.5px] text-red-400 border border-red-500/30 hover:bg-red-500/10 rounded-md disabled:opacity-40 transition-colors"
             >
-              {busy === 'delete' ? t('Deleting…') : t('Delete')}
+              {busy === 'delete' ? 'Deleting...' : 'Delete'}
             </button>
           </div>
         )}
@@ -124,7 +125,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
             className="w-full resize-y bg-[#0F1117] text-[13.5px] leading-relaxed text-gray-200 border border-[#232733] rounded-md px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
           />
           <div className="flex items-center justify-end gap-2">
-            <span className={`text-[11px] ms-auto ${invalid ? 'text-[#ea5a65]' : 'text-gray-500'}`}>
+            <span className={`text-[11px] mr-auto ${invalid ? 'text-[#ea5a65]' : 'text-gray-500'}`}>
               {trimmed.length}/{MAX}
             </span>
             <button
@@ -133,20 +134,20 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
               disabled={busy !== null}
               className="px-3 py-1.5 text-[12px] text-gray-300 border border-[#2E3344] hover:bg-[#1E212E] rounded-md transition-colors"
             >
-              {t('Cancel')}
+              Cancel
             </button>
             <button
               type="button"
               onClick={save}
               disabled={busy !== null || invalid}
-              className="px-3.5 py-1.5 text-[12px] text-white bg-[#6663FD] hover:bg-[#5854f0] rounded-md disabled:opacity-40 transition-colors"
+              className="px-3.5 py-1.5 text-[12px] text-white bg-[#6C63FF] hover:bg-[#5854f0] rounded-md disabled:opacity-40 transition-colors"
             >
-              {busy === 'save' ? t('Saving…') : t('Save')}
+              {busy === 'save' ? 'Saving...' : 'Save'}
             </button>
           </div>
         </div>
       ) : (
-        <p dir="auto" className="mt-4 text-[13.5px] leading-relaxed text-gray-300 whitespace-pre-wrap break-words">
+        <p className="mt-4 text-[13.5px] leading-relaxed text-gray-300 whitespace-pre-wrap break-words">
           {post.content}
         </p>
       )}

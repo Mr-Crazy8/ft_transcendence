@@ -1,9 +1,7 @@
 import { postApi } from "../api/postApi";
-import { useNavigate } from 'react-router-dom'
-
+import { navigate } from "../router";
 import { useState } from "react";
 import Button from "../components/ui/Button";
-import { useI18n } from "../i18n";
 
 type BlockType = 'paragraph' | 'heading' | 'quote'
 
@@ -14,8 +12,6 @@ interface PostBlock {
 }
 
 export default function CreatePostPage() {
-    const { t } = useI18n()
-    const nav = useNavigate()
     const [title, setTitle] = useState('')
     const [topic, setTopic] = useState('Distributed Systems')
     const [blocks, setBlocks] = useState<PostBlock[]>([
@@ -72,14 +68,14 @@ export default function CreatePostPage() {
 
     const submitPost = async () => {
         if (!title.trim()) {
-            setError(t("Title is required."))
+            setError("Title is required.")
             return
         }
 
         const content = buildContent()
 
         if (content.length < 10) {
-            setError(t("Write at least 10 characters."))
+            setError("Write at least 10 characters.")
             return
         }
 
@@ -88,9 +84,9 @@ export default function CreatePostPage() {
 
         try {
             const created = await postApi.create(content)
-            nav(`/post/${created.id}`)
+            navigate(`/post/${created.id}`)
         } catch (err) {
-            setError(err instanceof Error ? err.message : t("Failed to publish post"))
+            setError(err instanceof Error ? err.message : "Failed to publish post")
         } finally {
             setSubmitting(false)
         }
@@ -104,7 +100,7 @@ export default function CreatePostPage() {
 
 
     return (
-        <section className="w-full mx-auto max-w-4xl py-8">
+        <section className="mx-auto max-w-4xl py-8">
             {error && (
                 <p className="mb-4 text-sm text-[#EF4444]">{error}</p>
             )}
@@ -112,7 +108,7 @@ export default function CreatePostPage() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
                         <label htmlFor="title" className="block text-sm font-medium text-[#F4F4F7] mb-2">
-                            {t('Title')}
+                            Title
                         </label>
                         <input 
                             id="title"
@@ -120,13 +116,13 @@ export default function CreatePostPage() {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors"
-                            placeholder={t('Enter your post title')}
+                            placeholder="Enter your post title"
                             required
                         />
                     </div>
                     <div>
                         <label htmlFor="topic" className="block text-sm font-medium text-[#F4F4F7] mb-2">
-                            {t('Topic')}
+                            Topic
                         </label>
                         <select
                             id="topic"
@@ -134,20 +130,20 @@ export default function CreatePostPage() {
                             onChange={(e) => setTopic(e.target.value)}
                             className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"
                         >
-                            {topics.map((option) => (
-                                <option key={option} value={option}>
-                                    {t(option)}
+                            {topics.map((t) => (
+                                <option key={t} value={t}>
+                                    {t}
                                 </option>
                             ))}
                         </select>
                     </div>
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-medium text-[#F4F4F7]">{t('Content')}</h3>
+                            <h3 className="text-lg font-medium text-[#F4F4F7]">Content</h3>
                             <div className="flex gap-2">
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('paragraph', blocks.length - 1)}>{t('+ Paragraph')}</Button>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('heading', blocks.length - 1)}>{t('+ Heading')}</Button>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('quote', blocks.length - 1)}>{t('+ Quote')}</Button>
+                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('paragraph', blocks.length - 1)}>+ Paragraph</Button>
+                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('heading', blocks.length - 1)}>+ Heading</Button>
+                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('quote', blocks.length - 1)}>+ Quote</Button>
                             </div>
                         </div>
                         {blocks.map((block, index) => (
@@ -182,7 +178,7 @@ export default function CreatePostPage() {
                                             value={block.text}
                                             onChange={(e) => updateBlock(index, e.target.value)}
                                             className="w-full min-h-[100px] resize-none bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors font-normal leading-relaxed"
-                                            placeholder={t('Write your paragraph')}
+                                            placeholder="Write your paragraph"
                                             rows={4}
                                         />
                                     )}
@@ -192,15 +188,15 @@ export default function CreatePostPage() {
                                             value={block.text}
                                             onChange={(e) => updateBlock(index, e.target.value)}
                                             className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors font-[Newsreader, Georgia, serif] text-xl" 
-                                            placeholder={t('Heading')}
+                                            placeholder="Heading"
                                         />
                                     )}
                                     {block.type === 'quote' && (
                                         <textarea 
                                             value={block.text}
                                             onChange={(e) => updateBlock(index, e.target.value)}
-                                            className="w-full min-h-[80px] resize-none bg-[#1A1B22] border-s-4 border-[#6C63FF] border-e border-b border-[#2A2B35] rounded-e-lg px-4 py-3 text-[#C4C9D5] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors italic"
-                                            placeholder={t('Quote text...')}
+                                            className="w-full min-h-[80px] resize-none bg-[#1A1B22] border-l-4 border-[#6C63FF] border-r border-b border-[#2A2B35] rounded-r-lg px-4 py-3 text-[#C4C9D5] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors italic"
+                                            placeholder="Quote text..."
                                             rows={3}
                                         />
                                     )}
@@ -211,17 +207,17 @@ export default function CreatePostPage() {
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t border-[#2A2B35]">
                         <Button type="button" variant="ghost" onClick={() => setPreview(true)}>
-                            {t('Preview')}
+                            Preview
                         </Button>
-                        <Button type="submit" disabled={submitting}>{submitting ? t("Publishing...") : t("Publish")}</Button>
+                        <Button type="submit" disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
                     </div>
                 </form>
             ) : (
                 <div className="space-y-6">
                     <div className="flex justify-between items-center">
-                        <h3 className="text-lg font-medium text-[#F4F4F7]">{t('Preview')}</h3>
+                        <h3 className="text-lg font-medium text-[#F4F4F7]">Preview</h3>
                         <Button type="button" variant="ghost" onClick={() => setPreview(false)}>
-                            {t('Back to Editor')}
+                            Back to Editor
                         </Button>
                     </div>
                     <article className="prose prose-invert max-w-none">
@@ -229,7 +225,7 @@ export default function CreatePostPage() {
                             {title}
                         </h1>
                         <div className="text-sm text-[#9E9EA7] mb-6">
-                            {t(topic)} . 0 {t('min read')}
+                            {topic} . 0 min read
                         </div>
                         <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
                             {blocks.map((block, index) => (
@@ -241,7 +237,7 @@ export default function CreatePostPage() {
                                         <h2 className="font-[Newsreader, Georgia, serif] pt-4 text-[26px] font-normal tracking-tight text-white">{block.text}</h2>
                                     )}
                                     {block.type === 'quote' && (
-                                        <blockquote className="mt-4 border-s-2 border-[#2A2B35] ps-6 italic font-normal text-[#9E9EA7] leading-relaxed">
+                                        <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed">
                                         {block.text}
                                         </blockquote>
                                     )}
@@ -251,7 +247,7 @@ export default function CreatePostPage() {
                         </div>
                     </article>
                     <div className="flex justify-end pt-4 border-t border-[#2A2B35]">
-                        <Button type="button" onClick={() => { void submitPost()}} disabled={submitting}>{submitting ? t("Publishing...") : t("Publish")}</Button>
+                        <Button type="button" onClick={() => { void submitPost()}} disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
                     </div>
                 </div>
 

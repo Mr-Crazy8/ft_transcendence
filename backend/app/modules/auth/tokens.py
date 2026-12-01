@@ -1,6 +1,6 @@
 import jwt
 from datetime import datetime, timezone, timedelta
-from l_env import SECRET_KEY
+from ...l_env import SECRET_KEY
 
 
 ACCESS_TTL = timedelta(minutes=10)

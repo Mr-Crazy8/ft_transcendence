@@ -1,6 +1,8 @@
+// ── NEW FILE: frontend/src/utils/posts.ts
+// ── CHANGED: copied verbatim from abrami's src/utils/posts.ts.
+//    Uses the auth-aware `api()` helper, so every call carries the Bearer token.
 import { api } from './api'
 import { apiError } from './functions'
-import { translate } from '../i18n'
 
 export type PostAuthor = {id: number; username: string}
 export type Post = {id: number; content: string;created_at: string; edited_at:string | null; author: PostAuthor}
@@ -19,7 +21,7 @@ export class PostApiError extends Error {
 async function fail(res: Response, fallback: string): Promise<never>
 {
     const body = await res.json().catch(() => ({}))
-    throw new PostApiError(apiError(body, translate(fallback)), res.status)
+    throw new PostApiError(apiError(body, fallback), res.status)
 }
 
 export async function listPosts(limit = 50): Promise<Post[]>

@@ -1,6 +1,6 @@
 import smtplib
 from email.message import EmailMessage
-from l_env import EMAIL_HOST, EMAIL_PASSWORD, EMAIL_PORT, EMAIL_USER
+from ...l_env import EMAIL_HOST, EMAIL_PASSWORD, EMAIL_PORT, EMAIL_USER
 
 def mail_sender(to_email: str, code:str) -> None:
     msg = EmailMessage()

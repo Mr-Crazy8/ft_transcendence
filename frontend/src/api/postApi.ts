@@ -1,8 +1,7 @@
 import { client } from "./client";
 import type { Comment, Post, PostBlock } from "../types/posts";
 import { timeAgo } from "../utils/datetime";
-import { getInitials } from "../components/Avatar";
-import { translate } from "../i18n";
+import { getInitials } from "../components/ui/Avatar";
 
 export interface ApiPost {
     id: number;
@@ -60,10 +59,8 @@ export function apiPostToPost(api: ApiPost): Post {
     const content = api.content.trim();
     const [firstLine, ...restLines] = content.split("\n");
     const bodyText = restLines.join("\n").trim();
-    const bodySource = bodyText || content;
-    // Strip block markers so the card doesn't show raw "## " / "> " syntax.
-    const excerptSource = bodySource.replace(/^#{1,6} /gm, "").replace(/^> /gm, "");
-    const titleSource = firstLine.trim() || translate("Untitled post");
+    const excerptSource = bodyText || content;
+    const titleSource = firstLine.trim() || "Untitled post";
     const title =  titleSource.length > 90 ? `${titleSource.slice(0, 90)}...` : titleSource;
 
     const excerpt = excerptSource.length > 180 ? `${excerptSource.slice(0, 180)}...` :  excerptSource;
@@ -75,17 +72,17 @@ export function apiPostToPost(api: ApiPost): Post {
         id: api.id,
         title,
         excerpt,
-        topic: translate("General"),
+        topic: "General",
         readMinutes: Math.max(1, Math.round(words / 200)),
         createdAtLabel: timeAgo(api.created_at),
         author: {
             id: api.author.id,
             name: api.author.username,
             initials: getInitials(api.author.username),
-            role: translate("Member"),
+            role: "Member",
             verified: false,
         },
-        body: contentToBlocks(bodySource),
+        body: contentToBlocks(excerptSource),
         likes: api.like_count,
         comments: api.comment_count,
     };
@@ -100,7 +97,7 @@ export function apiCommentToComment(api: ApiComment): Comment {
             id: api.author.id,
             name: api.author.username,
             initials: getInitials(api.author.username),
-            role: translate("Member"),
+            role: "Member",
             verified: false,
         },
         createdAtLabel: timeAgo(api.created_at),

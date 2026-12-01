@@ -15,7 +15,7 @@ export default function CommentItem({ comment, postAuthorId}: CommentItemProps) 
             <p className="leading-relaxed text-[#C4C9D5] text-sm">{comment.body}</p>
             <CommentActions comment={comment} />
             {comment.replies && comment.replies.length > 0 && (
-                <div className="ms-8 space-y-4">
+                <div className="ml-8 space-y-4">
                     <CommentList comments={comment.replies} postAuthorId={postAuthorId} />
                 </div>
             )}

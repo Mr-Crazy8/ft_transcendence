@@ -1,3 +1,5 @@
+// ── NEW FILE: frontend/src/components/posts/ProfilePosts.tsx
+// ── CHANGED: copied verbatim from abrami's src/components/posts/ProfilePosts.tsx.
 import { useState } from "react";
 import PostComp from './PostComp';
 import PostsFeed from "./PostsFeed";

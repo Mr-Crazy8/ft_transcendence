@@ -1,13 +1,9 @@
-import { useI18n } from '../../i18n'
-
 type CommentActionsProps = {
     comment: any
 }
 
 
 export default function CommentActions({ comment }: CommentActionsProps) {
-    const { t } = useI18n()
-
     return (
         <div className="flex items-center gap-6">
             <button type="button" className="flex items-center gap-1 text-[11px] font-medium text-[#6D7689] hover:text-[#F4F4F7] transition-colors">
@@ -17,7 +13,7 @@ export default function CommentActions({ comment }: CommentActionsProps) {
                 <span>{comment.likes}</span>
             </button>
             <button type="button" className="text-[11px] font-medium text-[#6D7689] hover:text-[#F4F4F7] transition-colors">
-                {t('Reply')}
+                Reply
             </button>
         </div>
     )

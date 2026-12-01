@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from databases import get_db
-from modules.auth.model import user as User
-from modules.auth.session import get_current_user
-from socket_manager import sio
+from app.databases import get_db
+from app.modules.auth.models import user as User
+from app.modules.auth.sessions import get_current_user
+from app.socket_manager import sio
 
 from .service import ConversationService, MessageService, NotificationService
 from .schemas import ConversationResponse, ConversationParticipantResponse ,MessageResponse, NotificationResponse, ConversationCreate

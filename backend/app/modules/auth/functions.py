@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from sqlalchemy import select
-from modules.auth.model import user, ResetPassword
+from .models import user, ResetPassword
 from datetime import timezone, datetime
 import bcrypt
 
