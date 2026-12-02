@@ -1,28 +1,58 @@
 import { io, Socket } from 'socket.io-client';
-import { getAccessToken } from '../api/api';
+import { getAccessToken, refreshSession } from '../api/api';
 
 
 class SocketManager {
     private socket: Socket | null = null;
+    private refreshingAuth = false;
+    private lastAuthRefresh = 0;
 
 
-    connect(): void {
-        if (this.socket?.connected) return;
-
-        this.socket = io('/', {
+    private createSocket(): Socket {
+        const socket = io('/', {
             path: '/sockets',
             withCredentials: true,
             transports: ['websocket', 'polling'],
-            // ── CHANGED: authenticate the Socket.IO handshake with the Stack A
-            // access token (the backend reads it from the `auth` payload).
-            auth: { token: getAccessToken() ?? '' },
+            auth: (cb : (data: { token: string}) => void) =>
+             cb({token: getAccessToken() ?? '' }),
         });
 
-        this.socket.on('connect', () => console.log('Socket connectd'));
-        this.socket.on('disconnect', (reason) => console.log('Socket disconnected:', reason));
-        this.socket.on('connect_error', (err) => console.error('Socket error:', err.message));
+        socket.on('connect', () => console.log('Socket connectd'));
+        socket.on('disconnect', (reason) => console.log('Socket disconnected:', reason));
+        socket.on('connect_error', (err) => {
+            console.error('Socket error:', err.message);
+            void this.recoverAuth();
+    });
+    return socket;
     }
 
+    private async recoverAuth(): Promise<void> {
+        if (this.refreshingAuth) return;
+        if (Date.now() - this.lastAuthRefresh < 3000) return;
+
+        this.refreshingAuth = true;
+        this.lastAuthRefresh = Date.now();
+        try {
+            const refreshed = await refreshSession();
+            if (refreshed && this.socket) {
+                this.socket.disconnect();
+                this.socket.connect();
+            }
+        } finally {
+            this.refreshingAuth = false;
+        }
+
+    }
+
+
+    connect(): void {
+        if (!this.socket) {
+            this.socket = this.createSocket();
+        } 
+        if (!this.socket.connect) {
+            this.socket.connect();
+        }
+    }
 
     disconnect(): void {
         this.socket?.disconnect();
@@ -31,6 +61,7 @@ class SocketManager {
 
 
     emit(event: string, payload: any): void {
+        if (!this.socket) this.connect();
         this.socket?.emit(event, payload);
     }
 
