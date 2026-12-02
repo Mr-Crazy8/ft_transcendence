@@ -56,7 +56,7 @@ export function getAccessToken()
 	return accessToken
 }
 
-async function tryRefresh(): Promise<boolean>
+export async function tryRefresh(): Promise<boolean>
 {
 	if (refreshPromise)
 		return refreshPromise

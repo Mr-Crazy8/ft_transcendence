@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { getAccessToken, refreshSession } from '../api/api';
+import { getAccessToken, tryRefresh as refreshSession } from '../api/api';
 
 
 class SocketManager {
@@ -49,7 +49,7 @@ class SocketManager {
         if (!this.socket) {
             this.socket = this.createSocket();
         } 
-        if (!this.socket.connect) {
+        if (!this.socket.connected) {
             this.socket.connect();
         }
     }

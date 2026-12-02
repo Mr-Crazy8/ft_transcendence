@@ -2,7 +2,6 @@ services:
   postgresql:
     image: postgres:bookworm
     restart: on-failure
-    command: -p 5432
 
     environment:
       POSTGRES_USER: TEST
@@ -12,6 +11,11 @@ services:
     volumes:
      - postgres:/var/lib/postgresql
     network_mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U TEST -d testdb -p 5432"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
 
   backend:
@@ -24,7 +28,8 @@ services:
     environment:
       DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
     network_mode: host
 
 
@@ -39,20 +44,18 @@ services:
 
   nginx:
     image: nginx:1.0
+    pull_policy: build
     container_name: nginx
     restart: on-failure
 
     build: ./nginx
-    ports:
-       - "443:443"
     depends_on:
-      - postgresql
+      - frontend
+      - backend
 
     environment:
         DOMAIN_NAME: localhost
-    # volumes:
-    #   - postgres:/var/lib/postgresql
     network_mode: host
-  
+
 volumes:
   postgres:

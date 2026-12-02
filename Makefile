@@ -1,21 +1,18 @@
-all:db
-	@echo "Run backend"
-	cd backend/app && uvicorn main:app --reload --port 8000 &
-	@echo "Run frontend"
-	cd frontend && npm run dev
+# Everything runs in Docker: `make` / `make re` is the one command.
+all: db
 
+# Dev mode: run one side on your machine instead of its container (faster reload).
 front:
-	@echo "Run frontend"
+	docker compose -f docker_compose.yml stop frontend
 	cd frontend && npm run dev
 
 back:
-	@echo "Run backend"
-	cd backend/app && alembic upgrade head && uvicorn main:app --reload --port 8000
+	docker compose -f docker_compose.yml stop backend
+	cd backend/app && alembic upgrade head && uvicorn main:socket_app --reload --port 8000
+
 db:
-	@docker compose -f docker_compose.yml up -d
-	@echo "Waiting for PostgreSQL..."
-	sleep 2
-	@echo "PostgreSQL is ready!"
+	docker compose -f docker_compose.yml up -d --build --wait
+	@echo "App is up: https://localhost  (dev: http://localhost:5173)"
 
 restart:
 	docker compose -f docker_compose.yml restart
@@ -30,5 +27,6 @@ clean: down
 fclean: clean
 	docker compose -f docker_compose.yml down -v
 
-
 re: fclean db
+
+.PHONY: all front back db restart down clean fclean re

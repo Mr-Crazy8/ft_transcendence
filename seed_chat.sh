@@ -7,7 +7,7 @@
 #   - an existing conversation between the two users is reused, not duplicated
 #
 # Override anything via env vars, e.g.:
-#   API=http://localhost:22005 USER_A_EMAIL=a@x.com USER_B_EMAIL=b@x.com ./seed_chat.sh
+#   API=http://localhost:8000 USER_A_EMAIL=a@x.com USER_B_EMAIL=b@x.com ./seed_chat.sh
 #
 set -euo pipefail
 
