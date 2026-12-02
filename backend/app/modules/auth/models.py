@@ -33,6 +33,6 @@ class ResetPassword(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255)) 
     expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
-    # attempts: Mapped[int] = mapped_column(default=0)
+    attempts: Mapped[int] = mapped_column(default=0)
 
 # class R

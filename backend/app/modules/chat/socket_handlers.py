@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from databases import session as SessionDB
+from databases import session
 from modules.auth.models import user as User
 from modules.auth.session import read_token
 from socket_manager import sio
@@ -32,7 +32,7 @@ async def connect(sid, environ, auth: dict | None = None):
     if user_id is None:
         return False
 
-    db = SessionDB()
+    db = session()
     try:
         u = db.get(User, user_id)
         if not u:
