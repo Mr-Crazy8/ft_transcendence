@@ -395,3 +395,22 @@ def oauth_fail(reason: str) -> RedirectResponse:
     resp.delete_cookie("oauth_state")
     resp.delete_cookie("oauth_verifier")
     return resp
+
+
+@router.get("/users/{username}")
+def get_public_profile(username: str, db: Session = Depends(get_db)):
+    from sqlalchemy import func
+    from modules.posts.model import Post
+
+    target = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    post_count = db.scalar(select(func.count(Post.id)).where(Post.author_id == target.id)) or 0
+    return {
+        "id": target.id,
+        "username": target.username,
+        "avatar_url": target.avatar_url,
+        "expertise": target.expertise,
+        "created_at": target.created_at,
+        "post_count": post_count,
+    }

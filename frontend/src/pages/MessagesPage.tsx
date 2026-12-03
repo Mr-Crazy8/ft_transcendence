@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import ConversationListPane, { conversationName } from '../components/chat/ConversationListPane'
 import MessageBubble from '../components/chat/MessageBubble'
 import MessageComposer from '../components/chat/MessageComposer'
@@ -11,11 +12,22 @@ import { useI18n } from '../i18n'
 export default function MessagesPage() {
     const { t } = useI18n()
     const user = useAuth()
+    const [searchParams] = useSearchParams()
     const currentUserId = user?.id ?? null
     const [conversations, setConversations] = useState<ConversationResponse[]>([])
-    const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null)
+    const initialConvId = Number(searchParams.get('conversation'))
+    const [selectedConversationId, setSelectedConversationId] = useState<number | null>(
+        Number.isInteger(initialConvId) && initialConvId > 0 ? initialConvId : null
+    )
     const [messages, setMessages] = useState<MessageResponse[]>([])
     const joinedConversationId = useRef<number | null>(null)
+
+    useEffect(() => {
+        const paramId = Number(searchParams.get('conversation'))
+        if (Number.isInteger(paramId) && paramId > 0) {
+            setSelectedConversationId(paramId)
+        }
+    }, [searchParams])
 
     useEffect(() => {
         if (currentUserId === null) return
