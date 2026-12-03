@@ -15,6 +15,8 @@ import CreatePostPage from './pages/CreatePostPage'
 import ExplorePage from './pages/ExplorePage'
 import MessagesPage from './pages/MessagesPage'
 import NotificationsPage from './pages/NotificationsPage'
+import SearchPage from './pages/SearchPage'
+import PublicProfilePage from './pages/PublicProfilePage'
 import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
@@ -63,6 +65,8 @@ export default function App() {
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/profile/:username" element={<PublicProfilePage />} />
       </Route>
     </Routes>
   )

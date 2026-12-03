@@ -21,7 +21,8 @@ DATE_RANGE_DELTAS: dict[str, timedelta] = {
 
 
 def normalize_query(raw: str) -> str:
-    return re.sub(r"\s+", " ", raw).strip()
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", " ", raw)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 def escape_like(value: str) -> str:

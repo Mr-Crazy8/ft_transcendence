@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../Avatar'
 import LanguageToggle from './LanguageToggle'
+import SearchBar from './SearchBar'
 import { useI18n } from '../../i18n'
 import { useAuth, setAccessToken, setCurrentUser } from '../../api/api'
 
@@ -33,12 +34,15 @@ export default function TopNavbar() {
         <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-6 flex items-center justify-between">
             
             {/* Logo */}
-            <div className="flex items-center min-w-55">
+            <div className="flex items-center shrink-0">
                 <Link to="/feed" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
                     <span className="font-bold tracking-tight">FD /</span>
                     <span className="font-normal text-gray-300">transcendence</span>
                 </Link>
             </div>
+
+            {/* Global Search */}
+            <SearchBar />
 
             {/* Avatar and Dropdown */}
             <div className="flex items-center gap-x-5 relative" ref={menuRef}>
