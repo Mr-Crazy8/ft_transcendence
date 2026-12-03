@@ -1,5 +1,5 @@
 import { Routes, Route, Outlet } from 'react-router-dom'
-import { useAuthReady } from './api/api'
+import { useAuthReady } from './utils/api'
 import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -18,7 +18,6 @@ import NotificationsPage from './pages/NotificationsPage'
 import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
-import { FriendsPage } from './friends/FriendsPage'
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
@@ -55,6 +54,7 @@ export default function App() {
       {/* <Route path="/privacy" element={<Privacy />} /> */}
       {/* <Route path="/terms" element={<Terms />} /> */}
       <Route path="/Profile" element={<Profile />} />
+      <Route path="/profile/:userId" element={<Profile />} />
       <Route path="/oauth-error" element={<OAuthError />} />
       <Route element={<Shell />}>
         <Route path="/settings" element={<Setting />} />
@@ -64,7 +64,6 @@ export default function App() {
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/connections" element={<FriendsPage />} />
       </Route>
     </Routes>
   )

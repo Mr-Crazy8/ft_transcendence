@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
 from databases import get_db
 from modules.auth.schemas import user_create, user_login, send_m, deletes, verify_one_code, reset, change_pass, update_username, user_create
-from modules.auth.models import user, ResetPassword
+from modules.auth.model import user, ResetPassword
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -120,7 +120,13 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
 #     delete_session(response)
 #     return True
 
-    
+@router.get("/users/{user_id}", status_code=200)
+def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
+    person = db.get(user, user_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"id": person.id, "username":person.username}
+
 @router.get("/me", status_code=200)
 def me(current_user: user = Depends(get_current_user)):
     return {
