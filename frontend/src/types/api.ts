@@ -42,3 +42,16 @@ export interface NotificationResponse {
     is_read: boolean;
     created_at: string;
 }
+
+export interface PaginatedNotificationsResponse {
+    items: NotificationResponse[];
+    total: number;
+    unread_count: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface MarkAllNotificationsReadResponse {
+    updated_count: number;
+}

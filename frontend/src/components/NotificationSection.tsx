@@ -92,6 +92,12 @@ export default function NotificationSection() {
 
     const [currentPage, setCurrentPage] = useState(1)
 
+    const [totalNotifications, setTotalNotifications] = useState(0)
+
+    const [totalPages, setTotalPages] = useState(1)
+
+    const [unreadCount, setUnreadCount] = useState(0)
+
     const sectionRef = useRef<HTMLElement | null>(null)
 
 
@@ -99,9 +105,15 @@ export default function NotificationSection() {
         let cancelled = false
         setLoading(true)
 
-        chatApi.fetchNotifications().then((data) => {
+        chatApi.fetchNotifications(currentPage, PAGE_SIZE, filter === 'unread').then((data) => {
             if (cancelled) return
-            setNotifications(data)
+            setNotifications(data.items)
+            setTotalNotifications(data.total)
+            setTotalPages(data.total_pages)
+            setUnreadCount(data.unread_count)
+            if (data.page !== currentPage) {
+                setCurrentPage(data.page)
+            }
             setError(null)
         }).catch((err) => {
             console.error('Could not load notifications:', err)
@@ -110,21 +122,23 @@ export default function NotificationSection() {
             if (!cancelled) setLoading(false)    
         })
         return () => { cancelled = true}
-    }, [reloadKey])
+    }, [currentPage, filter, reloadKey])
 
-
-    const unreadCount = notifications.filter((n) => !n.is_read).length
 
     const handleMarkAllAsRead = async () => {
-        const unread = notifications.filter((n) => !n.is_read)
-
-        if (unread.length === 0) return
-
+        if (unreadCount === 0) return
 
         try {
-
-            await Promise.all(unread.map((n) => chatApi.markNotificationAsRead(n.id)))
-            setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true})))
+            await chatApi.markAllNotificationsAsRead()
+            setUnreadCount(0)
+            if (filter === 'unread') {
+                setNotifications([])
+                setTotalNotifications(0)
+                setTotalPages(1)
+                setCurrentPage(1)
+            } else {
+                setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true})))
+            }
         } catch (err) {
             console.error('Could not mark all notifications as read:', err)
         }
@@ -137,21 +151,21 @@ export default function NotificationSection() {
 
         try {
             await chatApi.markNotificationAsRead(id)
-            setNotifications((prev) => prev.map((n) => (n.id === id ? {...n, is_read: true} : n)))
+            setUnreadCount((prev) => Math.max(0, prev - 1))
+            if (filter === 'unread') {
+                setReloadKey((key) => key + 1)
+            } else {
+                setNotifications((prev) => prev.map((n) => (n.id === id ? {...n, is_read: true} : n)))
+            }
         } catch (err) {
             console.error('Could not mark notification as read:', err)
         }
     }
 
-    const displayedNotifications = filter === 'unread' ? notifications.filter((n) => !n.is_read) : notifications
-
-    const totalNotifications = displayedNotifications.length
-    const totalPages = Math.max(1, Math.ceil(totalNotifications / PAGE_SIZE))
     const safePage = Math.min(currentPage, totalPages)
     const startIndex = (safePage - 1) * PAGE_SIZE
-    const paginatedNotifications = displayedNotifications.slice(startIndex, startIndex + PAGE_SIZE)
     const showingStart = totalNotifications === 0 ? 0 : startIndex + 1
-    const showingEnd = Math.min(startIndex + PAGE_SIZE, totalNotifications)
+    const showingEnd = Math.min(startIndex + notifications.length, totalNotifications)
     const pageNumbers = getPageNumbers(safePage, totalPages)
 
     const handleFilterChange = (nextFilter: 'all' | 'unread') => {
@@ -166,8 +180,8 @@ export default function NotificationSection() {
         sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
 
-    const todayNotifications = paginatedNotifications.filter((n) => isToday(n.created_at))
-    const earlierNotifications = paginatedNotifications.filter((n) => !isToday(n.created_at))
+    const todayNotifications = notifications.filter((n) => isToday(n.created_at))
+    const earlierNotifications = notifications.filter((n) => !isToday(n.created_at))
 
     const renderNotification = (n: NotificationResponse) => {
         const { actorName, actionText, context, quote} = parseNotification(n.content)
@@ -220,7 +234,7 @@ export default function NotificationSection() {
                 </div>
             )}
 
-            {!loading && !error && displayedNotifications.length === 0 && (
+            {!loading && !error && notifications.length === 0 && (
                 <div className="text-center text-xs text-[#5D5E6B] py-8">
                     {filter === 'unread' ? t('No unread notifications') : t('No notifications yet')}
                 </div>

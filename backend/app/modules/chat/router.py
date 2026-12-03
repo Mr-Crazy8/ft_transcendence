@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from databases import get_db
 from modules.auth.models import user as User
@@ -6,7 +6,15 @@ from modules.auth.session import get_current_user
 from socket_manager import sio
 
 from modules.chat.service import ConversationService, MessageService, NotificationService
-from modules.chat.schemas import ConversationResponse, ConversationParticipantResponse ,MessageResponse, NotificationResponse, ConversationCreate
+from modules.chat.schemas import (
+    ConversationResponse,
+    ConversationParticipantResponse,
+    MessageResponse,
+    NotificationResponse,
+    PaginatedNotificationsResponse,
+    MarkAllNotificationsReadResponse,
+    ConversationCreate,
+)
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -64,12 +72,30 @@ async def get_conversation_messages(conversation_id: int, limit: int = 50, offse
     return messages
 
 
-@router.get("/notifications", response_model=list[NotificationResponse])
+@router.get("/notifications", response_model=PaginatedNotificationsResponse)
 async def get_notifications(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    unread_only: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return NotificationService.get_all(db, current_user.id)
+    return NotificationService.get_paginated(
+        db,
+        current_user.id,
+        page=page,
+        limit=limit,
+        unread_only=unread_only,
+    )
+
+
+@router.post("/notifications/read-all", response_model=MarkAllNotificationsReadResponse)
+async def mark_all_notifications_as_read(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    updated_count = NotificationService.mark_all_read(db, current_user.id)
+    return {"updated_count": updated_count}
 
 
 @router.post("/notifications/{notification_id}/read", response_model=NotificationResponse)
