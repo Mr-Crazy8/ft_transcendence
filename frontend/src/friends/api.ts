@@ -73,3 +73,11 @@ export async function cancelFriendRequest(requestId: number): Promise<void> {
         throw new Error(`Could not cancel friend request (${response.status})`);
     }
 }
+
+export async function getUser(userId: number): Promise<Person>
+{
+	const response = await api(`/auth/users/${userId}`);
+	if (!response.ok)
+		throw new Error(`Could not load that profile (${response.status})`); 
+	return response.json();
+}

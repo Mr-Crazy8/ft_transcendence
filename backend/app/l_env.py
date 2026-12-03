@@ -27,7 +27,7 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").strip().lower() not in ("0", 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
-GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "https://localhost:8000/auth/google/callback")
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "https://localhost:8443/auth/google/callback")
 FRONTEND_URL = os.getenv("FRONTEND_URL",  "https://localhost")
 
 if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:

@@ -1,5 +1,5 @@
-import { Routes, Route, Outlet, Navigate } from 'react-router-dom'
-import { useAuth ,useAuthReady } from './api/api'
+import { Routes, Route, Outlet } from 'react-router-dom'
+import { useAuthReady } from './api/api'
 import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -18,9 +18,7 @@ import NotificationsPage from './pages/NotificationsPage'
 import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
-import InterviewPage from './pages/InterviewPage'
-import PendingPage from './pages/PendingPage'
-import SuccessPage from './pages/SuccessPage'
+import { FriendsPage } from './friends/FriendsPage'
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
@@ -50,25 +48,24 @@ function Shell() {
 export default function App() {
   return (
     <Routes>
-      {/* <Route path="/privacy"          element={<Privacy />} /> */}
-      {/* <Route path="/terms"            element={<Terms />} /> */}
-      <Route path="/"                     element={<Home              />}/>
-      <Route path="/login"                element={<Login             />}/>
-      <Route path="/register"             element={<Register          />}/>
-      <Route path="/reset_pass"           element={<ResetPass         />}/>
-      <Route path="/Profile"              element={<Profile           />}/>
-      <Route path="/oauth-error"          element={<OAuthError        />}/>
-      <Route path="/interview"            element={<InterviewPage      />}/>
-      <Route path="/interview/pending"    element={<PendingPage       />}/>
-      <Route path="/interview/success"    element={<SuccessPage       />}/>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/reset_pass" element={<ResetPass />} />
+      {/* <Route path="/privacy" element={<Privacy />} /> */}
+      {/* <Route path="/terms" element={<Terms />} /> */}
+      <Route path="/Profile" element={<Profile />} />
+      <Route path="/profile/:userId" element={<Profile />} />
+      <Route path="/oauth-error" element={<OAuthError />} />
       <Route element={<Shell />}>
-        <Route path="/settings"           element={<Setting           />}/>
-        <Route path="/feed"               element={<FeedPage          />}/>
-        <Route path="/post/:postId"       element={<PostDetailPage    />}/>
-        <Route path="/create"             element={<CreatePostPage    />}/>
-        <Route path="/explore"            element={<ExplorePage       />}/>
-        <Route path="/messages"           element={<MessagesPage      />}/>
-        <Route path="/notifications"      element={<NotificationsPage />}/>
+        <Route path="/settings" element={<Setting />} />
+        <Route path="/feed" element={<FeedPage />} />
+        <Route path="/post/:postId" element={<PostDetailPage />} />
+        <Route path="/create" element={<CreatePostPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
       </Route>
     </Routes>
   )

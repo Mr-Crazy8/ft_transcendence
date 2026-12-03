@@ -370,6 +370,18 @@ const ar: Record<string, string> = {
   'Register': 'إنشاء حساب',
   'Something went wrong': 'حدث خطأ ما',
   'An unknown error happened during sign-in.': 'حدث خطأ غير معروف أثناء تسجيل الدخول.',
+
+    // Friends / Public Profile
+  'User not found': 'المستخدم غير موجود',
+  'Connected': 'متصل',
+  'Request sent': 'تم إرسال الطلب',
+  'Review their request': 'مراجعة طلبهم',
+  'Add friend': 'إضافة صديق',
+  'Sending...': 'جارٍ الإرسال...',
+  'Could not send request': 'تعذّر إرسال الطلب',
+  'Share profile link': 'مشاركة رابط الملف الشخصي',
+  'Share profile': 'مشاركة الملف الشخصي',
+  'Link copied': 'تم نسخ الرابط',
 }
 
 const fr: Record<string, string> = {
@@ -737,6 +749,18 @@ const fr: Record<string, string> = {
   'Register': 'S’inscrire',
   'Something went wrong': 'Quelque chose s’est mal passé',
   'An unknown error happened during sign-in.': 'Une erreur inconnue est survenue lors de la connexion.',
+
+    // Friends / Public Profile
+  'User not found': 'Utilisateur introuvable',
+  'Connected': 'Connecté',
+  'Request sent': 'Demande envoyée',
+  'Review their request': 'Examiner leur demande',
+  'Add friend': 'Ajouter un ami',
+  'Sending...': 'Envoi...',
+  'Could not send request': 'Impossible d’envoyer la demande',
+  'Share profile link': 'Partager le lien du profil',
+  'Share profile': 'Partager le profil',
+  'Link copied': 'Lien copié',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

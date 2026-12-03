@@ -22,4 +22,3 @@ def decode_token(token: str, expected_type: str) -> dict | None:
     if payload.get("type") != expected_type:
         return None
     return payload
-
