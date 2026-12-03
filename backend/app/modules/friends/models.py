@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.databases import Base
+from databases import Base
 
 class Friendships(Base):
     __tablename__ = "friendships"
@@ -23,5 +23,5 @@ class Friendships(Base):
         CheckConstraint("status IN ('pending', 'accepted', 'declined')", name="ck_friendships_status", ),
         Index("uq_friendships_user_pair", func.least(requester_id, receiver_id),
         func.greatest(requester_id, receiver_id), unique=True,
-        ),
+        ),0.
     )

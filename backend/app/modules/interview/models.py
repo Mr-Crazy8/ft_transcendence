@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.databases import Base
+from databases import Base
 from sqlalchemy import ForeignKey, DateTime, Text
 from datetime import datetime, timezone
 

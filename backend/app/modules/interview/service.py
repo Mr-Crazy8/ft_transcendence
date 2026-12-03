@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session
-from .models import InterviewSession, Question, Answer
+from modules.interview.models import InterviewSession, Question, Answer
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from datetime import datetime, timezone
-from .ai_service import generate_questions
+from modules.interview.ai_service import generate_questions
 
 # InterviewSession.user_id = user_id assigns to the class. Calling InterviewSession(...)
 #  creates one interview object. Inside the parentheses, field=field means “set this object’s 

@@ -1,44 +1,42 @@
-# from auth.socket_manager import sio
-from ..socket_manager import sio
-from auth.session import read_token
-from auth.main import SessionLocal, User
-from .service import ConversationService, MessageService
+from sqlalchemy import select
+from databases import session as SessionDB
+from modules.auth.models import user as User
+from modules.auth.session import read_token
+from socket_manager import sio
+from modules.chat.models import ConversationParticipant
+from modules.chat.service import ConversationService, MessageService, notify_user
+
 
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
 
 sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
 
 
-def _extract_session_token(environ: dict):
-    headers = dict(environ.get("asgi.scope", {}).get("headers", []))
-    cookie_bytes = headers.get(b"cookie")
-
-    if not cookie_bytes:
-        cookie_str = environ.get("HTTP_COOKIE", "")
-    else:
-        cookie_str = cookie_bytes.decode("utf-8")
-    
-    for part in cookie_str.split(";"):
-        part = part.strip()
-        if part.startswith("session="):
-            return part.split("=", 1)[1]
-    return None 
-
-
-
+# ── CHANGED: socket auth now uses the Stack A access token (Bearer/JWT) ──
+# The token arrives in the Socket.IO handshake `auth` payload, or as a
+# `?token=...` query parameter fallback on the websocket/polling transport.
 @sio.on("connect")
 async def connect(sid, environ, auth: dict | None = None):
-    session_token = _extract_session_token(environ)
-    if not session_token:
-        return False # Reject connection if no session token is found
-    user_id = read_token(session_token)
+    token = None
+    if auth and isinstance(auth, dict):
+        token = auth.get("token")
+    if not token:
+        qs = environ.get("QUERY_STRING", "")
+        for part in qs.split("&"):
+            if part.startswith("token"):
+                token = part.split("=", 1)[1]
+    if not token:
+        return False
+    user_id = read_token(token)
+
     if user_id is None:
-        return False # Reject connection if session token is invalid
-    db = SessionLocal()
+        return False
+
+    db = SessionDB()
     try:
-        user = db.get(User, user_id)
-        if not user:
-            return False # Reject connection if user does not exist
+        u = db.get(User, user_id)
+        if not u:
+            return False
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
@@ -46,8 +44,6 @@ async def connect(sid, environ, auth: dict | None = None):
         active_connections[user_id] = set()
     active_connections[user_id].add(sid)
     await sio.enter_room(sid, f"user_{user_id}")
-    print(f"[Socket] User {user_id} connected (sid: {sid})")
-
 
 
 @sio.on("disconnect")
@@ -67,7 +63,7 @@ async def join_conversation(sid: str, data: dict):
     conversation_id = data.get("conversation_id")
     if not conversation_id:
         return
-    db = SessionLocal()
+    db = session()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
@@ -101,23 +97,34 @@ async def send_message(sid: str, data: dict):
     content = data.get("content")
     if not conversation_id or not content:
         return
-    db = SessionLocal()
+    db = session()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
         message = MessageService.create(db, conversation_id, user_id, content)
         room = f"conversation_{conversation_id}"
+        sender = db.get(User, user_id)
 
         payload = {
             "id": message.id,
             "conversation_id": message.conversation_id,
             "sender_id": message.sender_id,
+            "sender_username": sender.username if sender else None,
             "content": message.content,
             "created_at": message.created_at.isoformat() if message.created_at else None,
             }
         
         await sio.emit("message:new", payload, room=room)
         print(f"[Socket] User {user_id} sent message to room {room}")
+
+        participants = db.scalars(
+            select(ConversationParticipant).where(
+                ConversationParticipant.conversation_id == conversation_id
+            )
+        ).all()
+        for participant in participants:
+            if participant.user_id != user_id:
+                await notify_user(db, participant.user_id, f"New message from {sender.username if sender else 'someone'}: {content[:60]}",)
     finally:
         db.close()
 

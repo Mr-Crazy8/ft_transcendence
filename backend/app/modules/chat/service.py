@@ -1,7 +1,8 @@
-# from auth.socket_manager import sio
-from app.socket_manager import sio
-from sqlalchemy import select, func
-from .models import Conversation, ConversationParticipant, Message, Notification
+from datetime import datetime
+from sqlalchemy import select, func, update
+from socket_manager import sio
+from modules.chat.models import Conversation, ConversationParticipant, Message, Notification
+
 
 #ConversationService
 
@@ -23,8 +24,8 @@ class ConversationService:
         return db.get(Conversation, conversation_id)
 
     @staticmethod
-    def is_participant(db, conversation_id, user_id):
-        return bool(db.scalars(select(ConversationParticipant).where(ConversationParticipant.conversation_id == conversation_id, ConversationParticipant.user_id == user_id)).first())
+    def is_participant(db, conversation_id, user_id) -> bool:
+        return db.scalars(select(ConversationParticipant).where(ConversationParticipant.conversation_id == conversation_id, ConversationParticipant.user_id == user_id)).first() is not None
 
     @staticmethod
     def get_all(db, user_id):
@@ -41,13 +42,11 @@ class ConversationService:
         new_conversation = Conversation()
         db.add(new_conversation)
         db.flush()
-        user1 = ConversationParticipant()
-        user2 = ConversationParticipant()
-        user1.conversation_id = new_conversation.id
-        user1.user_id = user_id
-        user2.conversation_id = new_conversation.id
-        user2.user_id = recipient_id
-        db.add_all([user1, user2])
+
+        db.add_all([
+            ConversationParticipant(conversation_id=new_conversation.id, user_id=user_id),
+            ConversationParticipant(conversation_id=new_conversation.id, user_id=recipient_id)
+        ])
         db.commit()
         db.refresh(new_conversation)
         return new_conversation
@@ -66,15 +65,42 @@ class MessageService:
     
     @staticmethod
     def get_history(db, conversation_id, limit: int = 50, offset: int = 0):
-        return db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at.asc()).offset(offset).limit(limit)).all()
-   
+        rows = db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at.desc(), Message.id.desc()).offset(offset).limit(limit)).all()
+        return list(reversed(rows))
+
     @staticmethod
     def create(db, conversation_id, sender_id, content):
         message = Message(conversation_id=conversation_id, sender_id=sender_id, content=content)
         db.add(message)
+
+        conversation = db.get(Conversation, conversation_id)
+        if conversation is not None:
+            conversation.updated_at = datetime.utcnow()
+
         db.commit()
         db.refresh(message)
         return message
+
+
+    @staticmethod
+    def mark_read(db, conversation_id, user_id):
+        db.execute(update(Message).where(
+            Message.conversation_id == conversation_id,
+            Message.sender_id != user_id,
+            Message.is_read.is_(False),
+            ).values(is_read=True)
+        )
+        db.commit()
+
+    @staticmethod
+    def unread_count(db, conversation_id, user_id):
+        return db.scalar(
+            select(func.count(Message.id)).where(
+                Message.conversation_id == conversation_id,
+                Message.sender_id != user_id,
+                Message.is_read.is_(False),
+            )
+        ) or 0
 
 
 #NotificationService
@@ -130,7 +156,7 @@ async def notify_user(db, user_id, content):
 
     try:
         await sio.emit("notification:new", payload, to=f"user_{user_id}")
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[Notify] Could not push notification to user {user_id}: {e}")
 
     return notification

@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from 'react'
+import ConversationListPane, { conversationName } from '../components/chat/ConversationListPane'
+import MessageBubble from '../components/chat/MessageBubble'
+import MessageComposer from '../components/chat/MessageComposer'
+import { chatApi } from '../api/chatApi'
+import { socketManager } from '../api/socket'
+import type { ConversationResponse, MessageResponse } from '../types/api'
+import { useAuth } from '../api/api'
+import { useI18n } from '../i18n'
+
+export default function MessagesPage() {
+    const { t } = useI18n()
+    const user = useAuth()
+    const currentUserId = user?.id ?? null
+    const [conversations, setConversations] = useState<ConversationResponse[]>([])
+    const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null)
+    const [messages, setMessages] = useState<MessageResponse[]>([])
+    const joinedConversationId = useRef<number | null>(null)
+
+    useEffect(() => {
+        if (currentUserId === null) return
+        chatApi.fetchConversations().then(setConversations).catch(console.error)
+    }, [currentUserId])
+
+    useEffect(() => {
+        if (currentUserId === null) return
+        socketManager.connect()
+        const handleNewMessage = (newMessage: MessageResponse) => {
+            const isOpen = newMessage.conversation_id === joinedConversationId.current
+            if (isOpen) setMessages((prev) => prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage])
+            chatApi.fetchConversations().then(setConversations).catch(console.error)
+        }
+        const handleNewConversation = () => { chatApi.fetchConversations().then(setConversations).catch(console.error) }
+        const handleConnect = () => { if (joinedConversationId.current !== null) socketManager.emit('conversation:join', { conversation_id: joinedConversationId.current }) }
+        socketManager.on('message:new', handleNewMessage)
+        socketManager.on('conversation:new', handleNewConversation)
+        socketManager.on('connect', handleConnect)
+        return () => {
+            socketManager.off('message:new', handleNewMessage)
+            socketManager.off('conversation:new', handleNewConversation)
+            socketManager.off('connect', handleConnect)
+            socketManager.disconnect()
+        }
+    }, [currentUserId])
+
+    useEffect(() => {
+        if (selectedConversationId === null) return
+        joinedConversationId.current = selectedConversationId
+        socketManager.emit('conversation:join', { conversation_id: selectedConversationId })
+        chatApi.fetchMessages(selectedConversationId).then((history) => { setMessages(history); chatApi.fetchConversations().then(setConversations).catch(console.error) }).catch(console.error)
+        return () => {
+            joinedConversationId.current = null
+            socketManager.emit('conversation:leave', { conversation_id: selectedConversationId })
+            setMessages([])
+        }
+    }, [selectedConversationId])
+
+    if (!user) return <p className="p-6 text-sm text-[#9E9EA7]">{t('Sign in to view messages.')}</p>
+
+    const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
+    const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId, t) : null
+    const conversationMessages = messages.filter((msg) => msg.conversation_id === selectedConversationId)
+
+    return (
+        <div className="flex flex-col md:flex-row flex-1 min-h-[70vh] overflow-hidden">
+            <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-e border-[#2A2B35]">
+                <ConversationListPane conversations={conversations} currentUserId={currentUserId} selectedConversationId={selectedConversationId} onSelectConversation={setSelectedConversationId} />
+            </div>
+            <div className="flex-1 flex flex-col h-full bg-[#14151C]">
+                <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
+                    <h1 className="text-sm font-semibold text-[#F4F4F7]">{conversationTitle ?? t('Select a conversation')}</h1>
+                </div>
+                <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                    {conversationMessages.map((msg) => (
+                        <MessageBubble key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUserId} />
+                    ))}
+                    {conversationMessages.length === 0 && (
+                        <div className="text-center text-xs text-[#5D5E6B] py-8">{t('NO messages yet. Start the conversation!')}</div>
+                    )}
+                </div>
+                <MessageComposer onSendMessage={(text) => {
+                    if (!selectedConversationId) return
+                    socketManager.emit('message:send', { conversation_id: selectedConversationId, content: text })
+                }} />
+            </div>
+        </div>
+    )
+}

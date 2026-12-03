@@ -1,0 +1,58 @@
+import type { FormEvent } from 'react'
+import { useI18n } from '../../i18n'
+
+const dangerInputBase =
+  'bg-[#12141a] text-xs text-gray-200 placeholder-gray-500 border border-[#232733] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors'
+
+type Props = {
+  deletePassword: string
+  deleteMsg: { type: 'ok' | 'err'; text: string } | null
+  busy: null | 'username' | 'password' | 'delete' | 'avatar'
+  setDeletePassword: (value: string) => void
+  deleteAccount: (e: FormEvent) => void
+}
+
+export default function DangerZone({
+  deletePassword,
+  deleteMsg,
+  busy,
+  setDeletePassword,
+  deleteAccount,
+}: Props) {
+  const { t } = useI18n()
+  return (
+    <div className="bg-[#101217] border border-[#ea5a65]/30 rounded-xl p-6 sm:p-7 space-y-4 shadow-xl">
+      <div>
+        <h3 className="text-sm font-medium text-[#ea5a65] mb-1">{t('Delete account')}</h3>
+        <p className="text-[11px] text-gray-500">
+          {t('Permanently removes your account, all posts, and pending resets. This cannot be undone.')}
+        </p>
+      </div>
+
+      <form onSubmit={deleteAccount} className="flex items-center gap-3">
+        <input
+          type="password"
+          placeholder={t('Confirm with your password')}
+          value={deletePassword}
+          onChange={(e) => setDeletePassword(e.target.value)}
+          required
+          minLength={8}
+          className={`flex-1 ${dangerInputBase}`}
+        />
+        <button
+          type="submit"
+          disabled={busy !== null}
+          className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors"
+        >
+          {busy === 'delete' ? t('Deleting...') : t('Delete')}
+        </button>
+      </form>
+
+      {deleteMsg && (
+        <p className={`text-[11px] ${deleteMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
+          {deleteMsg.text}
+        </p>
+      )}
+    </div>
+  )
+}
