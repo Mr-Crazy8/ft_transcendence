@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import PostCard from '../components/post/PostCard'
 import Pagination from '../components/ui/Pagination'
-import { searchApi } from '../api/searchApi'
+import { MAX_SEARCH_QUERY_LENGTH, sanitizeSearchQuery, searchApi } from '../api/searchApi'
+import { ApiError } from '../api/client'
 import { chatApi } from '../api/chatApi'
 import { apiPostToPost } from '../api/postApi'
 import { useAuth } from '../api/api'
@@ -45,7 +46,7 @@ export default function SearchPage() {
     const currentUser = useAuth()
     const [searchParams, setSearchParams] = useSearchParams()
 
-    const q = (searchParams.get('q') ?? '').trim()
+    const q = sanitizeSearchQuery(searchParams.get('q') ?? '')
     const type = parseType(searchParams.get('type'))
     const sort = parseSort(searchParams.get('sort'))
     const dateRange = parseDateRange(searchParams.get('date_range'))
@@ -55,21 +56,31 @@ export default function SearchPage() {
 
     const [result, setResult] = useState<PaginatedSearchResponse | null>(null)
     const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [errorKind, setErrorKind] = useState<'too_long' | 'generic' | null>(null)
     const [reloadKey, setReloadKey] = useState(0)
     const [messagingUserId, setMessagingUserId] = useState<number | null>(null)
+
+    const isQueryTooLong = q.length > MAX_SEARCH_QUERY_LENGTH
+    const displayQuery = isQueryTooLong ? `${q.slice(0, MAX_SEARCH_QUERY_LENGTH)}…` : q
 
     useEffect(() => {
         if (!q) {
             setResult(null)
-            setError(null)
+            setErrorKind(null)
+            setLoading(false)
+            return
+        }
+
+        if (isQueryTooLong) {
+            setResult(null)
+            setErrorKind('too_long')
             setLoading(false)
             return
         }
 
         const controller = new AbortController()
         setLoading(true)
-        setError(null)
+        setErrorKind(null)
 
         searchApi
             .search(
@@ -91,14 +102,19 @@ export default function SearchPage() {
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
-                setError(err instanceof Error ? err.message : t('Could not complete search.'))
+                setResult(null)
+                if (err instanceof ApiError && (err.status === 431 || err.status === 414)) {
+                    setErrorKind('too_long')
+                } else {
+                    setErrorKind('generic')
+                }
             })
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false)
             })
 
         return () => controller.abort()
-    }, [q, type, sort, dateRange, expertise, hasComments, page, reloadKey])
+    }, [q, isQueryTooLong, type, sort, dateRange, expertise, hasComments, page, reloadKey])
 
     const updateParams = (patch: Record<string, string | null>, resetPage = true) => {
         const next = new URLSearchParams(searchParams)
@@ -139,9 +155,9 @@ export default function SearchPage() {
         type === 'users' ? result?.users.length ?? 0 : result?.posts.length ?? 0
 
     return (
-        <section className="w-full mx-auto max-w-4xl py-8 space-y-6">
-            <h1 className="font-[Newsreader,Georgia,serif] text-3xl font-normal tracking-tight text-[#F4F4F7]">
-                {q ? t('Results for "{q}"', { q }) : t('Search')}
+        <section className="w-full min-w-0 mx-auto max-w-4xl py-8 space-y-6">
+            <h1 className="font-[Newsreader,Georgia,serif] text-3xl font-normal tracking-tight text-[#F4F4F7] break-words [overflow-wrap:anywhere]">
+                {q ? t('Results for "{q}"', { q: displayQuery }) : t('Search')}
             </h1>
 
             {!q && (
@@ -176,7 +192,7 @@ export default function SearchPage() {
                                 >
                                     {tab.label}
                                     {tab.count !== null && (
-                                        <span className="ms-1.5 text-[11px] text-[#9E9EA7]">({tab.count})</span>
+                                        <span dir="ltr" className="ms-1.5 text-[11px] text-[#9E9EA7]">({tab.count})</span>
                                     )}
                                 </button>
                             ))}
@@ -265,34 +281,40 @@ export default function SearchPage() {
                     </div>
 
                     {/* Error */}
-                    {error && (
+                    {errorKind && (
                         <div className="bg-[#14151C] border border-[#2A2B35] rounded-xl p-8 text-center space-y-3">
-                            <p className="text-sm text-[#EF4444]">{error}</p>
-                            <button
-                                type="button"
-                                onClick={() => setReloadKey((k) => k + 1)}
-                                className="px-4 py-1.5 rounded-md bg-[#252733] text-xs font-medium text-white hover:bg-[#2F3242] cursor-pointer"
-                            >
-                                {t('Retry')}
-                            </button>
+                            <p className="text-sm text-[#EF4444]">
+                                {errorKind === 'too_long'
+                                    ? t('Search query must be {max} characters or fewer.', { max: MAX_SEARCH_QUERY_LENGTH })
+                                    : t('Could not complete search.')}
+                            </p>
+                            {errorKind !== 'too_long' && (
+                                <button
+                                    type="button"
+                                    onClick={() => setReloadKey((k) => k + 1)}
+                                    className="px-4 py-1.5 rounded-md bg-[#252733] text-xs font-medium text-white hover:bg-[#2F3242] cursor-pointer"
+                                >
+                                    {t('Retry')}
+                                </button>
+                            )}
                         </div>
                     )}
 
                     {/* Initial loading */}
-                    {loading && !result && !error && (
+                    {loading && !result && !errorKind && (
                         <div className="text-center text-sm text-[#9E9EA7] py-12">
                             {t('Searching...')}
                         </div>
                     )}
 
                     {/* Results */}
-                    {result && !error && (
+                    {result && !errorKind && (
                         <div className={`space-y-8 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}>
                             {/* Empty */}
                             {result.users.length === 0 && result.posts.length === 0 && (
                                 <div className="bg-[#14151C] border border-[#2A2B35] rounded-xl p-10 text-center space-y-2">
-                                    <p className="text-sm text-[#F4F4F7]">
-                                        {t('No results found for "{q}"', { q })}
+                                    <p className="text-sm text-[#F4F4F7] break-words [overflow-wrap:anywhere]">
+                                        {t('No results found for "{q}"', { q: displayQuery })}
                                     </p>
                                     <p className="text-xs text-[#9E9EA7]">
                                         {t('Try different keywords or clear your active filters.')}
@@ -313,7 +335,7 @@ export default function SearchPage() {
                                                 onClick={() => updateParams({ type: 'users' })}
                                                 className="text-xs text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
                                             >
-                                                {t('See all users')} →
+                                                {t('See all users')} <span className="inline-block rtl:-scale-x-100">→</span>
                                             </button>
                                         )}
                                     </div>

@@ -14,6 +14,7 @@ const ar: Record<string, string> = {
   // Shell
   'Feed': 'الرئيسية',
   'Explore': 'استكشاف',
+  'Friends': 'الأصدقاء',
   'Messages': 'الرسائل',
   'Notifications': 'الإشعارات',
   'Settings': 'الإعدادات',
@@ -400,6 +401,7 @@ const ar: Record<string, string> = {
   'All expertise': 'جميع التخصصات',
   'Has comments': 'يحتوي على تعليقات',
   'Could not complete search.': 'تعذّر إكمال البحث.',
+  'Search query must be {max} characters or fewer.': 'يجب ألا يتجاوز نص البحث {max} حرف.',
   'Try different keywords or clear your active filters.': 'جرّب كلمات مفتاحية أخرى أو امسح الفلاتر النشطة.',
   'See all users': 'عرض جميع المستخدمين',
   'Member': 'عضو',
@@ -415,6 +417,7 @@ const fr: Record<string, string> = {
   // Shell
   'Feed': 'Fil',
   'Explore': 'Explorer',
+  'Friends': 'Amis',
   'Messages': 'Messages',
   'Notifications': 'Notifications',
   'Settings': 'Paramètres',
@@ -806,6 +809,7 @@ const fr: Record<string, string> = {
   'All expertise': 'Toutes les expertises',
   'Has comments': 'Avec commentaires',
   'Could not complete search.': 'Impossible d’effectuer la recherche.',
+  'Search query must be {max} characters or fewer.': 'La recherche ne doit pas dépasser {max} caractères.',
   'Try different keywords or clear your active filters.': 'Essayez d’autres mots-clés ou effacez les filtres actifs.',
   'See all users': 'Voir tous les utilisateurs',
   'Member': 'Membre',

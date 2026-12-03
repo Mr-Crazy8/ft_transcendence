@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Avatar from '../Avatar'
-import { searchApi } from '../../api/searchApi'
+import { MAX_SEARCH_QUERY_LENGTH, sanitizeSearchQuery, searchApi } from '../../api/searchApi'
 import { expertiseLabel } from '../../api/functions'
 import { timeAgo } from '../../api/datetime'
 import { useI18n } from '../../i18n'
@@ -32,7 +32,7 @@ export default function SearchBar() {
     useEffect(() => {
         if (location.pathname === '/search') {
             const params = new URLSearchParams(location.search)
-            const q = params.get('q') ?? ''
+            const q = sanitizeSearchQuery(params.get('q') ?? '').slice(0, MAX_SEARCH_QUERY_LENGTH)
             setQuery(q)
         }
     }, [location.pathname, location.search])
@@ -73,8 +73,8 @@ export default function SearchBar() {
 
     // Debounced live suggestions with AbortController
     useEffect(() => {
-        const trimmed = query.trim()
-        if (!trimmed) {
+        const trimmed = sanitizeSearchQuery(query)
+        if (!trimmed || trimmed.length > MAX_SEARCH_QUERY_LENGTH) {
             setUsers([])
             setPosts([])
             setLoading(false)
@@ -111,7 +111,7 @@ export default function SearchBar() {
     }, [query])
 
     const entries = useMemo<DropdownEntry[]>(() => {
-        const trimmed = query.trim()
+        const trimmed = sanitizeSearchQuery(query).slice(0, MAX_SEARCH_QUERY_LENGTH)
         if (!trimmed) return []
         const list: DropdownEntry[] = [
             ...users.map((user) => ({ kind: 'user' as const, user })),
@@ -138,7 +138,7 @@ export default function SearchBar() {
             goToEntry(entries[activeIndex])
             return
         }
-        const trimmed = query.trim()
+        const trimmed = sanitizeSearchQuery(query).slice(0, MAX_SEARCH_QUERY_LENGTH)
         if (!trimmed) return
         setOpen(false)
         navigate(`/search?q=${encodeURIComponent(trimmed)}`)
@@ -165,7 +165,7 @@ export default function SearchBar() {
         }
     }
 
-    const trimmedQuery = query.trim()
+    const trimmedQuery = sanitizeSearchQuery(query)
     const showDropdown = open && trimmedQuery.length > 0
 
     return (
@@ -196,6 +196,7 @@ export default function SearchBar() {
                         aria-autocomplete="list"
                         aria-label={t('Search posts and users')}
                         placeholder={t('Search posts and users...')}
+                        maxLength={MAX_SEARCH_QUERY_LENGTH}
                         value={query}
                         onFocus={() => setOpen(true)}
                         onChange={(e) => {
@@ -243,7 +244,7 @@ export default function SearchBar() {
                     )}
 
                     {!loading && users.length === 0 && posts.length === 0 && (
-                        <div className="px-4 py-4 text-xs text-[#9E9EA7] text-center">
+                        <div className="px-4 py-4 text-xs text-[#9E9EA7] text-center break-words [overflow-wrap:anywhere]">
                             {t('No results found for "{q}"', { q: trimmedQuery })}
                         </div>
                     )}
@@ -322,11 +323,11 @@ export default function SearchBar() {
                         aria-selected={activeIndex === entries.length - 1}
                         onMouseEnter={() => setActiveIndex(entries.length - 1)}
                         onClick={() => goToEntry({ kind: 'all', query: trimmedQuery })}
-                        className={`w-full px-3.5 py-2.5 text-xs font-medium text-indigo-400 border-t border-[#23242E] text-start transition-colors cursor-pointer ${
+                        className={`w-full px-3.5 py-2.5 text-xs font-medium text-indigo-400 border-t border-[#23242E] text-start truncate transition-colors cursor-pointer ${
                             activeIndex === entries.length - 1 ? 'bg-[#1F2130]' : 'hover:bg-[#1A1B24]'
                         }`}
                     >
-                        {t('View all results for "{q}"', { q: trimmedQuery })} →
+                        {t('View all results for "{q}"', { q: trimmedQuery })} <span className="inline-block rtl:-scale-x-100">→</span>
                     </button>
                 </div>
             )}

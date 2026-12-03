@@ -6,6 +6,12 @@ import type {
     SearchSuggestResponse,
 } from '../types/search'
 
+export const MAX_SEARCH_QUERY_LENGTH = 100
+
+export function sanitizeSearchQuery(raw: string): string {
+    return raw.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 export const searchApi = {
     suggest: (q: string, signal?: AbortSignal) => {
         const params = new URLSearchParams({ q })

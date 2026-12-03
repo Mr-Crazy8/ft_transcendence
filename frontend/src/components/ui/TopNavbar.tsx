@@ -35,7 +35,7 @@ export default function TopNavbar() {
             
             {/* Logo */}
             <div className="flex items-center shrink-0">
-                <Link to="/feed" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
+                <Link to="/feed" dir="ltr" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
                     <span className="font-bold tracking-tight">FD /</span>
                     <span className="font-normal text-gray-300">transcendence</span>
                 </Link>
