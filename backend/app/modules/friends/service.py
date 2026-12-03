@@ -6,7 +6,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
-from schemas import user as User
+from modules.auth.models import user as User
 from modules.friends.models import Friendships
 from modules.friends.schemas import FriendshipListItem
 

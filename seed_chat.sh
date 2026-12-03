@@ -11,7 +11,7 @@
 #
 set -euo pipefail
 
-API="${API:-http://localhost:8000}"
+API="${API:-http://localhost:22005}"
 
 USER_A_NAME="${USER_A_NAME:-alice}"
 USER_A_EMAIL="${USER_A_EMAIL:-alice@test.com}"

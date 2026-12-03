@@ -120,7 +120,13 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
 #     delete_session(response)
 #     return True
 
-    
+@router.get("/users/{user_id}", status_code=200)
+def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
+    person = db.get(user, user_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"id": person.id, "username":person.username}
+
 @router.get("/me", status_code=200)
 def me(current_user: user = Depends(get_current_user)):
     return {
