@@ -271,6 +271,9 @@ const ar: Record<string, string> = {
   '{n}m ago': 'قبل {n} د',
   '{n}h ago': 'قبل {n} س',
   '{n}d ago': 'قبل {n} ي',
+  'Previous': 'السابق',
+  'Next': 'التالي',
+  'Showing {start}-{end} of {total}': 'عرض {start}-{end} من {total}',
 
   // Profile
   'Loading profile...': 'جارٍ تحميل الملف...',
@@ -632,6 +635,9 @@ const fr: Record<string, string> = {
   '{n}m ago': 'il y a {n} min',
   '{n}h ago': 'il y a {n} h',
   '{n}d ago': 'il y a {n} j',
+  'Previous': 'Précédent',
+  'Next': 'Suivant',
+  'Showing {start}-{end} of {total}': 'Affichage {start}-{end} sur {total}',
 
   // Profile
   'Loading profile...': 'Chargement du profil...',
