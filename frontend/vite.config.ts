@@ -8,40 +8,37 @@ export default defineConfig({
   plugins: [react(),tailwindcss()],
   server: {
     proxy: {
-      '/auth': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
-      // ── CHANGED: abrami's Stack A endpoints live at the root paths,
-      // so proxy them straight through (no /api rewrite).
-      // '/auth': {
-      //   target: 'http://localhost:22005',
-      //   changeOrigin: true,
-      // },
+      '/auth': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        secure: false,
+      },
       '/posts': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+        secure: false,
+      },
+      '/chat': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        secure: false,
       },
       '/uploads': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+        secure: false,
       },
       '/sockets': {
         target: 'http://localhost:8000',
-        ws: true, 
-      },
-      '/friends': {
-        target: 'http://localhost:8000',
         changeOrigin: true,
+        secure: false,
       },
-    }
-  }
-  }
-)
+    },
+  },
+})
 

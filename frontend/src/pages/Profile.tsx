@@ -16,6 +16,9 @@ export default function Profile() {
   const { t } = useI18n()
   const user = useAuth()
   const ready = useAuthReady()
+  // const { t } = useI18n()
+  // const user = useAuth()
+  // const ready = useAuthReady()
   const navigate = useNavigate()
   const { userId } = useParams<{ userId?: string }>()
   const [postCount, setPostCount] = useState(0)
@@ -66,6 +69,15 @@ export default function Profile() {
               username={user.username}
               currentUserId={user.id}
               onCountChange={setPostCount}
+
+        // <ProfileInfoCard user={user} postCount={postCount} />
+
+        // <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1 items-start">
+        //   <div className="lg:col-span-2">
+        //     <ProfilePosts
+        //       username={user.username}
+        //       currentUserId={user.id}
+        //       onCountChange={setPostCount}
             />
           </div>
           <ExpertiseCards label={expertiseLabel(user.expertise)} />
