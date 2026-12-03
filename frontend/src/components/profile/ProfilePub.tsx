@@ -75,8 +75,8 @@ export default function PublicProfile({ userId }: Props) {
         {status === 'friend' && <span className="text-[13px] text-[#9E9EA7]">{t('Connected')}</span>}
         {status === 'sent' && <span className="text-[13px] text-[#9E9EA7]">{t('Request sent')}</span>}
         {status === 'incoming' && (
-          <Link to="/friends" className="px-4 py-2 rounded-md border border-[#6C63FF] text-[13px] text-[#6C63FF]">
-            {t('Review their request')}
+          <Link to="/connections?tab=requests" className="px-4 py-2 rounded-md border border-[#6C63FF] text-[13px] text-[#6C63FF]">
+            {t("Review their request")}
           </Link>
         )}
         {status === 'none' && (

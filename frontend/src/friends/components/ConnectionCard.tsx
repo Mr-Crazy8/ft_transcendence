@@ -1,6 +1,6 @@
 import type {Person} from "../types/friends";
 import { PersonInfo } from "./PersonInfo";
-
+import { Link } from "react-router-dom";
 
 type ConnectionCardProps = {
     person: Person;
@@ -17,10 +17,10 @@ export function ConnectionCard({
             </p>
             <PersonInfo person={person} />
                 <div className="mt-4 flex justify-end gap-2 border-t border-slate-700 pt-4">
-                    <button type="button" 
+                    <Link to={`/profile/${person.id}`} 
                             className="rounded-md px-4 py-2 text-xs text-gray-300 hover:bg-slate-800">
                         Profile
-                    </button>
+                    </Link>
                     <button type="button"
                         className="rounded-md bg-indigo-500 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-600">
                         Message

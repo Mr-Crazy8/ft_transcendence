@@ -65,7 +65,7 @@ export default function App() {
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/connections" element={<FriendsPage />} />
       </Route>
     </Routes>
   )
