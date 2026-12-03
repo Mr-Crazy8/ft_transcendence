@@ -23,6 +23,9 @@ services:
     env_file: ./backend/.env
     environment:
       DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
+    volumes:
+      - ./backend/app:/app/app
+    command: sh -c "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
     depends_on:
       - postgresql
     network_mode: host
@@ -32,6 +35,9 @@ services:
     build: ./frontend
     container_name: frontend
     restart: on-failure
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
     network_mode: host

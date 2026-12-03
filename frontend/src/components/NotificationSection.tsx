@@ -1,9 +1,37 @@
 import NotificationItem from "./NotificationItem"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { chatApi } from "../api/chatApi"
 import type { NotificationResponse } from "../types/api"
 import { parseServerDate, timeAgo } from "../api/datetime"
 import { useI18n } from "../i18n"
+
+const PAGE_SIZE = 7
+
+function getPageNumbers(currentPage: number, totalPages: number): (number | 'ellipsis')[] {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1)
+    }
+
+    const pages: (number | 'ellipsis')[] = [1]
+
+    if (currentPage > 3) {
+        pages.push('ellipsis')
+    }
+
+    const start = Math.max(2, currentPage - 1)
+    const end = Math.min(totalPages - 1, currentPage + 1)
+
+    for (let i = start; i <= end; i++) {
+        pages.push(i)
+    }
+
+    if (currentPage < totalPages - 2) {
+        pages.push('ellipsis')
+    }
+
+    pages.push(totalPages)
+    return pages
+}
 
 
 type SectionLabelProps = {
@@ -62,6 +90,10 @@ export default function NotificationSection() {
 
     const [reloadKey, setReloadKey] = useState(0)
 
+    const [currentPage, setCurrentPage] = useState(1)
+
+    const sectionRef = useRef<HTMLElement | null>(null)
+
 
     useEffect(() => {
         let cancelled = false
@@ -112,9 +144,30 @@ export default function NotificationSection() {
     }
 
     const displayedNotifications = filter === 'unread' ? notifications.filter((n) => !n.is_read) : notifications
-    
-    const todayNotifications = displayedNotifications.filter((n) => isToday(n.created_at))
-    const earlierNotifications = displayedNotifications.filter((n) => !isToday(n.created_at))
+
+    const totalNotifications = displayedNotifications.length
+    const totalPages = Math.max(1, Math.ceil(totalNotifications / PAGE_SIZE))
+    const safePage = Math.min(currentPage, totalPages)
+    const startIndex = (safePage - 1) * PAGE_SIZE
+    const paginatedNotifications = displayedNotifications.slice(startIndex, startIndex + PAGE_SIZE)
+    const showingStart = totalNotifications === 0 ? 0 : startIndex + 1
+    const showingEnd = Math.min(startIndex + PAGE_SIZE, totalNotifications)
+    const pageNumbers = getPageNumbers(safePage, totalPages)
+
+    const handleFilterChange = (nextFilter: 'all' | 'unread') => {
+        setFilter(nextFilter)
+        setCurrentPage(1)
+    }
+
+    const handlePageChange = (page: number) => {
+        const clamped = Math.max(1, Math.min(page, totalPages))
+        if (clamped === safePage) return
+        setCurrentPage(clamped)
+        sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+
+    const todayNotifications = paginatedNotifications.filter((n) => isToday(n.created_at))
+    const earlierNotifications = paginatedNotifications.filter((n) => !isToday(n.created_at))
 
     const renderNotification = (n: NotificationResponse) => {
         const { actorName, actionText, context, quote} = parseNotification(n.content)
@@ -134,16 +187,16 @@ export default function NotificationSection() {
     }
 
     return (
-        <section className="bg-surface-card border  border-[#2A2B35] border-surface-border rounded-xl shadow-lg overflow-hidden w-full">
+        <section ref={sectionRef} className="bg-surface-card border  border-[#2A2B35] border-surface-border rounded-xl shadow-lg overflow-hidden w-full">
 
 
 
             <div className="p-4 border-b border-[#2A2B35] border-surface-border/80 flex items-center justify-between">
                 <div className="flex items-center gap-x-2">
-                    <button onClick={() => setFilter('all')} className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'all' ? 'bg-[#252733] text-white border border-[#353744]/40' : 'text-gray-400 hover:text-gray-200'}`}>
+                    <button onClick={() => handleFilterChange('all')} className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'all' ? 'bg-[#252733] text-white border border-[#353744]/40' : 'text-gray-400 hover:text-gray-200'}`}>
                     {t('All')}
                     </button>
-                    <button  onClick={() => setFilter('unread')}  className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'unread' ? 'bg-[#252733] text-white border border-[#353744]/40': 'text-gray-400 hover:text-gray-200'}`}>
+                    <button  onClick={() => handleFilterChange('unread')}  className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'unread' ? 'bg-[#252733] text-white border border-[#353744]/40': 'text-gray-400 hover:text-gray-200'}`}>
                         {t('Unread . {n}', { n: unreadCount })}
                     </button>
                 </div>
@@ -185,6 +238,60 @@ export default function NotificationSection() {
                     <SectionLabel label="EARLIER" />
                     <div>{earlierNotifications.map(renderNotification)}</div>
                 </div>
+            )}
+
+            {!loading && !error && totalPages > 1 && (
+                <nav aria-label="Notifications pagination" className="px-4 py-3 border-t border-[#2A2B35] border-surface-border/80 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs text-[#9E9EA7]">
+                        {t('Showing {start}-{end} of {total}', {
+                            start: showingStart,
+                            end: showingEnd,
+                            total: totalNotifications,
+                        })}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => handlePageChange(safePage - 1)}
+                            disabled={safePage <= 1}
+                            className="px-2.5 py-1.5 rounded-md text-xs font-medium transition border border-[#2A2B35] text-gray-300 hover:bg-[#252733] hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                        >
+                            {t('Previous')}
+                        </button>
+
+                        {pageNumbers.map((item, idx) =>
+                            item === 'ellipsis' ? (
+                                <span key={`ellipsis-${idx}`} className="px-2 text-xs text-[#5D5E6B] select-none">
+                                    ...
+                                </span>
+                            ) : (
+                                <button
+                                    key={item}
+                                    type="button"
+                                    onClick={() => handlePageChange(item)}
+                                    aria-current={item === safePage ? 'page' : undefined}
+                                    className={`min-w-[28px] px-2 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                                        item === safePage
+                                            ? 'bg-[#252733] text-white border border-[#353744]/60'
+                                            : 'text-gray-400 hover:text-gray-200 hover:bg-[#252733]/50 border border-transparent'
+                                    }`}
+                                >
+                                    {item}
+                                </button>
+                            )
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => handlePageChange(safePage + 1)}
+                            disabled={safePage >= totalPages}
+                            className="px-2.5 py-1.5 rounded-md text-xs font-medium transition border border-[#2A2B35] text-gray-300 hover:bg-[#252733] hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                        >
+                            {t('Next')}
+                        </button>
+                    </div>
+                </nav>
             )}
 
         </section>

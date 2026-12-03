@@ -15,7 +15,7 @@ fi
 
 echo "Using Python: $PYTHON_BIN"
 echo "TARGET_EMAILS=${TARGET_EMAILS:-alice@test.com,bob@test.com}"
-echo "NOTIFS_PER_USER=${NOTIFS_PER_USER:-3}"
+echo "NOTIFS_PER_USER=${NOTIFS_PER_USER:-100}"
 echo "MARK_FIRST_READ=${MARK_FIRST_READ:-true}"
 
 "$PYTHON_BIN" "$ROOT_DIR/backend/app/scripts/seed_notifications.py"
