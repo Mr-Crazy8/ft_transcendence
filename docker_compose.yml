@@ -23,6 +23,8 @@ services:
     env_file: ./backend/.env
     environment:
       DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
+    volumes:
+      - ./backend/app:/app/app
     depends_on:
       - postgresql
     network_mode: host
@@ -32,6 +34,9 @@ services:
     build: ./frontend
     container_name: frontend
     restart: on-failure
+    volumes:
+      - ./frontend:/app
+      -  /app/node_modules
     depends_on:
       - backend
     network_mode: host
@@ -48,6 +53,9 @@ services:
 
     environment:
         DOMAIN_NAME: localhost
+    ports:
+      - "433:433"
+
     # volumes:
     #   - postgres:/var/lib/postgresql
     network_mode: host

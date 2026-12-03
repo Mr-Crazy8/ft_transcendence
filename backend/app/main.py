@@ -25,4 +25,4 @@ app.include_router(friends_router)
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
                                                                              
-app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
+socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")
