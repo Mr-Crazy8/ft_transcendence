@@ -55,6 +55,7 @@ export default function App() {
       {/* <Route path="/privacy" element={<Privacy />} /> */}
       {/* <Route path="/terms" element={<Terms />} /> */}
       <Route path="/Profile" element={<Profile />} />
+      <Route path="/profile/:userId" element={<Profile />} />
       <Route path="/oauth-error" element={<OAuthError />} />
       <Route element={<Shell />}>
         <Route path="/settings" element={<Setting />} />
@@ -64,7 +65,7 @@ export default function App() {
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/connections" element={<FriendsPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
       </Route>
     </Routes>
   )
