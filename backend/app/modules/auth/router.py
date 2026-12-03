@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
 from databases import get_db
 from modules.auth.schemas import user_create, user_login, send_m, deletes, verify_one_code, reset, change_pass, update_username, user_create
-from modules.auth.model import user, ResetPassword
+from modules.auth.models import user, ResetPassword
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError

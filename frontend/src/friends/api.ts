@@ -1,6 +1,6 @@
 import type { FriendshipListItem, Person } from  "./types/friends";
 // import type { Friendship } from "./types/friends";
-import { api } from "../utils/api";
+import { api } from "../api/api";
 
 export async function getCurrentUser(): Promise<Person> {
     const response = await api("/auth/me");

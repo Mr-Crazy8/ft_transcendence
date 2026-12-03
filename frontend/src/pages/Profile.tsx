@@ -7,9 +7,9 @@ import ExpertiseCards from '../components/profile/ExpertiseCard'
 import ProfilePosts from '../components/posts/ProfilePosts'
 import ProfileShare from '../components/profile/ProfileShare'
 import PublicProfile from '../components/profile/ProfilePub'
-import { useAuth, useAuthReady } from '../utils/api'
+import { useAuth, useAuthReady } from '../api/api'
 // import { expertiseLabel } from '../api/functions'
-import { expertiseLabel } from '../utils/functions'
+import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 
 export default function Profile() {

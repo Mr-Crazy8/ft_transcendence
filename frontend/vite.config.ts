@@ -25,26 +25,16 @@ export default defineConfig({
       //   changeOrigin: true,
       // },
       '/posts': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://localhost:22005',
+        target: 'http://localhost:8000',
         changeOrigin: true,
       },
       '/sockets': {
         target: 'http://localhost:8000',
         ws: true, 
-      },
-        '/uploads': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/posts': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
       },
       '/friends': {
         target: 'http://localhost:8000',

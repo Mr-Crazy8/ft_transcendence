@@ -23,5 +23,5 @@ class Friendships(Base):
         CheckConstraint("status IN ('pending', 'accepted', 'declined')", name="ck_friendships_status", ),
         Index("uq_friendships_user_pair", func.least(requester_id, receiver_id),
         func.greatest(requester_id, receiver_id), unique=True,
-        ),0.
+        ),
     )
