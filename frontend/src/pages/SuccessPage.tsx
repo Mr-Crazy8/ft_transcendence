@@ -1,9 +1,9 @@
 import SectionHeader from "../components/ui/SectionHeader";
-import { navigate } from '../router'
+import { useNavigate } from 'react-router-dom'
 
 
 export default function SuccessPage() {
-    
+    const navigate = useNavigate()
     return (
         <section className="mx-auto max-w-3xl py-8">
             <SectionHeader
@@ -24,7 +24,7 @@ export default function SuccessPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <button
                         className="w-full py-3 bg-[#6C63FF] text-white rounded-lg font-medium text-sm hover:bg-[#5254e0] transition-colors"
-                        onClick={() => navigate('/')}
+                        onClick={() => navigate('/feed')}
                     >
                         Browse Feed
                     </button>

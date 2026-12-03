@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from modules.auth.session import get_current_user
 from databases import get_db
-from schemas import user as User
+from modules.auth.models import user as User
 from modules.interview.schemas import SessionOut, StartSessionRequest, SubmitAnswerRequest, SessionResultOut
 from modules.interview import service
 

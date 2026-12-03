@@ -3,7 +3,7 @@ from databases import Base, engine
 import modules.auth.models
 import modules.posts.model
 import modules.chat.models
-
+import modules.interview.models
 
 target_metadata = Base.metadata
 

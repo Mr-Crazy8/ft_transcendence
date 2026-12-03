@@ -7,7 +7,7 @@ let sessionDead = false
 let authReady = false
 let bootstrapping = false
 
-export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null }
+export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null; interview_passed: boolean }
 const skipRefPaths = new Set<string>(['/auth/login', '/auth/register', '/auth/refresh'])
 
 // The session lives in a module variable, so React needs a store to re-render
