@@ -1,12 +1,14 @@
 // ── NEW FILE: frontend/src/api/functions.ts
 // ── CHANGED: copied verbatim from abrami's src/api/functions.ts.
+import { translate } from '../i18n'
+
 export function apiError(body: {detail?: unknown}, fallback: string): string
 {
     const d = body.detail
     if (typeof d === 'string')
-        return d
+        return translate(d)
     if (Array.isArray(d) && typeof d[0]?.msg === 'string')
-        return d[0].msg
+        return translate(d[0].msg)
     return fallback
 }
 
