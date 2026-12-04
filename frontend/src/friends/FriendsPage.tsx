@@ -9,14 +9,15 @@ removeFriend,  respondToFriendrequests,
 getOutgoingRequests, cancelFriendRequest} from "./api";
 import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
+import { useSearchParams } from "react-router-dom";
 
 export function FriendsPage()
 {
     const [connections, setConnections] = useState<FriendshipListItem[]>([]);
     const [friendships, setFriendships] = useState<FriendshipListItem[]>([]);
     const [sentRequests, setSentRequests] = useState<FriendshipListItem[]>([]);
-    const [activeView, setActiveView] = useState<"connections" | "requests">("connections");
-
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeView = searchParams.get("tab") === "requests" ? "requests" : "connections"; 
     const [currentUser, setCurrentUser] = useState<Person | null>(null);
     const [userError, setUserError] = useState("");
     // const [receiverId, setReceiverId] = useState("");
@@ -94,7 +95,7 @@ export function FriendsPage()
         <ConnectionsTabs connectionsCount={connections.length}
             requestsCount={receivedRequests.length}
             activeView={activeView}
-            onViewChange={setActiveView}/>
+            onViewChange={(view) => setSearchParams(view === "requests" ? { tab: "requests"} : {})}/>
         {activeView === "connections" && connections.length === 0 && (
             <p className="rounded-xl border border-slate-700 p-5 text-sm text-gray-400">
                 No Connections yet

@@ -88,14 +88,14 @@ export default function App() {
       <Route path="/interview/success"  element={<SuccessPage       />}/>
      </Route>
       <Route element={<Shell />}>
-        <Route path="/settings"         element={<Setting           />}/>
-        <Route path="/feed"             element={<FeedPage          />}/>
-        <Route path="/post/:postId"     element={<PostDetailPage    />}/>
-        <Route path="/create"           element={<CreatePostPage    />}/>
-        <Route path="/explore"          element={<ExplorePage       />}/>
-        <Route path="/messages"         element={<MessagesPage      />}/>
-        <Route path="/notifications"    element={<NotificationsPage />}/>
-        <Route path="/friends"          element={<FriendsPage       />}/>
+        <Route path="/settings" element={<Setting />} />
+        <Route path="/feed" element={<FeedPage />} />
+        <Route path="/post/:postId" element={<PostDetailPage />} />
+        <Route path="/create" element={<CreatePostPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/connections" element={<FriendsPage />} />
       </Route>
     </Routes>
   )

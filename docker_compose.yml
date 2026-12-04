@@ -27,6 +27,8 @@ services:
     env_file: ./backend/.env
     environment:
       DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
+    volumes:
+      - ./backend/app:/app/app
     depends_on:
       postgresql:
         condition: service_healthy
@@ -37,6 +39,9 @@ services:
     build: ./frontend
     container_name: frontend
     restart: on-failure
+    volumes:
+      - ./frontend:/app
+      -  /app/node_modules
     depends_on:
       - backend
     network_mode: host
