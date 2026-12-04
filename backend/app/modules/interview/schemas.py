@@ -47,6 +47,10 @@ class SessionResultOut(BaseModel):
     message: str
     session_status: str
     answer: AnswerOut
+    retry_after: str | None = None
+    fail_count: int | None = None
+    feedback: list[str] = Field(default_factory=list)
+    reason: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
 

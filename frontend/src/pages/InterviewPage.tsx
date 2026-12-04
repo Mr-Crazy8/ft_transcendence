@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { loadCurrentUser, useAuth, useAuthReady } from '../api/api'
+import { useInterviewCooldown } from '../hooks/useInterviewCooldown'
 import { EXPERTISE_LABELS, expertiseLabel } from '../api/functions'
-import { interviewApi, type SessionOut } from '../api/interviewApi'
+import { InterviewApiError, interviewApi, type SessionOut } from '../api/interviewApi'
 import Button from '../components/ui/Button'
 import ProgressBar from '../components/ui/ProgressBar'
 import SectionHeader from '../components/ui/SectionHeader'
@@ -13,12 +14,7 @@ export default function InterviewPage() {
     const user = useAuth()
     const ready = useAuthReady()
     const navigate = useNavigate()
-    const ready = useAuthReady()
     const { isLocked } = useInterviewCooldown()
-
-    if (ready && isLocked) {
-        return <Navigate to="/interview/failed" replace />
-    }
 
     const [field, setField] = useState<string>(user?.expertise || 'engineering')
     const [session, setSession] = useState<SessionOut | null>(null)
@@ -103,10 +99,25 @@ export default function InterviewPage() {
             setAnswers({})
             setCurrentStep(0)
         } catch (err) {
+            if (err instanceof InterviewApiError && err.status === 429) {
+                const detail = err.detail as { retry_after?: string } | null
+                await loadCurrentUser()
+                navigate('/interview/failed', {
+                    replace: true,
+                    state: {
+                        retryAfter: detail?.retry_after ?? undefined,
+                    },
+                })
+                return
+            }
             setError(err instanceof Error ? err.message : 'Failed to start interview')
         } finally {
             setStarting(false)
         }
+    }
+
+    if (ready && isLocked) {
+        return <Navigate to="/interview/failed" replace />
     }
 
     if (!ready || loadingSession) {
@@ -174,17 +185,22 @@ export default function InterviewPage() {
         setSubmitting(true)
         try {
             const res = await interviewApi.submitAnswer(session.id, currentQuestion.id, trimmed)
-            // EDIT: only navigate to success when `session_status === 'passed'`; handle `'failed'`
             if (res.session_status === 'passed') {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY)
                 await loadCurrentUser()
                 navigate('/interview/success')
             } else if (res.session_status === 'failed') {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY)
-                setSession(null)
-                setAnswers({})
-                setCurrentStep(0)
-                setError('Your answers did not pass the evaluation. Please try again.')
+                await loadCurrentUser()
+                navigate('/interview/failed', {
+                    replace: true,
+                    state: {
+                        reason: res.reason ?? undefined,
+                        feedback: res.feedback && res.feedback.length > 0 ? res.feedback : undefined,
+                        retryAfter: res.retry_after ?? undefined,
+                        failCount: typeof res.fail_count === 'number' ? res.fail_count : undefined,
+                    },
+                })
             } else {
                 setCurrentStep((prev) => prev + 1)
             }
