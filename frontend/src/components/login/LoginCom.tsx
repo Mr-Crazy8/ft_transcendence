@@ -29,11 +29,16 @@ export default function LoginCom() {
 
   const finishLogin = async (accessToken: string) => {
     setAccessToken(accessToken)
+    let nextPath = '/interview'
     try {
       const me = await api('/auth/me')
-      if (me.ok) setCurrentUser(await me.json())
+      if (me.ok) {
+        const meData = await me.json()
+        setCurrentUser(meData)
+        nextPath = meData.interview_passed ? '/feed' : '/interview'
+      }
     } catch { /* session still works; profile will fetch it */ }
-    navigate('/profile')
+    navigate(nextPath)
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {

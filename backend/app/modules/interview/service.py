@@ -4,13 +4,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from datetime import datetime, timezone
 from modules.auth.models import user as User
-from modules.interview.ai_service import generate_questions
 from modules.interview.failure_service import assert_can_retake
+# EDIT: import evaluate_answers
+from modules.interview.ai_service import generate_questions, evaluate_answers
 
-# InterviewSession.user_id = user_id assigns to the class. Calling InterviewSession(...)
-#  creates one interview object. Inside the parentheses, field=field means “set this object’s 
-#  field to the value of the function parameter field.” That’s different from 
-# the standalone field=field, which just assigns the local variable to itself.
 
 def start_session(db: Session, user_id: int, field: str) -> InterviewSession:
     db_user = db.get(User, user_id)
@@ -40,13 +37,13 @@ def start_session(db: Session, user_id: int, field: str) -> InterviewSession:
     return interview
 
 
-def get_session(db: Session, user_id: int,  session_id: int) -> InterviewSession:
+def get_session(db: Session, user_id: int, session_id: int) -> InterviewSession:
     interview = (
         db.query(InterviewSession)
         .filter(
             InterviewSession.id == session_id,
-            InterviewSession.user_id == user_id
-            )
+            InterviewSession.user_id == user_id,
+        )
         .first()
     )
     if interview is None:
@@ -60,17 +57,17 @@ def submit_answer(
     session_id: int,
     question_id: int,
     answer_text: str,
-    ):
+):
     try:
         interview = db.query(InterviewSession).filter(
             InterviewSession.user_id == user_id,
-            InterviewSession.id == session_id
+            InterviewSession.id == session_id,
         ).with_for_update().first()
         if interview is None:
             raise HTTPException(status_code=404, detail="Interview session not found")
         if interview.status != "in_progress":
             raise HTTPException(status_code=400, detail="Interview session is already closed")
-        
+
         question = db.query(Question).filter(
             Question.id == question_id,
             Question.session_id == interview.id,
@@ -89,11 +86,20 @@ def submit_answer(
             Question.session_id == interview.id
         ).count()
         if answer_count == 3:
-            interview.status = "passed"
+            # EDIT: evaluate all 3 answers with AI instead of auto-passing
+            questions = (
+                db.query(Question)
+                .filter(Question.session_id == interview.id)
+                .order_by(Question.order)
+                .all()
+            )
+            qa_pairs = [(q.question_text, q.answer.answer_text) for q in questions if q.answer is not None]
+            passed = evaluate_answers(interview.field, qa_pairs)
+            interview.status = "passed" if passed else "failed"
             interview.finished_at = datetime.now(timezone.utc)
         session_status = interview.status
         db.commit()
-    except(SQLAlchemyError, HTTPException):
+    except (SQLAlchemyError, HTTPException):
         db.rollback()
         raise
     db.refresh(answer)
@@ -102,5 +108,3 @@ def submit_answer(
         "session_status": session_status,
         "answer": answer,
     }
-
-

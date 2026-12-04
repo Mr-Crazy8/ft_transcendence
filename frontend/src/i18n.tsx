@@ -520,6 +520,17 @@ const ar: Record<string, string> = {
     'وضع القراءة فقط: اجتز مقابلة التوثيق للمشاركة في النقاش.',
   'Read-only mode: pass the verification interview to send messages.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق لإرسال الرسائل.',
+
+  // Friends / Public Profile
+  'User not found': 'المستخدم غير موجود',
+  'Connected': 'متصل',
+  'Request sent': 'تم إرسال الطلب',
+  'Review their request': 'مراجعة طلبهم',
+  'Add friend': 'إضافة صديق',
+  'Could not send request': 'تعذّر إرسال الطلب',
+  'Share profile link': 'مشاركة رابط الملف الشخصي',
+  'Share profile': 'مشاركة الملف الشخصي',
+  'Link copied': 'تم نسخ الرابط',
 }
 
 const fr: Record<string, string> = {
@@ -1037,6 +1048,17 @@ const fr: Record<string, string> = {
     'Mode lecture seule : réussissez l’entretien de vérification pour participer à la discussion.',
   'Read-only mode: pass the verification interview to send messages.':
     'Mode lecture seule : réussissez l’entretien de vérification pour envoyer des messages.',
+
+  // Friends / Public Profile
+  'User not found': 'Utilisateur introuvable',
+  'Connected': 'Connecté',
+  'Request sent': 'Demande envoyée',
+  'Review their request': 'Examiner leur demande',
+  'Add friend': 'Ajouter un ami',
+  'Could not send request': 'Impossible d’envoyer la demande',
+  'Share profile link': 'Partager le lien du profil',
+  'Share profile': 'Partager le profil',
+  'Link copied': 'Lien copié',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

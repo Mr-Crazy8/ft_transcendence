@@ -86,7 +86,7 @@ async def join_conversation(sid: str, data: dict):
     conversation_id = data.get("conversation_id")
     if not conversation_id:
         return
-    db = session()
+    db = SessionDB()
     try:
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
@@ -120,7 +120,7 @@ async def send_message(sid: str, data: dict):
     content = data.get("content")
     if not conversation_id or not content:
         return
-    db = session()
+    db = SessionDB()
     try:
         sender = db.get(User, user_id)
         if not sender or sender.interview_status == InterviewStatus.FAILED.value:

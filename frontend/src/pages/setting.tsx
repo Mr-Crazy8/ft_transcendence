@@ -1,25 +1,16 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../api/functions'
-import { api, setAccessToken, setCurrentUser } from '../api/api'
+import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import TwoFactorSection from '../components/setting/TwoFactorSection'
 import DangerZone from '../components/setting/DangerZone'
 
-type User = {
-  id: number
-  username: string
-  email: string
-  avatar_url: string | null
-  expertise: string | null
-  totp_enabled?: boolean
-  has_password?: boolean
-}
 
 export default function Setting() {
   const { t } = useI18n()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 

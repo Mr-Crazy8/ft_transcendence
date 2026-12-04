@@ -6,6 +6,7 @@ from modules.auth.session import get_current_user, require_not_failed
 from modules.auth.models import user as User
 from modules.friends import service
 from modules.friends.schemas import FriendRequestCreate, FriendshipRead, FriendshipListItem
+from modules.auth.models import user as User
 
 router = APIRouter(prefix="/friends", tags=["Friends"])
 

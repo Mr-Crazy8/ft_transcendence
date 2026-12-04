@@ -18,6 +18,10 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      '/friends': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/posts': {
         target: 'http://localhost:8000',
         changeOrigin: true,
@@ -34,6 +38,11 @@ export default defineConfig({
         secure: false,
       },
       '/sockets': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        ws: true,
+      },
+      '/interview': {
         target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,

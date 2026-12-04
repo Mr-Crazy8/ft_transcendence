@@ -13,6 +13,7 @@ export type AuthUser = {
 	email: string
 	avatar_url: string | null
 	expertise: string | null
+	interview_passed: boolean
 	totp_enabled?: boolean
 	has_password?: boolean
 	interview_status?: 'passed' | 'failed' | 'pending' | 'unverified'
@@ -70,7 +71,7 @@ export function getAccessToken()
 	return accessToken
 }
 
-async function tryRefresh(): Promise<boolean>
+export async function tryRefresh(): Promise<boolean>
 {
 	if (refreshPromise)
 		return refreshPromise

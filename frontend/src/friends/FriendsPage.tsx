@@ -5,23 +5,24 @@ import { ConnectionsTabs } from "./components/ConnectionsTabs";
 import { ListToolbar } from "./components/ListToolbar";
 import { useState, useEffect } from "react";
 import { getCurrentUser, getConnections, getIncomingrequests,
-removeFriend,  sendFriendRequest, respondToFriendrequests,
+removeFriend,  respondToFriendrequests,
 getOutgoingRequests, cancelFriendRequest} from "./api";
 import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
+import { useSearchParams } from "react-router-dom";
 
 export function FriendsPage()
 {
     const [connections, setConnections] = useState<FriendshipListItem[]>([]);
     const [friendships, setFriendships] = useState<FriendshipListItem[]>([]);
     const [sentRequests, setSentRequests] = useState<FriendshipListItem[]>([]);
-    const [activeView, setActiveView] = useState<"connections" | "requests">("connections");
-
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeView = searchParams.get("tab") === "requests" ? "requests" : "connections"; 
     const [currentUser, setCurrentUser] = useState<Person | null>(null);
     const [userError, setUserError] = useState("");
-    const [receiverId, setReceiverId] = useState("");
-    const [sending, setSending] = useState(false);
-    const [sendMessage, setSendMessage] = useState("");
+    // const [receiverId, setReceiverId] = useState("");
+    // const [sending, setSending] = useState(false);
+    // const [sendMessage, setSendMessage] = useState("");
     
     async function loadSentRequests() {
         try {
@@ -75,7 +76,12 @@ export function FriendsPage()
     async function handleCancelRequest(requestId: number) {
         try {
             await cancelFriendRequest(requestId);
-            setSentRequests()
+            setSentRequests((current) =>
+                current.filter((request) => request.id !== requestId)
+            );
+            setUserError("");
+        } catch {
+            setUserError("Could not cancel the request. Pleas try again.");
         }
     }
     return (
@@ -86,46 +92,10 @@ export function FriendsPage()
         ? "A new perspective starts with a connection. Choose who joins your network."
         : "Manage and engage with your network."
         }/>
-        <form
-            onSubmit={async (event) => {
-                event.preventDefault();
-                if (sending)
-                    return;
-                setSending(true);
-                setSendMessage("");
-                try {
-                    await sendFriendRequest(Number(receiverId));
-                    setSendMessage("Friend request sent.");
-                    setReceiverId("");
-                    await loadSentRequests();
-                } catch(error) {
-                    setSendMessage(
-                        error instanceof Error ? error.message : "Could not send friend request."
-                    );
-                } finally {
-                    setSending(false);
-                }
-            }}
-        >
-            <label htmlFor="receiver-id"> User ID </label>
-            <input
-                id="receiver-id"
-                type="number"
-                min="1"
-                step="1"
-                required
-                value={receiverId}
-                onChange={(event) => setReceiverId(event.target.value)}
-                />
-                <button type="submit" disabled={sending}>
-                    {sending ? "Sending..." : "Add friend"}
-                </button>
-                <p role="status">{sendMessage}</p>
-        </form>
         <ConnectionsTabs connectionsCount={connections.length}
             requestsCount={receivedRequests.length}
             activeView={activeView}
-            onViewChange={setActiveView}/>
+            onViewChange={(view) => setSearchParams(view === "requests" ? { tab: "requests"} : {})}/>
         {activeView === "connections" && connections.length === 0 && (
             <p className="rounded-xl border border-slate-700 p-5 text-sm text-gray-400">
                 No Connections yet
@@ -166,7 +136,10 @@ export function FriendsPage()
                     <ul>
                         {sentRequests.map((request) => (
                             <li key={request.id}>
-                                {request.other_user.username}
+                                <span>{request.other_user.username}</span>
+                                <button type="button" onClick={() => handleCancelRequest(request.id)}>
+                                    Cancel
+                                </button>
                             </li>
                         ))}
                     </ul>
