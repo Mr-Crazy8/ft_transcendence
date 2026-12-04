@@ -53,6 +53,7 @@ export interface PublicUserProfile {
     expertise: string | null
     created_at: string
     post_count: number
+    is_online?: boolean
 }
 
 export interface SearchParams {

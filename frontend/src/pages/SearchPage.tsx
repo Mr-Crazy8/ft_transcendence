@@ -8,6 +8,7 @@ import { ApiError } from '../api/client'
 import { chatApi } from '../api/chatApi'
 import { apiPostToPost } from '../api/postApi'
 import { useAuth } from '../api/api'
+import { useOnlineUsers } from '../api/presence'
 import { EXPERTISE_LABELS, expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 import type {
@@ -44,6 +45,7 @@ export default function SearchPage() {
     const { t } = useI18n()
     const navigate = useNavigate()
     const currentUser = useAuth()
+    const onlineUsers = useOnlineUsers()
     const [searchParams, setSearchParams] = useSearchParams()
 
     const q = sanitizeSearchQuery(searchParams.get('q') ?? '')
@@ -352,7 +354,12 @@ export default function SearchPage() {
                                                         to={`/profile/${encodeURIComponent(u.username)}`}
                                                         className="flex items-center gap-3 min-w-0 flex-1"
                                                     >
-                                                        <Avatar name={u.username} src={u.avatar_url} size="w-10 h-10" />
+                                                        <Avatar
+                                                            name={u.username}
+                                                            src={u.avatar_url}
+                                                            size="w-10 h-10"
+                                                            online={isSelf || onlineUsers.has(u.id)}
+                                                        />
                                                         <div className="min-w-0">
                                                             <p className="text-sm font-medium text-[#F4F4F7] truncate hover:text-indigo-400 transition-colors">
                                                                 <bdi>{u.username}</bdi>

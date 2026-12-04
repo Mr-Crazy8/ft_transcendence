@@ -412,6 +412,10 @@ const ar: Record<string, string> = {
   'Back to feed': 'العودة إلى الخلاصة',
   'Joined {date}': 'انضم في {date}',
 
+  // Presence
+  'Online': 'متصل',
+  'Offline': 'غير متصل',
+
   // 2FA
   'Two-Factor Authentication (2FA)': 'المصادقة الثنائية (2FA)',
   'Protect your account with a 6-digit code from an authenticator app (Google Authenticator, Authy, 1Password).':
@@ -866,6 +870,10 @@ const fr: Record<string, string> = {
   'User not found.': 'Utilisateur introuvable.',
   'Back to feed': 'Retour au fil',
   'Joined {date}': 'Inscrit en {date}',
+
+  // Presence
+  'Online': 'En ligne',
+  'Offline': 'Hors ligne',
 
   // 2FA
   'Two-Factor Authentication (2FA)': 'Authentification à deux facteurs (2FA)',

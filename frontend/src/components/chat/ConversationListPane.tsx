@@ -2,6 +2,7 @@ import { useState } from "react";
 import ConversationItem from "./ConversationItem";
 import type { ConversationResponse } from "../../types/api";
 import { useI18n } from "../../i18n";
+import { useOnlineUsers } from "../../api/presence";
 
 
 type ConversationListPaneProps = {
@@ -28,6 +29,7 @@ export function conversationName(
 
 export default function ConversationListPane({ conversations, currentUserId, selectedConversationId, onSelectConversation } : ConversationListPaneProps) {
     const { t } = useI18n()
+    const onlineUsers = useOnlineUsers()
     const [searchQuery, setSearchQuery] = useState('')
 
     const filteredConversations = conversations.filter((conversation) => conversationName(conversation, currentUserId, t).toLowerCase().includes(searchQuery.toLowerCase()))
@@ -46,17 +48,26 @@ export default function ConversationListPane({ conversations, currentUserId, sel
             </div>
             <div className="flex-1 overflow-y-auto space-y-1">
                 {
-                    filteredConversations.map((conversation) => (
-                        <ConversationItem
-                            key={conversation.id}
-                            name={conversationName(conversation, currentUserId, t)}
-                            lastMessage={conversation.last_message}
-                            unreadCount={conversation.unread_count}
-                            updatedAt={new Date(conversation.updated_at).toLocaleDateString(undefined, {month: "short", day: "numeric"})}
-                            isSelected={selectedConversationId === conversation.id}
-                            onSelect={() => onSelectConversation(conversation.id)}                        
-                        />
-                    ))}
+                    filteredConversations.map((conversation) => {
+                        const otherParticipants = conversation.participants.filter(
+                            (participant) => participant.user_id !== currentUserId
+                        )
+                        const isAnyOtherOnline = otherParticipants.some((participant) =>
+                            onlineUsers.has(participant.user_id)
+                        )
+                        return (
+                            <ConversationItem
+                                key={conversation.id}
+                                name={conversationName(conversation, currentUserId, t)}
+                                lastMessage={conversation.last_message}
+                                unreadCount={conversation.unread_count}
+                                updatedAt={new Date(conversation.updated_at).toLocaleDateString(undefined, {month: "short", day: "numeric"})}
+                                isSelected={selectedConversationId === conversation.id}
+                                online={otherParticipants.length > 0 ? isAnyOtherOnline : undefined}
+                                onSelect={() => onSelectConversation(conversation.id)}
+                            />
+                        )
+                    })}
                 {
                     filteredConversations.length === 0 && (
                         <div className="text-center text-xs text-[#5D5E6B] py-8">

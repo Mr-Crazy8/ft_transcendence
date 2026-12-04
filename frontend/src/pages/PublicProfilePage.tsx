@@ -6,6 +6,7 @@ import PostsFeed from '../components/posts/PostsFeed'
 import { searchApi } from '../api/searchApi'
 import { chatApi } from '../api/chatApi'
 import { useAuth } from '../api/api'
+import { useIsOnline } from '../api/presence'
 import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 import type { PublicUserProfile } from '../types/search'
@@ -21,6 +22,7 @@ export default function PublicProfilePage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [openingChat, setOpeningChat] = useState(false)
+    const liveOnline = useIsOnline(profile?.id)
 
     useEffect(() => {
         if (!username) return
@@ -87,6 +89,7 @@ export default function PublicProfilePage() {
     }
 
     const isSelf = currentUser?.id === profile.id
+    const isOnline = isSelf || (currentUser ? liveOnline : Boolean(profile.is_online))
     const handle = `@${profile.username.toLowerCase().replace(/\s+/g, '')}`
     const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, {
         month: 'long',
@@ -98,11 +101,28 @@ export default function PublicProfilePage() {
             <div className="bg-[#13141B] border border-[#202330] rounded-xl p-7 shadow-xl">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-5">
-                        <Avatar name={profile.username} src={profile.avatar_url} size="w-[72px] h-[72px]" />
+                        <Avatar name={profile.username} src={profile.avatar_url} size="w-[72px] h-[72px]" online={isOnline} />
                         <div className="space-y-1">
-                            <h1 className="text-2xl font-serif text-white tracking-tight">
-                                <bdi>{profile.username}</bdi>
-                            </h1>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <h1 className="text-2xl font-serif text-white tracking-tight">
+                                    <bdi>{profile.username}</bdi>
+                                </h1>
+                                <span
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                                        isOnline
+                                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                            : 'bg-[#1C1D26] text-[#9E9EA7] border-[#2A2B35]'
+                                    }`}
+                                >
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                            isOnline ? 'bg-emerald-500' : 'bg-[#5D5E6B]'
+                                        }`}
+                                        aria-hidden="true"
+                                    />
+                                    {isOnline ? t('Online') : t('Offline')}
+                                </span>
+                            </div>
                             <p className="text-[14px] text-gray-300 font-normal">
                                 {profile.expertise ? t(expertiseLabel(profile.expertise)) : t('Member')}
                             </p>

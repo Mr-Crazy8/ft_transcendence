@@ -7,15 +7,17 @@ class SocketManager {
 
 
     connect(): void {
-        if (this.socket?.connected) return;
+        if (this.socket) {
+            if (!this.socket.connected) this.socket.connect();
+            return;
+        }
 
         this.socket = io('/', {
             path: '/sockets',
             withCredentials: true,
             transports: ['websocket', 'polling'],
-            // ── CHANGED: authenticate the Socket.IO handshake with the Stack A
-            // access token (the backend reads it from the `auth` payload).
-            auth: { token: getAccessToken() ?? '' },
+            // Dynamic auth callback ensures reconnects always use the latest access token.
+            auth: (cb) => cb({ token: getAccessToken() ?? '' }),
         });
 
         this.socket.on('connect', () => console.log('Socket connectd'));

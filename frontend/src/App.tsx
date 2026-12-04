@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { Routes, Route, Outlet } from 'react-router-dom'
-import { useAuthReady } from './api/api'
+import { useAuth, useAuthReady } from './api/api'
+import { startPresence } from './api/presence'
 import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -26,6 +28,12 @@ import OAuthError from './pages/oauth'
 function Shell() {
   const { t } = useI18n()
   const ready = useAuthReady()
+  const user = useAuth()
+
+  useEffect(() => {
+    if (!ready || !user) return
+    return startPresence(user.id)
+  }, [ready, user?.id])
 
   return (
     <div className="min-h-screen bg-[#0E0F13] text-[#F4F4F7] flex flex-col">

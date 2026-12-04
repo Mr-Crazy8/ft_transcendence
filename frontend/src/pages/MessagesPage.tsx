@@ -5,6 +5,7 @@ import MessageBubble from '../components/chat/MessageBubble'
 import MessageComposer from '../components/chat/MessageComposer'
 import { chatApi } from '../api/chatApi'
 import { socketManager } from '../api/socket'
+import { useOnlineUsers } from '../api/presence'
 import type { ConversationResponse, MessageResponse } from '../types/api'
 import { useAuth } from '../api/api'
 import { useI18n } from '../i18n'
@@ -12,6 +13,7 @@ import { useI18n } from '../i18n'
 export default function MessagesPage() {
     const { t } = useI18n()
     const user = useAuth()
+    const onlineUsers = useOnlineUsers()
     const [searchParams] = useSearchParams()
     const currentUserId = user?.id ?? null
     const [conversations, setConversations] = useState<ConversationResponse[]>([])
@@ -51,7 +53,6 @@ export default function MessagesPage() {
             socketManager.off('message:new', handleNewMessage)
             socketManager.off('conversation:new', handleNewConversation)
             socketManager.off('connect', handleConnect)
-            socketManager.disconnect()
         }
     }, [currentUserId])
 
@@ -71,6 +72,10 @@ export default function MessagesPage() {
 
     const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
     const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId, t) : null
+    const otherParticipants = selectedConversation
+        ? selectedConversation.participants.filter((p) => p.user_id !== currentUserId)
+        : []
+    const isPeerOnline = otherParticipants.some((p) => onlineUsers.has(p.user_id))
     const conversationMessages = messages.filter((msg) => msg.conversation_id === selectedConversationId)
 
     return (
@@ -79,8 +84,19 @@ export default function MessagesPage() {
                 <ConversationListPane conversations={conversations} currentUserId={currentUserId} selectedConversationId={selectedConversationId} onSelectConversation={setSelectedConversationId} />
             </div>
             <div className="flex-1 flex flex-col h-full bg-[#14151C]">
-                <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22]">
+                <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22] flex items-center justify-between gap-3">
                     <h1 className="text-sm font-semibold text-[#F4F4F7]">{conversationTitle ?? t('Select a conversation')}</h1>
+                    {selectedConversation && otherParticipants.length > 0 && (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#9E9EA7]">
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    isPeerOnline ? 'bg-emerald-500' : 'bg-[#5D5E6B]'
+                                }`}
+                                aria-hidden="true"
+                            />
+                            {isPeerOnline ? t('Online') : t('Offline')}
+                        </span>
+                    )}
                 </div>
                 <div className="flex-1 p-4 overflow-y-auto space-y-3">
                     {conversationMessages.map((msg) => (
