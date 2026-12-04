@@ -69,6 +69,8 @@ services:
 
     environment:
         DOMAIN_NAME: localhost
+    volumes:
+      - ./nginx/ssl:/etc/nginx/ssl
     network_mode: host
 
 volumes:
