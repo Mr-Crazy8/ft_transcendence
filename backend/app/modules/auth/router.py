@@ -1,6 +1,18 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
 from databases import get_db
-from modules.auth.schemas import user_create, user_login, send_m, deletes, verify_one_code, reset, change_pass, update_username, user_create
+from modules.auth.schemas import (
+    user_create,
+    user_login,
+    send_m,
+    deletes,
+    verify_one_code,
+    reset,
+    change_pass,
+    update_username,
+    TwoFACodePayload,
+    TwoFALoginPayload,
+    TwoFADisablePayload,
+)
 from modules.auth.models import user, ResetPassword
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
@@ -11,7 +23,15 @@ from datetime import timezone, datetime, timedelta
 import secrets
 from modules.auth.email import mail_sender
 from fastapi.responses import RedirectResponse
-from modules.auth.tokens import ac_token, decode_token
+from modules.auth.tokens import ac_token, decode_token, make_2fa_token
+from modules.auth.totp import (
+    build_otpauth_uri,
+    build_qr_data_uri,
+    decrypt_totp_secret,
+    encrypt_totp_secret,
+    generate_totp_secret,
+    verify_totp_code,
+)
 from modules.auth.oauth import build_aut_url, challenge_for, ex_code_for_token, fetch_user, new_verifier
 from l_env import FRONTEND_URL, COOKIE_SECURE
 from pathlib import Path
@@ -43,6 +63,11 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
     ok = check_pass(payload.password, stored)
     if check is None or not ok:
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    if check.totp_enabled:
+        return {
+            "requires_2fa": True,
+            "temp_token": make_2fa_token(check.id, check.token),
+        }
     access = ac_token(check.id, check.token, cr=True)
     refresh = ac_token(check.id, check.token, cr=False)
 
@@ -129,6 +154,8 @@ def me(current_user: user = Depends(get_current_user)):
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "totp_enabled": bool(current_user.totp_enabled),
+        "has_password": current_user.google_id is None,
     }
 
 
@@ -272,6 +299,12 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
         return oauth_fail("oauth_failed")
     search = db.execute(select(user).where(user.google_id == info["google_id"])).scalar_one_or_none()
     if search:
+        if search.totp_enabled:
+            temp_token = make_2fa_token(search.id, search.token)
+            resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa_token={temp_token}")
+            resp.delete_cookie("oauth_state")
+            resp.delete_cookie("oauth_verifier")
+            return resp
         return oauth_success(search.id, search.token)
 
     email_taken = db.execute(select(user).where(user.email == info["email"])).scalar_one_or_none()
@@ -324,6 +357,8 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "totp_enabled": bool(current_user.totp_enabled),
+        "has_password": current_user.google_id is None,
     }
 
 @router.post("/change-password", status_code=200)
@@ -413,4 +448,128 @@ def get_public_profile(username: str, db: Session = Depends(get_db)):
         "expertise": target.expertise,
         "created_at": target.created_at,
         "post_count": post_count,
+    }
+
+
+@router.post("/2fa/setup", status_code=200)
+@limiter.limit("10/minute")
+def setup_2fa(
+    request: Request,
+    current_user: user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.totp_enabled:
+        raise HTTPException(status_code=400, detail="Two-factor authentication is already enabled")
+
+    secret = generate_totp_secret()
+    current_user.totp_secret = encrypt_totp_secret(secret)
+    current_user.totp_enabled = False
+    db.commit()
+
+    otpauth_uri = build_otpauth_uri(secret, current_user.email)
+    return {
+        "secret": secret,
+        "otpauth_uri": otpauth_uri,
+        "qr_data_uri": build_qr_data_uri(otpauth_uri),
+    }
+
+
+@router.post("/2fa/verify-setup", status_code=200)
+@limiter.limit("5/minute")
+def verify_2fa_setup(
+    request: Request,
+    payload: TwoFACodePayload,
+    current_user: user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.totp_enabled:
+        raise HTTPException(status_code=400, detail="Two-factor authentication is already enabled")
+    if not current_user.totp_secret:
+        raise HTTPException(status_code=400, detail="Two-factor setup has not been started")
+
+    secret = decrypt_totp_secret(current_user.totp_secret)
+    if not secret or not verify_totp_code(secret, payload.code):
+        raise HTTPException(status_code=401, detail="Invalid verification code")
+
+    current_user.totp_enabled = True
+    db.commit()
+    return {"totp_enabled": True}
+
+
+@router.post("/2fa/login", status_code=200)
+@limiter.limit("5/minute")
+def login_2fa(
+    request: Request,
+    payload: TwoFALoginPayload,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    token_data = decode_token(payload.temp_token, "2fa_pending")
+    if token_data is None:
+        raise HTTPException(status_code=401, detail="2FA session expired. Please log in again.")
+
+    uid = int(token_data["sub"])
+    tv = token_data["tv"]
+    db_user = db.get(user, uid)
+    if db_user is None or db_user.token != tv or not db_user.totp_enabled or not db_user.totp_secret:
+        raise HTTPException(status_code=401, detail="Invalid 2FA session")
+
+    secret = decrypt_totp_secret(db_user.totp_secret)
+    if not secret or not verify_totp_code(secret, payload.code):
+        raise HTTPException(status_code=401, detail="Invalid verification code")
+
+    access = ac_token(db_user.id, db_user.token, cr=True)
+    refresh = ac_token(db_user.id, db_user.token, cr=False)
+    response.set_cookie(
+        "refresh",
+        refresh,
+        max_age=60 * 60 * 12,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        path="/auth",
+    )
+    return {"access_token": access, "token_type": "bearer"}
+
+
+@router.post("/2fa/disable", status_code=200)
+@limiter.limit("5/minute")
+def disable_2fa(
+    request: Request,
+    payload: TwoFADisablePayload,
+    response: Response,
+    current_user: user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not current_user.totp_enabled or not current_user.totp_secret:
+        raise HTTPException(status_code=400, detail="Two-factor authentication is not enabled")
+
+    if current_user.google_id is None:
+        if not payload.password or not check_pass(payload.password, current_user.password):
+            raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    secret = decrypt_totp_secret(current_user.totp_secret)
+    if not secret or not verify_totp_code(secret, payload.code):
+        raise HTTPException(status_code=401, detail="Invalid verification code")
+
+    current_user.totp_enabled = False
+    current_user.totp_secret = None
+    current_user.token += 1
+    db.commit()
+
+    new_access = ac_token(current_user.id, current_user.token, cr=True)
+    new_refresh = ac_token(current_user.id, current_user.token, cr=False)
+    response.set_cookie(
+        "refresh",
+        new_refresh,
+        max_age=60 * 60 * 12,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        path="/auth",
+    )
+    return {
+        "totp_enabled": False,
+        "access_token": new_access,
+        "token_type": "bearer",
     }

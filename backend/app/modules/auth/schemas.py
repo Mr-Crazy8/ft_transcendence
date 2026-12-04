@@ -89,3 +89,24 @@ class user_login(BaseModel):
         if len(v.encode()) > 72:
             raise ValueError("Password is too long")
         return v
+
+
+class TwoFACodePayload(BaseModel):
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class TwoFALoginPayload(BaseModel):
+    temp_token: str = Field(min_length=1)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class TwoFADisablePayload(BaseModel):
+    password: str | None = Field(default=None, min_length=8, max_length=72)
+    code: str = Field(pattern=r"^\d{6}$")
+
+    @field_validator("password")
+    @classmethod
+    def check_password_bytes(cls, v: str | None) -> str | None:
+        if v is not None and len(v.encode()) > 72:
+            raise ValueError("Password is too long")
+        return v
