@@ -32,6 +32,12 @@ services:
     volumes:
       - ./backend/app:/app/app
     command: sh -c "alembic upgrade head && python scripts/seed_all.py && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=2)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
     depends_on:
       postgresql:
         condition: service_healthy
@@ -46,7 +52,8 @@ services:
       - ./frontend:/app
       - /app/node_modules
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     network_mode: host
 
 

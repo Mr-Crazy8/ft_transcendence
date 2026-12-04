@@ -4,6 +4,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Normalize env vars injected via Docker `env_file` when `.env` has spaces around `=`
+for _raw_key, _raw_val in list(os.environ.items()):
+    _clean_key = _raw_key.strip()
+    if _clean_key and _clean_key != _raw_key and _clean_key not in os.environ:
+        _val = _raw_val.strip()
+        if len(_val) >= 2 and _val[0] == _val[-1] and _val[0] in ('"', "'"):
+            _val = _val[1:-1]
+        os.environ[_clean_key] = _val
+
 DB_URL = os.getenv("DB")
 
 if not DB_URL:
