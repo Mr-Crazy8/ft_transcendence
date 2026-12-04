@@ -18,6 +18,8 @@ from pathlib import Path
 from uuid import uuid4
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from modules.interview.models import InterviewSession
+
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -127,14 +129,26 @@ def public_user(user_id: int, current_user: user=Depends(get_current_user), db: 
         raise HTTPException(status_code=404, detail="User not found")
     return {"id": person.id, "username":person.username}
 
+
+def _has_passed_interview(db: Session, user_id: int) -> bool:
+    return (
+        db.query(InterviewSession.id).filter(
+            InterviewSession.user_id == user_id,
+            InterviewSession.status == "passed",
+            ).first() is not None
+    )
+
+
+
 @router.get("/me", status_code=200)
-def me(current_user: user = Depends(get_current_user)):
+def me(current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     return {
         "id": current_user.id,
         "username": current_user.username,
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "interview_passed": _has_passed_interview(db, current_user.id),
     }
 
 
@@ -330,6 +344,7 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "interview_passed": _has_passed_interview(db, current_user.id),
     }
 
 @router.post("/change-password", status_code=200)

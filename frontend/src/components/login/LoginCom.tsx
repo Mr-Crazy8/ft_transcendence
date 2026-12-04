@@ -36,11 +36,18 @@ export default function LoginCom() {
 
       const data = await res.json()
       setAccessToken(data.access_token)
+      let nextPath = '/interview'
       try {
         const me = await api('/auth/me')
-        if (me.ok) setCurrentUser(await me.json())
+        if (me.ok)
+        {
+          const meData = await me.json()
+          setCurrentUser(meData)
+          nextPath = meData.interview_passed  ? '/feed' : '/interview'
+
+        }
       } catch { /* session still works; profile will fetch it */ }
-      navigate('/profile')
+      navigate(nextPath)
     } catch {
       setError(t('Cannot reach the server. Please try again in a moment.'))
     } finally {

@@ -25,11 +25,13 @@ export default function Profile() {
 
   // One canonical URL: /profile is my profile, so show its shareable address.
   useEffect(() => {
-    if (ready && user && !userId)
-      navigate(`/profile/${user.id}`, { replace: true })
+    if (!ready) return
+    if (!user) navigate('/login')
+    else if (!user.interview_passed) navigate('/interview')
+    else if (!userId) navigate(`/profile/${user.id}`, { replace: true})
   }, [ready, user, userId, navigate])
 
-  if (!ready || !user) {
+  if (!ready || !user || !user.interview_passed) {
     return (
       <div className="min-h-screen bg-[#0D0E12] flex items-center justify-center text-gray-400">
         {t('Loading profile...')}

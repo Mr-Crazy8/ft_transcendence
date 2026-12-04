@@ -1,6 +1,6 @@
-import { useEffect ,useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../api/api'
+import { loadCurrentUser, useAuth, useAuthReady } from '../api/api'
 import { EXPERTISE_LABELS, expertiseLabel } from '../api/functions'
 import { interviewApi, type SessionOut } from '../api/interviewApi'
 import Button from '../components/ui/Button'
@@ -9,15 +9,13 @@ import SectionHeader from '../components/ui/SectionHeader'
 
 const SESSION_STORAGE_KEY = 'interview_session_id'
 
-
 export default function InterviewPage() {
     const user = useAuth()
+    const ready = useAuthReady()
     const navigate = useNavigate()
-    
 
     const [field, setField] = useState<string>(user?.expertise || 'engineering')
     const [session, setSession] = useState<SessionOut | null>(null)
-
     const [currentStep, setCurrentStep] = useState(0)
     const [answers, setAnswers] = useState<Record<number, string>>({})
     const [loadingSession, setLoadingSession] = useState(true)
@@ -25,11 +23,15 @@ export default function InterviewPage() {
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-
-
     useEffect(() => {
+        if (!ready) return
         if (!user) {
             navigate('/login')
+            return
+        }
+        if (user.interview_passed) {
+            sessionStorage.removeItem(SESSION_STORAGE_KEY)
+            navigate('/feed')
             return
         }
         if (user.expertise) {
@@ -42,37 +44,47 @@ export default function InterviewPage() {
             return
         }
 
-
         let cancelled = false
-        interviewApi.getSession(savedId).then((existing) => {
-            if (cancelled) return
-            if (existing.status === 'passed') {
-                sessionStorage.removeItem(SESSION_STORAGE_KEY)
-                navigate(`/interview/success`)
-                return
-            }
-            if (existing.questions.length > 0) {
-                const prefilled: Record<number, string> = {}
-                for (const q of existing.questions) {
-                    if (q.answer?.answer_text) {
-                        prefilled[q.id] = q.answer.answer_text
-                    }
+        interviewApi
+            .getSession(savedId)
+            .then((existing) => {
+                if (cancelled) return
+                if (existing.status === 'passed') {
+                    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                    void loadCurrentUser().then(() => {
+                        if (!cancelled) navigate('/interview/success')
+                    })
+                    return
                 }
-                const firstUnanswered = existing.questions.findIndex((q) => !q.answer)
-                setSession(existing)
-                setAnswers(prefilled)
-                setCurrentStep(firstUnanswered === -1 ? 0: firstUnanswered)
-            }
-        }).catch(() => {
-            sessionStorage.removeItem(SESSION_STORAGE_KEY)
-        }).finally(() => {
-            if (!cancelled) setLoadingSession(false)
-        })
+                // ADD: clear closed failed session so user can start a fresh one
+                if (existing.status === 'failed') {
+                    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                    return
+                }
+                if (existing.questions.length > 0) {
+                    const prefilled: Record<number, string> = {}
+                    for (const q of existing.questions) {
+                        if (q.answer?.answer_text) {
+                            prefilled[q.id] = q.answer.answer_text
+                        }
+                    }
+                    const firstUnanswered = existing.questions.findIndex((q) => !q.answer)
+                    setSession(existing)
+                    setAnswers(prefilled)
+                    setCurrentStep(firstUnanswered === -1 ? 0 : firstUnanswered)
+                }
+            })
+            .catch(() => {
+                sessionStorage.removeItem(SESSION_STORAGE_KEY)
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingSession(false)
+            })
 
         return () => {
             cancelled = true
         }
-    }, [user, navigate])
+    }, [ready, user, navigate])
 
     const handleStart = async () => {
         setError(null)
@@ -91,8 +103,7 @@ export default function InterviewPage() {
         }
     }
 
-
-    if (loadingSession) {
+    if (!ready || loadingSession) {
         return (
             <section className="mx-auto max-w-3xl py-8">
                 <p className="text-sm text-[#9E9EA7]">Loading interview...</p>
@@ -100,11 +111,10 @@ export default function InterviewPage() {
         )
     }
 
-
     if (!session) {
         return (
             <section className="mx-auto max-w-3xl py-8 space-y-6">
-                <SectionHeader title="AI Expertise Interview"/>
+                <SectionHeader title="AI Expertise Interview" />
 
                 <div className="bg-[#1A1B22] border border-[#2A2B35] rounded-lg p-6 space-y-5">
                     <p className="text-sm text-[#C4C9D5] leading-relaxed">
@@ -120,9 +130,9 @@ export default function InterviewPage() {
                             value={field}
                             onChange={(e) => setField(e.target.value)}
                             disabled={starting}
-                            className="w-full bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"                            
-                            >
-                            {Object.entries(EXPERTISE_LABELS).map(([key , label]) => (
+                            className="w-full bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"
+                        >
+                            {Object.entries(EXPERTISE_LABELS).map(([key, label]) => (
                                 <option key={key} value={key}>
                                     {label}
                                 </option>
@@ -132,10 +142,11 @@ export default function InterviewPage() {
                     {error && (
                         <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
                             {error}
-                            </div>
+                        </div>
                     )}
-                    <Button type="button" onClick={() => void handleStart()} disabled={starting}>{starting ? 'Generating questions...' : 'Start Interview'}</Button>
-
+                    <Button type="button" onClick={() => void handleStart()} disabled={starting}>
+                        {starting ? 'Generating questions...' : 'Start Interview'}
+                    </Button>
                 </div>
             </section>
         )
@@ -143,10 +154,10 @@ export default function InterviewPage() {
 
     const questions = session.questions
     const currentQuestion = questions[currentStep]
-    const progress = ((currentStep + 1) / questions.length)
+    const progress = (currentStep + 1) / questions.length
 
     const handleAnswerChange = (text: string) => {
-        setAnswers((prev) => ({ ...prev, [currentQuestion.id]: text}))
+        setAnswers((prev) => ({ ...prev, [currentQuestion.id]: text }))
     }
 
     const handleNext = async () => {
@@ -155,12 +166,19 @@ export default function InterviewPage() {
 
         setError(null)
         setSubmitting(true)
-
         try {
             const res = await interviewApi.submitAnswer(session.id, currentQuestion.id, trimmed)
-            if (res.session_status === 'passed' || currentStep >= questions.length - 1) {
+            // EDIT: only navigate to success when `session_status === 'passed'`; handle `'failed'`
+            if (res.session_status === 'passed') {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                await loadCurrentUser()
                 navigate('/interview/success')
+            } else if (res.session_status === 'failed') {
+                sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                setSession(null)
+                setAnswers({})
+                setCurrentStep(0)
+                setError('Your answers did not pass the evaluation. Please try again.')
             } else {
                 setCurrentStep((prev) => prev + 1)
             }
@@ -171,7 +189,6 @@ export default function InterviewPage() {
         }
     }
 
-
     const handleBack = () => {
         if (currentStep > 0 && !submitting) {
             setError(null)
@@ -180,16 +197,17 @@ export default function InterviewPage() {
     }
 
     return (
-        <section className="mx-auto max-w-3xl py-8">
+        <section className="mx-auto max-w-3xl py-8 space-y-6">
             <ProgressBar value={progress} />
 
-            <SectionHeader 
-                title={`Interview - Question ${currentStep + 1} of ${questions.length}`} meta={session.field}
+            <SectionHeader
+                title={`Interview - Question ${currentStep + 1} of ${questions.length}`}
+                meta={session.field}
             />
 
             {error && (
                 <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
-                {error}
+                    {error}
                 </div>
             )}
 
@@ -200,15 +218,17 @@ export default function InterviewPage() {
                     </p>
                 </div>
                 <div>
-                    <label htmlFor="answer" className="block text-sm font-medium text-[#F4F4F7] mb-2">Your answer</label>
-                    <textarea 
+                    <label htmlFor="answer" className="block text-sm font-medium text-[#F4F4F7] mb-2">
+                        Your answer
+                    </label>
+                    <textarea
                         id="answer"
                         value={answers[currentQuestion.id] || ''}
                         onChange={(e) => handleAnswerChange(e.target.value)}
                         disabled={submitting}
                         className="w-full min-h-[160px] resize-none bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors"
                         placeholder="Type your answer here"
-                        rows={6}                    
+                        rows={6}
                     />
                 </div>
                 <div className="flex justify-between pt-4 border-t border-[#2A2B35]">
@@ -216,13 +236,19 @@ export default function InterviewPage() {
                         <Button type="button" variant="ghost" onClick={handleBack} disabled={submitting}>
                             Back
                         </Button>
-                    ) : ( <div/>)}
-                    <Button 
+                    ) : (
+                        <div />
+                    )}
+                    <Button
                         type="button"
                         onClick={() => void handleNext()}
-                        disabled={submitting}                    
+                        disabled={submitting || !answers[currentQuestion.id]?.trim()}
                     >
-                    {submitting ? 'Saving...' : currentStep === questions.length - 1 ? 'Submit Interview' : 'Next'}
+                        {submitting
+                            ? 'Saving...'
+                            : currentStep === questions.length - 1
+                                ? 'Submit Interview'
+                                : 'Next'}
                     </Button>
                 </div>
             </div>
