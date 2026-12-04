@@ -17,11 +17,6 @@ services:
       retries: 15
       start_period: 5s
     network_mode: host
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U TEST -d testdb -p 5432"]
-      interval: 2s
-      timeout: 3s
-      retries: 15
 
 
   backend:
@@ -35,7 +30,7 @@ services:
       DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
     volumes:
       - ./backend/app:/app/app
-    command: sh -c "alembic upgrade head && python scripts/seed_all.py && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+    command: sh -c "alembic upgrade head && python scripts/seed_all.py && uvicorn main:socket_app --host 0.0.0.0 --port 8000 --reload"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=2)"]
       interval: 2s
