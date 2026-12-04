@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { Routes, Route, Outlet } from 'react-router-dom'
+import { Link, Routes, Route, Outlet } from 'react-router-dom'
 import { useAuth, useAuthReady } from './api/api'
+import { useInterviewCooldown } from './hooks/useInterviewCooldown'
 import { startPresence } from './api/presence'
 import { useI18n } from './i18n'
 import Home from './pages/Home'
@@ -19,6 +20,10 @@ import MessagesPage from './pages/MessagesPage'
 import NotificationsPage from './pages/NotificationsPage'
 import SearchPage from './pages/SearchPage'
 import PublicProfilePage from './pages/PublicProfilePage'
+import InterviewPage from './pages/InterviewPage'
+import PendingPage from './pages/PendingPage'
+import SuccessPage from './pages/SuccessPage'
+import FailurePage from './pages/FailurePage'
 import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
@@ -29,6 +34,7 @@ function Shell() {
   const { t } = useI18n()
   const ready = useAuthReady()
   const user = useAuth()
+  const { isFailed, isLocked, compactCountdown } = useInterviewCooldown()
 
   useEffect(() => {
     if (!ready || !user) return
@@ -41,6 +47,21 @@ function Shell() {
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar />
         <main className="flex-1 min-w-0 px-6 flex flex-col">
+          {ready && isFailed && (
+            <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-amber-200">
+                {t('Read-only mode: pass the verification interview to publish posts, comment, or message.')}
+              </span>
+              <Link
+                to={isLocked ? '/interview/failed' : '/interview'}
+                className="font-medium text-amber-300 hover:text-white underline underline-offset-2 shrink-0"
+              >
+                {isLocked
+                  ? t('View cooldown ({time})', { time: compactCountdown })
+                  : t('Retake Interview')}
+              </Link>
+            </div>
+          )}
           {/* Pages fire their own API calls; wait for the cookie session so they
               don't all answer 401 on a fresh load. */}
           {ready ? (
@@ -65,6 +86,7 @@ export default function App() {
       {/* <Route path="/terms" element={<Terms />} /> */}
       <Route path="/Profile" element={<Profile />} />
       <Route path="/oauth-error" element={<OAuthError />} />
+      <Route path="/interview/failed" element={<FailurePage />} />
       <Route element={<Shell />}>
         <Route path="/settings" element={<Setting />} />
         <Route path="/feed" element={<FeedPage />} />
@@ -75,6 +97,9 @@ export default function App() {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/profile/:username" element={<PublicProfilePage />} />
+        <Route path="/interview" element={<InterviewPage />} />
+        <Route path="/interview/pending" element={<PendingPage />} />
+        <Route path="/interview/success" element={<SuccessPage />} />
       </Route>
     </Routes>
   )

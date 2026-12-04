@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAuthReady } from '../api/api'
+import { useInterviewCooldown } from '../hooks/useInterviewCooldown'
 import Button from '../components/ui/Button'
 import ProgressBar from '../components/ui/ProgressBar'
 import SectionHeader from '../components/ui/SectionHeader'
@@ -39,6 +41,12 @@ export default function InterviewPage() {
     const [currentStep, setCurrentStep] = useState(0)
     const [answers, setAnswers] = useState<Record<number, string>>({})
     const navigate = useNavigate()
+    const ready = useAuthReady()
+    const { isLocked } = useInterviewCooldown()
+
+    if (ready && isLocked) {
+        return <Navigate to="/interview/failed" replace />
+    }
 
 
     const currentQuestion = QUESTIONS[currentStep]

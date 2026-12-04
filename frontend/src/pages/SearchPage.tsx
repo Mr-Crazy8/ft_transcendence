@@ -136,6 +136,7 @@ export default function SearchPage() {
             navigate('/login')
             return
         }
+        if (currentUser.interview_status === 'failed') return
         if (targetUser.id === currentUser.id) return
         setMessagingUserId(targetUser.id)
         try {
@@ -370,7 +371,7 @@ export default function SearchPage() {
                                                         </div>
                                                     </Link>
 
-                                                    {!isSelf && (
+                                                    {!isSelf && currentUser?.interview_status !== 'failed' && (
                                                         <button
                                                             type="button"
                                                             disabled={messagingUserId === u.id}

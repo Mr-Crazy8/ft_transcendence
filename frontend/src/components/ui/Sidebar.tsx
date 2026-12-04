@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { api, setAccessToken, setCurrentUser } from '../../api/api'
+import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 
 type SidebarLinkProps = {
@@ -42,6 +43,7 @@ async function logout() {
 
 export default function Sidebar() {
     const { t } = useI18n()
+    const { isFailed, isLocked, compactCountdown } = useInterviewCooldown()
     return (
         <aside className="w-full md:w-64 flex flex-row md:flex-col bg-[#14151C] border-b md:border-b-0 md:border-e border-[#2a2b35] shrink-0 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
             <nav className="flex-1 p-4 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
@@ -100,7 +102,68 @@ export default function Sidebar() {
                     }
                 />
 
+                {isFailed && (
+                    <Link
+                        to={isLocked ? '/interview/failed' : '/interview'}
+                        title={isLocked ? t('Retake locked ({time})', { time: compactCountdown }) : t('Retake Interview')}
+                        className={`shrink-0 md:hidden px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border ${
+                            isLocked
+                                ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                                : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40'
+                        }`}
+                    >
+                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                            {isLocked ? (
+                                <>
+                                    <circle cx="12" cy="12" r="9" />
+                                    <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
+                                </>
+                            ) : (
+                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" strokeLinecap="round" strokeLinejoin="round" />
+                            )}
+                        </svg>
+                        <span className="font-mono">{isLocked ? compactCountdown : t('Retake')}</span>
+                    </Link>
+                )}
+
             </nav>
+
+            {isFailed && (
+                <div className="hidden md:block px-4 pb-3">
+                    <Link
+                        to={isLocked ? '/interview/failed' : '/interview'}
+                        className={`block rounded-xl p-3.5 border transition-colors ${
+                            isLocked
+                                ? 'bg-[#19171B] border-amber-500/25 hover:border-amber-500/45'
+                                : 'bg-indigo-500/10 border-indigo-500/35 hover:bg-indigo-500/15'
+                        }`}
+                    >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                            <span
+                                className={`text-[10px] font-semibold uppercase tracking-wider ${
+                                    isLocked ? 'text-amber-400' : 'text-indigo-300'
+                                }`}
+                            >
+                                {isLocked ? t('Read-Only Mode') : t('Verification Ready')}
+                            </span>
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    isLocked ? 'bg-amber-400' : 'bg-emerald-400'
+                                }`}
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <p className="text-xs font-medium text-[#F4F4F7]">
+                            {t('Retake Interview')}
+                        </p>
+                        <p className="text-[11px] text-[#9E9EA7] mt-0.5 font-mono">
+                            {isLocked
+                                ? t('Unlocks in {time}', { time: compactCountdown })
+                                : t('Cooldown complete — start now')}
+                        </p>
+                    </Link>
+                </div>
+            )}
 
             <div className="p-2 md:p-4 md:border-t border-[#2a2b35]">
                 <button

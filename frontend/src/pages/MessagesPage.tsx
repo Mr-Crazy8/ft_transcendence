@@ -22,7 +22,9 @@ export default function MessagesPage() {
         Number.isInteger(initialConvId) && initialConvId > 0 ? initialConvId : null
     )
     const [messages, setMessages] = useState<MessageResponse[]>([])
+    const [sendError, setSendError] = useState<string | null>(null)
     const joinedConversationId = useRef<number | null>(null)
+    const isFailed = user?.interview_status === 'failed'
 
     useEffect(() => {
         const paramId = Number(searchParams.get('conversation'))
@@ -46,13 +48,18 @@ export default function MessagesPage() {
         }
         const handleNewConversation = () => { chatApi.fetchConversations().then(setConversations).catch(console.error) }
         const handleConnect = () => { if (joinedConversationId.current !== null) socketManager.emit('conversation:join', { conversation_id: joinedConversationId.current }) }
+        const handleMessageError = (payload: { detail?: string }) => {
+            setSendError(payload?.detail || t('Read-only mode: pass the verification interview to send messages.'))
+        }
         socketManager.on('message:new', handleNewMessage)
         socketManager.on('conversation:new', handleNewConversation)
         socketManager.on('connect', handleConnect)
+        socketManager.on('message:error', handleMessageError)
         return () => {
             socketManager.off('message:new', handleNewMessage)
             socketManager.off('conversation:new', handleNewConversation)
             socketManager.off('connect', handleConnect)
+            socketManager.off('message:error', handleMessageError)
         }
     }, [currentUserId])
 
@@ -106,10 +113,22 @@ export default function MessagesPage() {
                         <div className="text-center text-xs text-[#5D5E6B] py-8">{t('NO messages yet. Start the conversation!')}</div>
                     )}
                 </div>
-                <MessageComposer onSendMessage={(text) => {
-                    if (!selectedConversationId) return
-                    socketManager.emit('message:send', { conversation_id: selectedConversationId, content: text })
-                }} />
+                {sendError && (
+                    <div className="px-4 py-2 text-xs text-red-400 bg-red-500/10 border-t border-red-500/20">
+                        {sendError}
+                    </div>
+                )}
+                {isFailed ? (
+                    <div className="p-4 border-t border-[#2A2B35] bg-[#1A1B22] text-xs text-amber-300 text-center">
+                        {t('Read-only mode: pass the verification interview to send messages.')}
+                    </div>
+                ) : (
+                    <MessageComposer onSendMessage={(text) => {
+                        if (!selectedConversationId) return
+                        setSendError(null)
+                        socketManager.emit('message:send', { conversation_id: selectedConversationId, content: text })
+                    }} />
+                )}
             </div>
         </div>
     )

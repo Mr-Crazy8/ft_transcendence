@@ -416,6 +416,22 @@ const ar: Record<string, string> = {
   'Online': 'متصل',
   'Offline': 'غير متصل',
 
+  // Interview
+  'Interview Complete': 'اكتملت المقابلة',
+  'Verified': 'تم التوثيق',
+  'Your AI interview has been verified successfully.': 'تم توثيق مقابلة الذكاء الاصطناعي الخاصة بك بنجاح.',
+  'Browse Feed': 'تصفح الخلاصة',
+  'Create Post': 'إنشاء منشور',
+  'Interview Not Passed': 'لم يتم اجتياز المقابلة',
+  'Verification Unsuccessful': 'فشل التوثيق',
+  'Your AI interview did not meet the verification threshold this time. Review the areas below and try again when you are ready.':
+    'لم تستوفِ مقابلة الذكاء الاصطناعي حدّ التوثيق هذه المرة. راجع الملاحظات أدناه وحاول مجدداً عندما تكون مستعداً.',
+  'Score: {score}%': 'النتيجة: {score}%',
+  'You can retake the interview after {date}.': 'يمكنك إعادة المقابلة بعد {date}.',
+  'Feedback Summary': 'ملخص الملاحظات',
+  'Retake Interview': 'إعادة المقابلة',
+  'Back to Feed': 'العودة إلى الخلاصة',
+
   // 2FA
   'Two-Factor Authentication (2FA)': 'المصادقة الثنائية (2FA)',
   'Protect your account with a 6-digit code from an authenticator app (Google Authenticator, Authy, 1Password).':
@@ -462,6 +478,48 @@ const ar: Record<string, string> = {
     'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة لإتمام تسجيل الدخول.',
   'Verify & Log In': 'تحقق وسجّل الدخول',
   'Back to login': 'العودة لتسجيل الدخول',
+  'VERIFICATION / INTERVIEW': 'التحقق / المقابلة',
+  'Assessment Score': 'نتيجة التقييم',
+  'How to Prepare for Your Next Attempt': 'كيف تستعد للمحاولة القادمة',
+  'Walk through your reasoning step by step instead of jumping straight to the final answer.':
+    'اشرح خطوات تفكيرك بالتدريج بدلاً من الانتقال مباشرة إلى الإجابة النهائية.',
+  'Back up your points with concrete examples from projects or systems you have worked on.':
+    'ادعم نقاطك بأمثلة واقعية من مشاريع أو أنظمة عملت عليها.',
+  'Address trade-offs, edge cases, and failure modes when explaining your approach.':
+    'تطرّق إلى المفاضلات والحالات الحدّية وأنماط الأعطال عند شرح مقاربتك.',
+  'Read-Only Access': 'وضع القراءة فقط',
+  'Your AI interview did not meet the verification threshold this time. While unverified, your account is in read-only mode—you can still browse posts, search, and manage your settings.':
+    'لم تستوفِ مقابلة الذكاء الاصطناعي حدّ التوثيق هذه المرة. حسابك حالياً في وضع القراءة فقط — لا يزال بإمكانك تصفح المنشورات والبحث وإدارة إعداداتك.',
+  'Days': 'أيام',
+  'Hours': 'ساعات',
+  'Minutes': 'دقائق',
+  'Seconds': 'ثوانٍ',
+  'Next retake unlocks in': 'تُفتح المحاولة القادمة بعد',
+  'Cooldown complete — you can retake the interview now.': 'انتهت فترة الانتظار — يمكنك إعادة المقابلة الآن.',
+  'Attempt #{count} · Current wait: {current}h (doubles to {next}h if failed again).':
+    'المحاولة رقم {count} · الانتظار الحالي: {current} ساعة (يتضاعف إلى {next} ساعة عند الإخفاق مجدداً).',
+  'Locked ({time})': 'مقفل ({time})',
+  'Browse Feed (Read-Only)': 'تصفح الخلاصة (قراءة فقط)',
+  'Retake locked ({time})': 'إعادة المقابلة مقفلة ({time})',
+  'Retake': 'إعادة',
+  'Read-Only Mode': 'وضع القراءة فقط',
+  'Verification Ready': 'جاهز للتوثيق',
+  'Unlocks in {time}': 'يُفتح بعد {time}',
+  'Cooldown complete — start now': 'انتهى الانتظار — ابدأ الآن',
+  'Read-only mode: pass the verification interview to publish posts, comment, or message.':
+    'وضع القراءة فقط: اجتز مقابلة التوثيق لنشر المنشورات أو التعليق أو المراسلة.',
+  'View cooldown ({time})': 'عرض وقت الانتظار ({time})',
+  'Publishing is disabled while your account is in read-only mode.':
+    'النشر معطّل بينما حسابك في وضع القراءة فقط.',
+  'View Status': 'عرض الحالة',
+  'Read-only mode: pass the verification interview to interact.':
+    'وضع القراءة فقط: اجتز مقابلة التوثيق للتفاعل.',
+  'Read-only mode: pass the verification interview to post or interact.':
+    'وضع القراءة فقط: اجتز مقابلة التوثيق للنشر أو التفاعل.',
+  'Read-only mode: pass the verification interview to join the discussion.':
+    'وضع القراءة فقط: اجتز مقابلة التوثيق للمشاركة في النقاش.',
+  'Read-only mode: pass the verification interview to send messages.':
+    'وضع القراءة فقط: اجتز مقابلة التوثيق لإرسال الرسائل.',
 }
 
 const fr: Record<string, string> = {
@@ -875,6 +933,22 @@ const fr: Record<string, string> = {
   'Online': 'En ligne',
   'Offline': 'Hors ligne',
 
+  // Interview
+  'Interview Complete': 'Entretien terminé',
+  'Verified': 'Vérifié',
+  'Your AI interview has been verified successfully.': 'Votre entretien IA a été vérifié avec succès.',
+  'Browse Feed': 'Parcourir le fil',
+  'Create Post': 'Créer une publication',
+  'Interview Not Passed': 'Entretien non validé',
+  'Verification Unsuccessful': 'Vérification échouée',
+  'Your AI interview did not meet the verification threshold this time. Review the areas below and try again when you are ready.':
+    'Votre entretien IA n’a pas atteint le seuil de vérification cette fois-ci. Consultez les points ci-dessous et réessayez lorsque vous serez prêt.',
+  'Score: {score}%': 'Score : {score}%',
+  'You can retake the interview after {date}.': 'Vous pourrez repasser l’entretien après le {date}.',
+  'Feedback Summary': 'Résumé des retours',
+  'Retake Interview': 'Repasser l’entretien',
+  'Back to Feed': 'Retour au fil',
+
   // 2FA
   'Two-Factor Authentication (2FA)': 'Authentification à deux facteurs (2FA)',
   'Protect your account with a 6-digit code from an authenticator app (Google Authenticator, Authy, 1Password).':
@@ -921,6 +995,48 @@ const fr: Record<string, string> = {
     'Saisissez le code à 6 chiffres de votre application pour terminer la connexion.',
   'Verify & Log In': 'Vérifier et se connecter',
   'Back to login': 'Retour à la connexion',
+  'VERIFICATION / INTERVIEW': 'VÉRIFICATION / ENTRETIEN',
+  'Assessment Score': 'Score de l’évaluation',
+  'How to Prepare for Your Next Attempt': 'Comment préparer votre prochaine tentative',
+  'Walk through your reasoning step by step instead of jumping straight to the final answer.':
+    'Expliquez votre raisonnement étape par étape au lieu d’aller directement à la réponse finale.',
+  'Back up your points with concrete examples from projects or systems you have worked on.':
+    'Appuyez vos arguments avec des exemples concrets issus de projets ou systèmes sur lesquels vous avez travaillé.',
+  'Address trade-offs, edge cases, and failure modes when explaining your approach.':
+    'Abordez les compromis, les cas limites et les scénarios de panne en expliquant votre approche.',
+  'Read-Only Access': 'Accès lecture seule',
+  'Your AI interview did not meet the verification threshold this time. While unverified, your account is in read-only mode—you can still browse posts, search, and manage your settings.':
+    'Votre entretien IA n’a pas atteint le seuil de vérification cette fois-ci. En attendant, votre compte est en mode lecture seule — vous pouvez toujours parcourir les publications, rechercher et gérer vos paramètres.',
+  'Days': 'Jours',
+  'Hours': 'Heures',
+  'Minutes': 'Minutes',
+  'Seconds': 'Secondes',
+  'Next retake unlocks in': 'Prochaine tentative disponible dans',
+  'Cooldown complete — you can retake the interview now.': 'Délai écoulé — vous pouvez repasser l’entretien maintenant.',
+  'Attempt #{count} · Current wait: {current}h (doubles to {next}h if failed again).':
+    'Tentative n°{count} · Attente actuelle : {current}h (doublée à {next}h en cas de nouvel échec).',
+  'Locked ({time})': 'Verrouillé ({time})',
+  'Browse Feed (Read-Only)': 'Parcourir le fil (lecture seule)',
+  'Retake locked ({time})': 'Nouvelle tentative verrouillée ({time})',
+  'Retake': 'Repasser',
+  'Read-Only Mode': 'Mode lecture seule',
+  'Verification Ready': 'Prêt pour vérification',
+  'Unlocks in {time}': 'Disponible dans {time}',
+  'Cooldown complete — start now': 'Délai terminé — commencer',
+  'Read-only mode: pass the verification interview to publish posts, comment, or message.':
+    'Mode lecture seule : réussissez l’entretien de vérification pour publier, commenter ou envoyer des messages.',
+  'View cooldown ({time})': 'Voir le délai ({time})',
+  'Publishing is disabled while your account is in read-only mode.':
+    'La publication est désactivée tant que votre compte est en mode lecture seule.',
+  'View Status': 'Voir le statut',
+  'Read-only mode: pass the verification interview to interact.':
+    'Mode lecture seule : réussissez l’entretien de vérification pour interagir.',
+  'Read-only mode: pass the verification interview to post or interact.':
+    'Mode lecture seule : réussissez l’entretien de vérification pour publier ou interagir.',
+  'Read-only mode: pass the verification interview to join the discussion.':
+    'Mode lecture seule : réussissez l’entretien de vérification pour participer à la discussion.',
+  'Read-only mode: pass the verification interview to send messages.':
+    'Mode lecture seule : réussissez l’entretien de vérification pour envoyer des messages.',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

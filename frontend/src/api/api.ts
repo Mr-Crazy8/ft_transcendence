@@ -15,6 +15,12 @@ export type AuthUser = {
 	expertise: string | null
 	totp_enabled?: boolean
 	has_password?: boolean
+	interview_status?: 'passed' | 'failed' | 'pending' | 'unverified'
+	interview_fail_count?: number
+	interview_retry_after?: string | null
+	interview_last_score?: number | null
+	interview_last_feedback?: string[]
+	interview_last_reason?: string | null
 }
 const skipRefPaths = new Set<string>(['/auth/login', '/auth/2fa/login', '/auth/register', '/auth/refresh'])
 

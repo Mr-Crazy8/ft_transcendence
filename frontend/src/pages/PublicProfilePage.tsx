@@ -89,6 +89,7 @@ export default function PublicProfilePage() {
     }
 
     const isSelf = currentUser?.id === profile.id
+    const isFailed = currentUser?.interview_status === 'failed'
     const isOnline = isSelf || (currentUser ? liveOnline : Boolean(profile.is_online))
     const handle = `@${profile.username.toLowerCase().replace(/\s+/g, '')}`
     const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, {
@@ -140,7 +141,7 @@ export default function PublicProfilePage() {
                             >
                                 {t('Edit profile')}
                             </Link>
-                        ) : (
+                        ) : !isFailed ? (
                             <button
                                 type="button"
                                 disabled={openingChat}
@@ -149,7 +150,7 @@ export default function PublicProfilePage() {
                             >
                                 {openingChat ? t('Opening...') : t('Message')}
                             </button>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 

@@ -1,4 +1,5 @@
 import Avatar from '../Avatar'
+import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 
 
@@ -19,6 +20,7 @@ export default function AuthorBlock({
     onFollow,
 }: AuthorBlockProps) {
     const { t } = useI18n()
+    const { isFailed } = useInterviewCooldown()
 
     return (
         <div className="flex items-center  justify-between gap-4  border-b border-[#2A2B35] pb-6 pt-2">
@@ -35,7 +37,7 @@ export default function AuthorBlock({
                     )}
                 </div>
             </div>
-            {onFollow && (
+            {onFollow && !isFailed && (
                 <button 
                     type="button"
                     onClick={onFollow}

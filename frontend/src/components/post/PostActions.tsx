@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import IconButton from '../ui/IconButton'
+import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 
 
@@ -10,6 +11,7 @@ type PostActionsProps = {
 
 export default function PostActions({ likes, comments}: PostActionsProps) {
     const { t } = useI18n()
+    const { isFailed } = useInterviewCooldown()
     const [liked, setLiked] = useState(false)
     const [bookmarked, setBookmarked] = useState(false)
 
@@ -18,14 +20,22 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
             <div className="flex items-center gap-6">
                 <button
                     type="button"
+                    disabled={isFailed}
+                    title={isFailed ? t('Read-only mode: pass the verification interview to interact.') : undefined}
                     aria-label={liked ? t('Unlike') : t('Like')}
                     aria-pressed={liked}
                     onClick={(event) => {
                         event.stopPropagation()
+                        if (isFailed) return
                         setLiked((value) => !value)
                     }}
-                    className={`flex items-center gap-1.5 transition-colors cursor-pointer
-                        ${liked ? 'text-[#EF4444]': 'hover:text-[#F4F4F7]'}`}
+                    className={`flex items-center gap-1.5 transition-colors ${
+                        isFailed
+                            ? 'opacity-50 cursor-not-allowed'
+                            : liked
+                              ? 'text-[#EF4444] cursor-pointer'
+                              : 'hover:text-[#F4F4F7] cursor-pointer'
+                    }`}
                     >
                     
                     <svg
@@ -67,24 +77,26 @@ export default function PostActions({ likes, comments}: PostActionsProps) {
                         <span>{comments}</span>
                 </button>
             </div>
-            <IconButton
-                label={bookmarked ? t('Remove bookmark') : t('Bookmark')}
-                onClick={() => setBookmarked((value) => !value)}
-            >
-                <svg 
-                    className={`w-4 h-4 ${bookmarked ? 'text-[#6C63FF]' : ''}`}
-                    viewBox="0 0 24 24"
-                    fill={bookmarked ? 'currentColor' : 'none'}
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                    >
-                        <path 
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-                            />
-                </svg>
-            </IconButton>
+            {!isFailed && (
+                <IconButton
+                    label={bookmarked ? t('Remove bookmark') : t('Bookmark')}
+                    onClick={() => setBookmarked((value) => !value)}
+                >
+                    <svg 
+                        className={`w-4 h-4 ${bookmarked ? 'text-[#6C63FF]' : ''}`}
+                        viewBox="0 0 24 24"
+                        fill={bookmarked ? 'currentColor' : 'none'}
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                        >
+                            <path 
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                                />
+                    </svg>
+                </IconButton>
+            )}
         </div>
     )
 }
