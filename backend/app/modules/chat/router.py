@@ -6,6 +6,7 @@ from modules.auth.session import get_current_user
 from socket_manager import sio
 
 from modules.chat.service import ConversationService, MessageService, NotificationService
+from modules.chat.socket_handlers import get_online_user_ids
 from modules.chat.schemas import (
     ConversationResponse,
     ConversationParticipantResponse,
@@ -18,6 +19,11 @@ from modules.chat.schemas import (
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
+
+@router.get("/presence")
+async def get_presence(_current_user: User = Depends(get_current_user)):
+    return {"online_user_ids": get_online_user_ids()}
+
 
 @router.get("/conversations", response_model=list[ConversationResponse])
 async def get_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

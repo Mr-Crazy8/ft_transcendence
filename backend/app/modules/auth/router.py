@@ -436,6 +436,7 @@ def oauth_fail(reason: str) -> RedirectResponse:
 def get_public_profile(username: str, db: Session = Depends(get_db)):
     from sqlalchemy import func
     from modules.posts.model import Post
+    from modules.chat.socket_handlers import is_user_online
 
     target = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if target is None:
@@ -448,6 +449,7 @@ def get_public_profile(username: str, db: Session = Depends(get_db)):
         "expertise": target.expertise,
         "created_at": target.created_at,
         "post_count": post_count,
+        "is_online": is_user_online(target.id),
     }
 
 

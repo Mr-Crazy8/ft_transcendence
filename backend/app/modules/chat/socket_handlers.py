@@ -12,6 +12,14 @@ active_connections: dict[int, set[str]] = {} # user_id -> set of socket session 
 sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
 
 
+def get_online_user_ids() -> list[int]:
+    return [uid for uid, sids in active_connections.items() if sids]
+
+
+def is_user_online(user_id: int) -> bool:
+    return bool(active_connections.get(user_id))
+
+
 # ── CHANGED: socket auth now uses the Stack A access token (Bearer/JWT) ──
 # The token arrives in the Socket.IO handshake `auth` payload, or as a
 # `?token=...` query parameter fallback on the websocket/polling transport.
@@ -40,20 +48,35 @@ async def connect(sid, environ, auth: dict | None = None):
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
+    was_offline = not active_connections.get(user_id)
     if user_id not in active_connections:
         active_connections[user_id] = set()
     active_connections[user_id].add(sid)
     await sio.enter_room(sid, f"user_{user_id}")
+    await sio.emit("presence:snapshot", {"online_user_ids": get_online_user_ids()}, to=sid)
+    if was_offline:
+        await sio.emit("presence:update", {"user_id": user_id, "online": True}, skip_sid=sid)
 
 
 @sio.on("disconnect")
 async def disconnect(sid: str):
     user_id = sid_to_user_id.pop(sid, None)
+    went_offline = False
     if user_id and user_id in active_connections:
         active_connections[user_id].discard(sid)
         if not active_connections[user_id]:
             del active_connections[user_id]
+            went_offline = True
+    if went_offline and user_id is not None:
+        await sio.emit("presence:update", {"user_id": user_id, "online": False})
     print(f"[Socket] User {user_id} disconnected (sid: {sid})")
+
+
+@sio.on("presence:sync")
+async def presence_sync(sid: str, _data: dict | None = None):
+    if sid not in sid_to_user_id:
+        return
+    await sio.emit("presence:snapshot", {"online_user_ids": get_online_user_ids()}, to=sid)
 
 @sio.on("conversation:join")
 async def join_conversation(sid: str, data: dict):
