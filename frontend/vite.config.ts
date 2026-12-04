@@ -47,6 +47,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         ws: true,
+        bypass(req) {
+          if (req.headers.accept?.includes('text/html')) {
+            return '/index.html'
+          }
+        },
       },
     },
   },
