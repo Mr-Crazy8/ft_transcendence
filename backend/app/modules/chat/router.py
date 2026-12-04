@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from databases import get_db
 from modules.auth.models import user as User
-from modules.auth.session import get_current_user
+from modules.auth.session import get_current_user, require_not_failed
 from socket_manager import sio
 
 from modules.chat.service import ConversationService, MessageService, NotificationService
@@ -115,7 +115,7 @@ async def mark_notification_as_read(notification_id: int, db: Session = Depends(
 
 
 @router.post("/conversations", response_model=ConversationResponse)
-async def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+async def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
     conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
     return ConversationResponse(

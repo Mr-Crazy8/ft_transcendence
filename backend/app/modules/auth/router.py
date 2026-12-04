@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from modules.auth.session import delete_session, get_current_user, set_refresh_cookie_simple
+from modules.interview.failure_service import serialize_user_interview_fields
 from modules.auth.functions import Checker, hash_pass, check_pass
 from datetime import timezone, datetime, timedelta
 import secrets
@@ -156,6 +157,7 @@ def me(current_user: user = Depends(get_current_user)):
         "expertise": current_user.expertise,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
+        **serialize_user_interview_fields(current_user),
     }
 
 

@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from databases import session
-from modules.auth.models import user as User
+from modules.auth.models import InterviewStatus, user as User
 from modules.auth.session import read_token
 from socket_manager import sio
 from modules.chat.models import ConversationParticipant
@@ -122,11 +122,18 @@ async def send_message(sid: str, data: dict):
         return
     db = session()
     try:
+        sender = db.get(User, user_id)
+        if not sender or sender.interview_status == InterviewStatus.FAILED.value:
+            await sio.emit(
+                "message:error",
+                {"detail": "Read-only mode: pass the verification interview to send messages."},
+                to=sid,
+            )
+            return
         if not ConversationService.is_participant(db, conversation_id, user_id):
             return
         message = MessageService.create(db, conversation_id, user_id, content)
         room = f"conversation_{conversation_id}"
-        sender = db.get(User, user_id)
 
         payload = {
             "id": message.id,
@@ -156,6 +163,13 @@ async def typing_start(sid: str, data: dict):
     user_id = sid_to_user_id.get(sid)
     conversation_id = data.get("conversation_id")
     if user_id and conversation_id:
+        db = session()
+        try:
+            user_status = db.scalar(select(User.interview_status).where(User.id == user_id))
+            if user_status is None or user_status == InterviewStatus.FAILED.value:
+                return
+        finally:
+            db.close()
         room = f"conversation_{conversation_id}"
         await sio.emit("typing", {"conversation_id": conversation_id, "user_id": user_id, "is_typing": True}, room=room, skip_sid=sid)
         print(f"[Socket] User {user_id} started typing in room {room}")

@@ -49,8 +49,16 @@ class SessionResultOut(BaseModel):
     answer: AnswerOut
     model_config = ConfigDict(from_attributes=True)
 
-    # Answer saved
-    # in_progress or passed
-    # The answer just saved
 
-    
+class InterviewStatusOut(BaseModel):
+    status: str
+    fail_count: int
+    retry_after: str | None = None
+    remaining_seconds: int
+    can_retake: bool
+    can_interact: bool
+    current_cooldown_hours: int
+    next_cooldown_hours: int
+    score: int | None = None
+    feedback: list[str] = Field(default_factory=list)
+    reason: str | None = None

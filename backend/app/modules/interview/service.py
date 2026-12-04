@@ -3,7 +3,9 @@ from modules.interview.models import InterviewSession, Question, Answer
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from datetime import datetime, timezone
+from modules.auth.models import user as User
 from modules.interview.ai_service import generate_questions
+from modules.interview.failure_service import assert_can_retake
 
 # InterviewSession.user_id = user_id assigns to the class. Calling InterviewSession(...)
 #  creates one interview object. Inside the parentheses, field=field means “set this object’s 
@@ -11,6 +13,10 @@ from modules.interview.ai_service import generate_questions
 # the standalone field=field, which just assigns the local variable to itself.
 
 def start_session(db: Session, user_id: int, field: str) -> InterviewSession:
+    db_user = db.get(User, user_id)
+    if db_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    assert_can_retake(db_user)
     try:
         # generate three questions
         question_texts = generate_questions(field)

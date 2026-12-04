@@ -1,14 +1,48 @@
 # define the shape of data returned by an API.
+from enum import StrEnum
 from databases import Base
 from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
-from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    select,
+    text,
+)
+
+
+class InterviewStatus(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+    PENDING = "pending"
+    UNVERIFIED = "unverified"
 
 
 class user(Base):
     __tablename__ = "USERS"
+    __table_args__ = (
+        CheckConstraint(
+            "interview_status IN ('passed', 'failed', 'pending', 'unverified')",
+            name="ck_users_interview_status",
+        ),
+        CheckConstraint(
+            "interview_fail_count >= 0",
+            name="ck_users_interview_fail_count_nonneg",
+        ),
+        CheckConstraint(
+            "interview_last_score IS NULL OR (interview_last_score >= 0 AND interview_last_score <= 100)",
+            name="ck_users_interview_score_range",
+        ),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
     token: Mapped[int] = mapped_column(default=0, nullable=False)
     username: Mapped[str] = mapped_column(String(20), unique=True)
@@ -23,6 +57,22 @@ class user(Base):
     expertise: Mapped[str | None] = mapped_column(String(40), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
+    interview_status: Mapped[str] = mapped_column(
+        String(20),
+        default=InterviewStatus.PASSED.value,
+        server_default=text("'passed'"),
+        index=True,
+        nullable=False,
+    )
+    interview_fail_count: Mapped[int] = mapped_column(
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+    interview_retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    interview_last_score: Mapped[int | None] = mapped_column(nullable=True)
+    interview_last_feedback: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    interview_last_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 # In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.
