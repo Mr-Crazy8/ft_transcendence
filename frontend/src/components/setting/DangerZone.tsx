@@ -1,23 +1,22 @@
 import type { FormEvent } from 'react'
 import { useI18n } from '../../i18n'
-import PasswordInput from '../ui/PasswordInput'
 
 const dangerInputBase =
   'bg-[#12141a] text-xs text-gray-200 placeholder-gray-500 border border-[#232733] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors'
 
 type Props = {
-  deletePassword: string
+  deleteConf: string
   deleteMsg: { type: 'ok' | 'err'; text: string } | null
   busy: null | 'username' | 'password' | 'delete' | 'avatar'
-  setDeletePassword: (value: string) => void
+  setDeleteConf: (value: string) => void
   deleteAccount: (e: FormEvent) => void
 }
 
 export default function DangerZone({
-  deletePassword,
+  deleteConf,
   deleteMsg,
   busy,
-  setDeletePassword,
+  setDeleteConf,
   deleteAccount,
 }: Props) {
   const { t } = useI18n()
@@ -31,18 +30,20 @@ export default function DangerZone({
       </div>
 
       <form onSubmit={deleteAccount} className="flex items-center gap-3">
-        <PasswordInput
-          placeholder={t('Confirm with your password')}
-          value={deletePassword}
-          onChange={(e) => setDeletePassword(e.target.value)}
+        <input
+          type="text"
+          placeholder={t('Type "Delete Account" and then confirm')}
+          value={deleteConf}
+          onChange={(e) => setDeleteConf(e.target.value)}
           required
-          minLength={8}
-          wrapperClassName="flex-1"
-          className={`w-full ${dangerInputBase}`}
+          // minLength={8}
+          pattern="Delete Account"
+          autoComplete="off"
+          className={`flex-1 ${dangerInputBase}`}
         />
         <button
           type="submit"
-          disabled={busy !== null}
+          disabled={busy !== null || deleteConf !== 'Delete Account'}
           className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors"
         >
           {busy === 'delete' ? t('Deleting...') : t('Delete')}

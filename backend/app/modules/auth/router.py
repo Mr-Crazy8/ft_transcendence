@@ -185,8 +185,11 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
 @router.post("/delete", status_code=200) 
 def delete(data: deletes, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
-    if not check_pass(data.password, current_user.password):
-        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    # if not check_pass(data.password, current_user.password):
+    #     raise HTTPException(status_code=401, detail="Current password is incorrect")
+    if data.confirm != "Delete Account":
+        raise HTTPException(status_code=400, detail='Type "Delete Account" and confirm')
+
     avatar_file = UPLOAD_AVATAR / Path(current_user.avatar_url).name if current_user.avatar_url else None
     try:
         db.delete(current_user)

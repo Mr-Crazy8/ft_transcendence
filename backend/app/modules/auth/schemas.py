@@ -68,15 +68,16 @@ class send_m(BaseModel):
     email: Email
 
 class deletes(BaseModel):
-    password: str=Field(min_length=8, max_length=72)
+    confirm: str
+    # password: str=Field(min_length=8, max_length=72)
 
 # ghyr zaida hna
-    @field_validator("password")
-    @classmethod
-    def c(cls, v: str) -> str:
-        if len(v.encode()) > 72:
-            raise ValueError("Password is too long")
-        return v
+    # @field_validator("password")
+    # @classmethod
+    # def c(cls, v: str) -> str:
+    #     if len(v.encode()) > 72:
+    #         raise ValueError("Password is too long")
+    #     return v
 
 
 class user_login(BaseModel):

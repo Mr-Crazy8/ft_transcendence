@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { api, setAccessToken, setCurrentUser } from '../../api/api'
+// import { api, setAccessToken, setCurrentUser } from '../../api/api'
+import { logout } from '../../api/api'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 
@@ -29,17 +30,17 @@ function SidebarLink({ to, label, icon, end }: SidebarLinkProps) {
 
 const iconClass = 'w-4.5 h-4.5 shrink-0'
 
-async function logout() {
-    try {
-        await api('/auth/logout', { method: 'POST' })
-    } catch (err) {
-        console.error('Failed to logout', err)
-    } finally {
-        setAccessToken(null)
-        setCurrentUser(null)
-        window.location.href = '/login'
-    }
-}
+// async function logout() {
+//     try {
+//         await api('/auth/logout', { method: 'POST' })
+//     } catch (err) {
+//         console.error('Failed to logout', err)
+//     } finally {
+//         setAccessToken(null)
+//         setCurrentUser(null)
+//         window.location.href = '/login'
+//     }
+// }
 
 export default function Sidebar() {
     const { t } = useI18n()

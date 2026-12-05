@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Avatar from '../Avatar'
 import LanguageToggle from './LanguageToggle'
 import SearchBar from './SearchBar'
 import { useI18n } from '../../i18n'
-import { useAuth, setAccessToken, setCurrentUser } from '../../api/api'
+import { useAuth, logout} from '../../api/api'
 
 export default function TopNavbar() {
     const { t } = useI18n()
     const user = useAuth()
-    const navigate = useNavigate()
+    // const navigate = useNavigate()
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -24,11 +24,12 @@ export default function TopNavbar() {
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [])
 
-    const handleLogout = () => {
-        setAccessToken(null)
-        setCurrentUser(null)
-        navigate('/login')
-    }
+    const handleLogout = () => void logout()
+    // const handleLogout = () => {
+    //     setAccessToken(null)
+    //     setCurrentUser(null)
+    //     navigate('/login')
+    // }
 
     return (
         <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-6 flex items-center justify-between">
