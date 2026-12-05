@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { useI18n } from '../../i18n'
+import PasswordInput from '../ui/PasswordInput'
 
 const dangerInputBase =
   'bg-[#12141a] text-xs text-gray-200 placeholder-gray-500 border border-[#232733] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors'
@@ -30,14 +31,14 @@ export default function DangerZone({
       </div>
 
       <form onSubmit={deleteAccount} className="flex items-center gap-3">
-        <input
-          type="password"
+        <PasswordInput
           placeholder={t('Confirm with your password')}
           value={deletePassword}
           onChange={(e) => setDeletePassword(e.target.value)}
           required
           minLength={8}
-          className={`flex-1 ${dangerInputBase}`}
+          wrapperClassName="flex-1"
+          className={`w-full ${dangerInputBase}`}
         />
         <button
           type="submit"

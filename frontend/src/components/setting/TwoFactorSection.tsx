@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, setAccessToken } from '../../api/api'
 import { apiError } from '../../api/functions'
 import { useI18n } from '../../i18n'
+import PasswordInput from '../ui/PasswordInput'
 
 type TwoFactorSectionProps = {
   enabled: boolean
@@ -294,9 +295,8 @@ export default function TwoFactorSection({
                 <label htmlFor="totp-disable-password" className="block text-xs text-gray-300 mb-1.5">
                   {t('Current password')}
                 </label>
-                <input
+                <PasswordInput
                   id="totp-disable-password"
-                  type="password"
                   autoComplete="current-password"
                   value={disablePassword}
                   onChange={(e) => setDisablePassword(e.target.value)}
