@@ -1,5 +1,6 @@
 import { client } from "./client";
-import type { Comment, Post, PostBlock } from "../types/posts";
+import type { Post, PostBlock } from "../types/posts";
+import type { Author, FlatComment } from "../components/discussion/discussionUtils";
 import { timeAgo } from "../api/datetime";
 import { getInitials } from "../components/ui/Avatar";
 
@@ -14,11 +15,23 @@ export interface ApiPost {
 }
 
 
+export interface ApiCommentAuthor {
+    id: number
+    username: string
+    avatar_url?: string | null
+    expertise?: string | null
+    interview_status?: string | null
+}
+
 export interface ApiComment {
-    id: number;
-    content: string;
-    created_at: string;
-    author: { id: number; username: string};
+    id: number
+    content: string
+    created_at: string
+    edited_at?: string | null
+    parent_id?: number | null
+    author: ApiCommentAuthor
+    like_count?: number
+    liked_by_me?: boolean
 }
 
 function contentToBlocks(content: string): PostBlock[] {
@@ -89,23 +102,29 @@ export function apiPostToPost(api: ApiPost): Post {
 }
 
 
-export function apiCommentToComment(api: ApiComment): Comment {
-
+export function apiAuthorToAuthor(api: ApiCommentAuthor): Author {
     return {
         id: api.id,
-        author: {
-            id: api.author.id,
-            name: api.author.username,
-            initials: getInitials(api.author.username),
-            role: "Member",
-            verified: false,
-        },
-        createdAtLabel: timeAgo(api.created_at),
-        body: api.content,
-        likes: 0,
-        replies: [],
-    };
+        username: api.username,
+        initials: getInitials(api.username),
+        title: api.expertise ?? undefined,
+        verified: api.interview_status === "passed",
+        avatarUrl: api.avatar_url ?? null,
+    }
+}
 
+
+export function apiCommentToFlat(api: ApiComment): FlatComment {
+    return {
+        id: api.id,
+        parent_id: api.parent_id ?? null,
+        content: api.content,
+        created_at: api.created_at,
+        edited_at: api.edited_at ?? null,
+        author: apiAuthorToAuthor(api.author),
+        like_count: api.like_count ?? 0,
+        liked_by_me: api.liked_by_me ?? false,
+    }
 }
 
 
@@ -118,9 +137,19 @@ export const postApi = {
 
     userPosts: (username: string) => client.get<ApiPost[]>(`/posts/user/${username}`),
 
-    comments: (postId: number) => client.get<ApiComment[]>(`/posts/${postId}/comments`),
+    comments: (postId: number) => client.get<ApiComment[]>(`/posts/${postId}/comments?limit=200`),
+    
+    addComment: (postId: number, content: string, parentId?: number) =>
+        client.post<ApiComment>(`/posts/${postId}/comments`, { content, parent_id: parentId ?? null }),
+    
+    editComment: (postId: number, commentId: number, content: string) =>
+        client.patch<ApiComment>(`/posts/${postId}/comments/${commentId}`, { content }),
+    
+    deleteComment: (postId: number, commentId: number) =>
+        client.delete(`/posts/${postId}/comments/${commentId}`),
 
-    addComment: (postId: number, content: string) => client.post<ApiComment>(`/posts/${postId}/comments`, { content}),
+    toggleCommentLike: (postId: number, commentId: number) =>
+        client.post<{ liked: boolean; like_count: number }>(`/posts/${postId}/comments/${commentId}/like`),
 
     likeStatus: (postId: number) => client.get<{ liked: Boolean; like_count: Number}>(`/posts/${postId}/like`),
 

@@ -37,6 +37,19 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
     return db_user
 
 
+def get_optional_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> user | None:
+    """Like get_current_user, but returns None instead of 401 (for public endpoints)."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    payload = decode_token(authorization.removeprefix("Bearer "), "access")
+    if payload is None:
+        return None
+    db_user = db.get(user, int(payload["sub"]))
+    if db_user is None or db_user.token != payload["tv"]:
+        return None
+    return db_user
+
+
 def require_not_failed(current_user: user = Depends(get_current_user)) -> user:
     if current_user.interview_status == InterviewStatus.FAILED.value:
         raise HTTPException(

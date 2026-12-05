@@ -1,129 +1,156 @@
-import { useEffect, useState } from "react";
+// REPLACES: frontend/src/pages/PostDetailPage.tsx
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
 import PostActions from "../components/post/PostActions";
 import DiscussionSection from "../components/discussion/DiscussionSection";
-import { apiCommentToComment, apiPostToPost, postApi } from "../api/postApi";
-import type { Comment, Post } from "../types/posts";
+import {
+    buildTree,
+    countComments,
+    insertComment,
+    removeComment,
+    sortComments,
+    updateComment,
+} from "../components/discussion/discussionUtils";
+import type { Author, CommentNode, CommentSort, FlatComment } from "../components/discussion/discussionUtils";
+import { apiCommentToFlat, apiPostToPost, postApi } from "../api/postApi";
+import { useAuth } from "../api/api";
+import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
+import { getInitials } from "../components/ui/Avatar";
+import type { Post } from "../types/posts";
 
-type PostDetailProps = {
-    postId?: number
-    post?: Post
-    comments?: Comment[]
+function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode {
+    void _parentId;
+    return { ...rest, replies: [] };
 }
 
-const mockPost: Post = {
-    id: 1,
-    title: "The hardest part of distributed systems isn't the distribution.",
-    excerpt: "Distributed systems are hard because the network is not reliable.",
-    topic: "Distributed Systems",
-    createdAtLabel: "2h ago",
-    readMinutes: 8,
-    likes: 42,
-    comments: 5,
-    body: [
-        { type: "paragraph", text: "Distributed systems are hard because the network is not reliable." },
-        { type: "heading", text: "Why it matters" },
-    ],
-    author: {
-        id: 1,
-        name: "Anas",
-        initials: "AN",
-        role: "Engineering",
-        verified: true,
-    },
-}
+export default function PostDetailPage() {
+    const { postId: paramPostId } = useParams<{ postId: string }>();
+    const postId = paramPostId && !Number.isNaN(Number(paramPostId)) ? Number(paramPostId) : undefined;
+    const authUser = useAuth();
+    const { isFailed } = useInterviewCooldown();
 
-export default function PostDetail({ postId: propPostId, post, comments }: PostDetailProps) {
-    const { postId: paramPostId } = useParams<{ postId: string }>()
-    const resolvedPostId =
-        propPostId !== undefined
-            ? propPostId
-            : paramPostId !== undefined && !Number.isNaN(Number(paramPostId))
-              ? Number(paramPostId)
-              : undefined
+    const [post, setPost] = useState<Post | null>(null);
+    const [comments, setComments] = useState<CommentNode[]>([]);
+    const [sort, setSort] = useState<CommentSort>("insightful");
+    const [loading, setLoading] = useState(postId !== undefined);
+    const [error, setError] = useState<string | null>(null);
 
-    const [loadedPost, setLoadedPost] = useState<Post | null>(null)
-    const [loadedComments, setLoadedComments] = useState<Comment[]>([])
-    const [loading, setLoading] = useState(resolvedPostId !== undefined)
-    const [error, setError] = useState<string | null>(null)
+    const currentUser: Author | null = useMemo(
+        () =>
+            authUser
+                ? {
+                      id: authUser.id,
+                      username: authUser.username,
+                      initials: getInitials(authUser.username),
+                      title: authUser.expertise ?? undefined,
+                      verified: authUser.interview_status === "passed" || authUser.interview_passed,
+                      avatarUrl: authUser.avatar_url,
+                  }
+                : null,
+        [authUser],
+    );
+
+    const sortedComments = useMemo(() => sortComments(comments, sort), [comments, sort]);
+    const totalCount = useMemo(() => countComments(comments), [comments]);
 
     useEffect(() => {
-        if (resolvedPostId === undefined) return
+        if (postId === undefined) return;
+        let cancelled = false;
+        setLoading(true);
+        setError(null);
 
-        let cancelled = false
-        setLoading(true)
-        setError(null)
-
-        Promise.all([postApi.get(resolvedPostId), postApi.comments(resolvedPostId)])
+        Promise.all([postApi.get(postId), postApi.comments(postId)])
             .then(([apiPost, apiComments]) => {
-                if (cancelled) return
-                setLoadedPost(apiPostToPost(apiPost))
-                setLoadedComments(apiComments.map(apiCommentToComment))
+                if (cancelled) return;
+                setPost(apiPostToPost(apiPost));
+                setComments(buildTree(apiComments.map(apiCommentToFlat)));
             })
             .catch((err) => {
-                if (!cancelled) {
-                    setError(err instanceof Error ? err.message : "Failed to load post")
-                }
+                if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load post");
             })
             .finally(() => {
-                if (!cancelled) setLoading(false)
-            })
+                if (!cancelled) setLoading(false);
+            });
 
         return () => {
-            cancelled = true
-        }
-    }, [resolvedPostId])
+            cancelled = true;
+        };
+    }, [postId]);
 
-    const p = post ?? loadedPost ?? (resolvedPostId === undefined ? mockPost : null)
-    const c = comments ?? loadedComments
+    // Each handler resolves only after local state reflects the server, and
+    // re-throws on failure so the component can show its inline error / roll back.
 
-    if (loading) {
-        return (
-            <section className="mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#9E9EA7]">Loading post...</p>
-            </section>
-        )
-    }
+    const handleCreate = async (content: string, parentId: number | null) => {
+        if (!post) return;
+        const created = await postApi.addComment(post.id, content, parentId ?? undefined);
+        setComments((prev) => insertComment(prev, parentId, flatToNode(apiCommentToFlat(created))));
+    };
 
-    if (error) {
-        return (
-            <section className="mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#EF4444]">{error}</p>
-            </section>
-        )
-    }
+    const handleLike = async (commentId: number) => {
+        if (!post) return;
+        const res = await postApi.toggleCommentLike(post.id, commentId);
+        setComments((prev) =>
+            updateComment(prev, commentId, (c) => ({ ...c, liked_by_me: res.liked, like_count: res.like_count })),
+        );
+    };
 
-    if (!p) {
-        return (
-            <section className="mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#9E9EA7]">Post not found.</p>
-            </section>
-        )
-    }
+    const handleEdit = async (commentId: number, content: string) => {
+        if (!post) return;
+        const updated = await postApi.editComment(post.id, commentId, content);
+        setComments((prev) =>
+            updateComment(prev, commentId, (c) => ({
+                ...c,
+                content: updated.content,
+                edited_at: updated.edited_at ?? new Date().toISOString(),
+            })),
+        );
+    };
+
+    const handleDelete = async (commentId: number) => {
+        if (!post) return;
+        await postApi.deleteComment(post.id, commentId);
+        setComments((prev) => removeComment(prev, commentId));
+    };
+
+    if (loading) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Loading post...</p></section>;
+    if (error) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
+    if (!post) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Post not found.</p></section>;
 
     return (
-        <section className="mx-auto max-w-3xl py-8">
-            <ArticleHeader
-                topic={p.topic}
-                createdAtLabel={p.createdAtLabel}
-                readMinutes={p.readMinutes}
+        <section className="mx-auto max-w-3xl space-y-12 py-8">
+            <div>
+                <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
+                <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">
+                    {post.title}
+                </h1>
+                <ArticleBody body={post.body} />
+                <AuthorBlock
+                    authorId={post.author.id}
+                    avatarInitials={post.author.initials}
+                    name={post.author.name}
+                    role={post.author.role}
+                    verified={post.author.verified}
+                    onFollow={() => {}}
+                />
+                <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+            </div>
+
+            <DiscussionSection
+                comments={sortedComments}
+                totalCount={totalCount}
+                currentUser={currentUser}
+                postAuthorId={post.author.id}
+                readOnly={isFailed}
+                sort={sort}
+                onSortChange={setSort}
+                onCreate={handleCreate}
+                onLike={handleLike}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
             />
-            <h1 className="my-4 font-[Newsreader, Georgia, serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">
-                {p.title}
-            </h1>
-            <ArticleBody body={p.body} />
-            <AuthorBlock
-                avatarInitials={p.author.initials}
-                name={p.author.name}
-                role={p.author.role}
-                verified={p.author.verified}
-                onFollow={() => {}}
-            />
-            <PostActions likes={p.likes} comments={p.comments} />
-            <DiscussionSection comments={c} postAuthorId={p.author.id} />
         </section>
-    )
+    );
 }
