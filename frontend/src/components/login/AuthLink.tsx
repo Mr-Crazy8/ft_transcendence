@@ -10,7 +10,7 @@ export default function AuthLinks({ mode }: Props) {
   const linkClass = "text-gray-200 hover:text-white font-medium underline underline-offset-4 decoration-gray-600 hover:decoration-white transition-colors"
 
   return (
-    <div className="pt-2 flex items-center justify-center gap-4 text-xs">
+    <div className="pt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-center">
       {mode === 'login' ? (
         <>
           <div>

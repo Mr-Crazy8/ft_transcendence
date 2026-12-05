@@ -23,11 +23,11 @@ export default function AuthorBlock({
     const { isFailed } = useInterviewCooldown()
 
     return (
-        <div className="flex items-center  justify-between gap-4  border-b border-[#2A2B35] pb-6 pt-2">
-            <div className="flex items-center gap-3.5">
-                <Avatar name={avatarInitials} size="w-10 h-10" />
-                <div>
-                    <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A2B35] pb-6 pt-2">
+            <div className="flex items-center gap-3.5 min-w-0">
+                <Avatar name={avatarInitials} size="w-10 h-10 shrink-0" />
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-sm font-semibold text-[#F4F4F7]">{name}</span>
                         <span aria-hidden="true" className="text-xs text-[#5D5E6B]">.</span>
                         <span className="text-xs text-[#9E9EA7]">{role}</span>
