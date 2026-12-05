@@ -1,6 +1,8 @@
 import NotificationItem from "./NotificationItem"
 import { useState, useEffect, useRef } from "react"
+import { useNavigate } from "react-router-dom"
 import { chatApi } from "../api/chatApi"
+import { useAuth } from "../api/api"
 import type { NotificationResponse } from "../types/api"
 import { parseServerDate, timeAgo } from "../api/datetime"
 import { useI18n } from "../i18n"
@@ -80,6 +82,8 @@ function isToday(value: string) {
 
 export default function NotificationSection() {
     const { t } = useI18n()
+    const navigate = useNavigate()
+    const user = useAuth()
 
     const [notifications, setNotifications] = useState<NotificationResponse[]>([])
 
@@ -186,8 +190,31 @@ export default function NotificationSection() {
     const todayNotifications = notifications.filter((n) => isToday(n.created_at))
     const earlierNotifications = notifications.filter((n) => !isToday(n.created_at))
 
+    const handleNotificationClick = async (n: NotificationResponse, context: string, actorName: string) => {
+        if (!n.is_read) {
+            await handleMarkAsRead(n.id)
+        }
+        if (context !== 'message') return
+
+        try {
+            const conversations = await chatApi.fetchConversations()
+            const match =
+                conversations.find((c) =>
+                    c.participants.some((p) => p.username === actorName && p.user_id !== user?.id)
+                ) ??
+                conversations.find((c) =>
+                    c.participants.some((p) => p.username === actorName)
+                )
+            navigate(match ? `/messages?conversation=${match.id}` : '/messages')
+        } catch (err) {
+            console.error('Could not open conversation from notification:', err)
+            navigate('/messages')
+        }
+    }
+
     const renderNotification = (n: NotificationResponse) => {
         const { actorName, actionText, context, quote} = parseNotification(n.content)
+        const isClickable = !n.is_read || context === 'message'
 
         return (
             <NotificationItem
@@ -198,7 +225,7 @@ export default function NotificationSection() {
                 time={timeAgo(n.created_at)}
                 unread={!n.is_read}
                 quote={quote}
-                onClick={n.is_read ? undefined : () => handleMarkAsRead(n.id)}
+                onClick={isClickable ? () => handleNotificationClick(n, context, actorName) : undefined}
             />
         )
     }
