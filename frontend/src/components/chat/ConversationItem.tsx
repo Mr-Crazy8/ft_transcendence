@@ -26,11 +26,11 @@ export default function ConversationItem({ name, lastMessage, unreadCount, updat
         >
         <Avatar name={name} size="w-10 h-10" online={online} />
         <div className="flex-1 min-w-0">
-            <div className="flex justify-between items-center mb-0.5">
-            <span className={`text-sm font-medium text-[#F4F4F7]`}>
+            <div className="flex justify-between items-center gap-2 mb-0.5">
+            <span className="text-sm font-medium text-[#F4F4F7] truncate min-w-0">
             {name}
             </span>
-            <span className={`text-xs ${isSelected ? "text-[#9E9EA7]" : "text-[#5D5E6B]"}`}>
+            <span className={`text-xs shrink-0 ${isSelected ? "text-[#9E9EA7]" : "text-[#5D5E6B]"}`}>
             <bdi>{updatedAt}</bdi>
             </span>
             </div>
@@ -40,7 +40,7 @@ export default function ConversationItem({ name, lastMessage, unreadCount, updat
         </div>
 
         {unreadCount > 0 && (
-            <div className="w-5 h-5 rounded-full bg-[#6C63FF] text-white text-[10px] font-semibold flex items-center justify-center">
+            <div className="w-5 h-5 shrink-0 rounded-full bg-[#6C63FF] text-white text-[10px] font-semibold flex items-center justify-center">
                 {unreadCount}
             </div>
         )}

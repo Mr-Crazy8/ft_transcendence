@@ -30,20 +30,20 @@ export default function DangerZone({
         </p>
       </div>
 
-      <form onSubmit={deleteAccount} className="flex items-center gap-3">
+      <form onSubmit={deleteAccount} className="flex flex-col sm:flex-row sm:items-center gap-3">
         <PasswordInput
           placeholder={t('Confirm with your password')}
           value={deletePassword}
           onChange={(e) => setDeletePassword(e.target.value)}
           required
           minLength={8}
-          wrapperClassName="flex-1"
+          wrapperClassName="flex-1 min-w-0 w-full"
           className={`w-full ${dangerInputBase}`}
         />
         <button
           type="submit"
           disabled={busy !== null}
-          className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors"
+          className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors shrink-0 self-start sm:self-auto"
         >
           {busy === 'delete' ? t('Deleting...') : t('Delete')}
         </button>
