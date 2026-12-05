@@ -64,6 +64,8 @@ export function useAuth(): AuthUser | null
 export function setAccessToken(t: string | null)
 {
 	accessToken = t
+	if (t)
+		sessionDead = false
 }
 
 export function getAccessToken()
@@ -122,7 +124,7 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 			headers.set('Authorization', `Bearer ${accessToken}`)
 			res = await fetch(path, { ...opts, headers, credentials: 'include'})
 		}
-		if (res.status === 401)
+		else if (res.status === 401)
 		{
 			if (!sessionDead)
 			{
@@ -139,6 +141,17 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 		}
 	}
 	return res
+}
+
+export async function logout(): Promise<void>
+{
+	try{
+		await api('/auth/logout', {method: 'POST'})
+	}	
+	catch{}
+	accessToken = null
+	setCurrentUser(null)
+	window.location.replace('/login')
 }
 
 export async function bootstrapAuth(): Promise<AuthUser | null>

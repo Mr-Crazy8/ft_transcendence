@@ -110,7 +110,7 @@ export default function LoginCom() {
   if (twoFaToken) {
     return (
       <section className="lg:col-span-5 flex justify-center lg:justify-end">
-        <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-8 sm:p-10 shadow-2xl relative">
+        <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
           <div className="mb-7">
             <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3">
               {t('Two-Factor Verification')}
@@ -175,7 +175,7 @@ export default function LoginCom() {
 
   return (
     <section className="lg:col-span-5 flex justify-center lg:justify-end">
-      <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-8 sm:p-10 shadow-2xl relative">
+      <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
         <div className="mb-7">
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3">
             {t('Welcome back.')}

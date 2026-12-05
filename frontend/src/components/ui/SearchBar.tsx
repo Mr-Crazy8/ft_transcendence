@@ -169,7 +169,7 @@ export default function SearchBar() {
     const showDropdown = open && trimmedQuery.length > 0
 
     return (
-        <div ref={containerRef} className="relative flex-1 max-w-md mx-4">
+        <div ref={containerRef} className="relative flex-1 min-w-0 max-w-md mx-1 sm:mx-4">
             <form onSubmit={handleSubmit} role="search">
                 <div className="relative flex items-center">
                     <svg
@@ -204,7 +204,7 @@ export default function SearchBar() {
                             setOpen(true)
                         }}
                         onKeyDown={handleKeyDown}
-                        className="w-full ps-9 pe-14 py-1.5 rounded-lg bg-[#16171F] border border-[#2A2B35] text-sm text-[#F4F4F7] placeholder-[#6B6C7A] focus:outline-none focus:border-[#6C63FF] transition-colors"
+                        className="w-full min-w-0 ps-8 sm:ps-9 pe-8 sm:pe-14 py-1.5 rounded-lg bg-[#16171F] border border-[#2A2B35] text-sm text-[#F4F4F7] placeholder-[#6B6C7A] focus:outline-none focus:border-[#6C63FF] transition-colors"
                     />
 
                     {query ? (
@@ -235,7 +235,7 @@ export default function SearchBar() {
                 <div
                     id={listboxId}
                     role="listbox"
-                    className="absolute top-11 start-0 end-0 bg-[#14151C] border border-[#2A2B35] rounded-xl shadow-2xl overflow-hidden z-50"
+                    className="fixed sm:absolute top-16 sm:top-11 inset-x-3 sm:inset-x-auto sm:start-0 sm:end-0 bg-[#14151C] border border-[#2A2B35] rounded-xl shadow-2xl overflow-hidden z-50"
                 >
                     {loading && (
                         <div className="px-4 py-3 text-xs text-[#9E9EA7]">

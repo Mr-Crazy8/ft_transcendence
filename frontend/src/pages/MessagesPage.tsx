@@ -67,7 +67,13 @@ export default function MessagesPage() {
         if (selectedConversationId === null) return
         joinedConversationId.current = selectedConversationId
         socketManager.emit('conversation:join', { conversation_id: selectedConversationId })
-        chatApi.fetchMessages(selectedConversationId).then((history) => { setMessages(history); chatApi.fetchConversations().then(setConversations).catch(console.error) }).catch(console.error)
+        chatApi.fetchMessages(selectedConversationId).then((history) => {
+            setMessages(history)
+            chatApi.fetchConversations().then((convs) => {
+                setConversations(convs)
+                window.dispatchEvent(new CustomEvent('messages:updated'))
+            }).catch(console.error)
+        }).catch(console.error)
         return () => {
             joinedConversationId.current = null
             socketManager.emit('conversation:leave', { conversation_id: selectedConversationId })
@@ -86,15 +92,27 @@ export default function MessagesPage() {
     const conversationMessages = messages.filter((msg) => msg.conversation_id === selectedConversationId)
 
     return (
-        <div className="flex flex-col md:flex-row flex-1 min-h-[70vh] overflow-hidden">
-            <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-e border-[#2A2B35]">
+        <div className="flex flex-col md:flex-row flex-1 h-[calc(100vh-8rem)] md:h-[calc(100vh-4rem)] min-h-[460px] overflow-hidden -mx-4 sm:-mx-6">
+            <div className={`${selectedConversationId ? 'hidden md:block' : 'flex-1 md:flex-none'} w-full md:w-80 shrink-0 min-h-0 border-b md:border-b-0 md:border-e border-[#2A2B35]`}>
                 <ConversationListPane conversations={conversations} currentUserId={currentUserId} selectedConversationId={selectedConversationId} onSelectConversation={setSelectedConversationId} />
             </div>
-            <div className="flex-1 flex flex-col h-full bg-[#14151C]">
+            <div className={`${selectedConversationId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 flex-col h-full bg-[#14151C]`}>
                 <div className="p-4 border-b border-[#2A2B35] bg-[#1A1B22] flex items-center justify-between gap-3">
-                    <h1 className="text-sm font-semibold text-[#F4F4F7]">{conversationTitle ?? t('Select a conversation')}</h1>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedConversationId(null)}
+                            aria-label={t('Back to conversations')}
+                            className="md:hidden p-1.5 -ms-1.5 rounded-lg text-[#9E9EA7] hover:text-white hover:bg-[#2A2B35] transition-colors shrink-0 cursor-pointer"
+                        >
+                            <svg className="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <h1 className="text-sm font-semibold text-[#F4F4F7] truncate">{conversationTitle ?? t('Select a conversation')}</h1>
+                    </div>
                     {selectedConversation && otherParticipants.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-[#9E9EA7]">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#9E9EA7] shrink-0">
                             <span
                                 className={`w-2 h-2 rounded-full ${
                                     isPeerOnline ? 'bg-emerald-500' : 'bg-[#5D5E6B]'

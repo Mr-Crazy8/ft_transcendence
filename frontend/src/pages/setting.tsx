@@ -1,16 +1,16 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../api/functions'
-import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
+import { api, setAccessToken, setCurrentUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
-import TwoFactorSection from '../components/setting/TwoFactorSection'
 import DangerZone from '../components/setting/DangerZone'
 
+type User = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null }
 
 export default function Setting() {
   const { t } = useI18n()
-  const [user, setUser] = useState<AuthUser | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
@@ -18,7 +18,8 @@ export default function Setting() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [deletePassword, setDeletePassword] = useState('')
+  // const [deletePassword, setDeletePassword] = useState('')
+  const [deleteConf, setDeleteConf] = useState('')
 
   const [usernameMsg, setUsernameMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
@@ -115,7 +116,7 @@ export default function Setting() {
       const res = await api('/auth/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: deletePassword }),
+        body: JSON.stringify({ confirm: deleteConf }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -199,20 +200,11 @@ export default function Setting() {
               uploadAvatar={uploadAvatar}
             />
 
-            <TwoFactorSection
-              enabled={Boolean(user.totp_enabled)}
-              hasPassword={user.has_password !== false}
-              onStatusChange={(enabled) => {
-                setUser((prev) => (prev ? { ...prev, totp_enabled: enabled } : prev))
-                setCurrentUser({ ...user, totp_enabled: enabled })
-              }}
-            />
-
             <DangerZone
-              deletePassword={deletePassword}
+              deleteConf={deleteConf}
               deleteMsg={deleteMsg}
               busy={busy}
-              setDeletePassword={setDeletePassword}
+              setDeleteConf={setDeleteConf}
               deleteAccount={deleteAccount}
             />
     </section>

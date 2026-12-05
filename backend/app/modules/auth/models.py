@@ -5,18 +5,7 @@ from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
-from sqlalchemy import (
-    CheckConstraint,
-    DateTime,
-    ForeignKey,
-    JSON,
-    String,
-    Text,
-    UniqueConstraint,
-    func,
-    select,
-    text,
-)
+from sqlalchemy import CheckConstraint,DateTime,ForeignKey,JSON,String,Text,UniqueConstraint,func,select,text
 
 
 class InterviewStatus(StrEnum):
@@ -49,7 +38,6 @@ class user(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    # edited_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=True)
     edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
@@ -57,18 +45,8 @@ class user(Base):
     expertise: Mapped[str | None] = mapped_column(String(40), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
-    interview_status: Mapped[str] = mapped_column(
-        String(20),
-        default=InterviewStatus.PASSED.value,
-        server_default=text("'passed'"),
-        index=True,
-        nullable=False,
-    )
-    interview_fail_count: Mapped[int] = mapped_column(
-        default=0,
-        server_default=text("0"),
-        nullable=False,
-    )
+    interview_status: Mapped[str] = mapped_column(String(20),default=InterviewStatus.PASSED.value,server_default=text("'passed'"),index=True,nullable=False)
+    interview_fail_count: Mapped[int] = mapped_column(default=0,server_default=text("0"),nullable=False)
     interview_retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     interview_last_score: Mapped[int | None] = mapped_column(nullable=True)
     interview_last_feedback: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)

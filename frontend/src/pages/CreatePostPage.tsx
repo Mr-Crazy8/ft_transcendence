@@ -147,9 +147,9 @@ export default function CreatePostPage() {
                         </select>
                     </div>
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-lg font-medium text-[#F4F4F7]">Content</h3>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('paragraph', blocks.length - 1)}>+ Paragraph</Button>
                                 <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('heading', blocks.length - 1)}>+ Heading</Button>
                                 <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('quote', blocks.length - 1)}>+ Quote</Button>
@@ -181,7 +181,7 @@ export default function CreatePostPage() {
                                         </Button>
                                     )}
                                 </div>
-                                <div className="flex-1">
+                                <div className="flex-1 min-w-0">
                                     {block.type === 'paragraph' && (
                                         <textarea 
                                             value={block.text}

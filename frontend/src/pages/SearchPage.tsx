@@ -269,7 +269,7 @@ export default function SearchPage() {
                         </label>
 
                         {type !== 'users' && (
-                            <label className="flex items-center gap-2 text-xs text-[#9E9EA7] cursor-pointer ms-auto">
+                            <label className="flex items-center gap-2 text-xs text-[#9E9EA7] cursor-pointer sm:ms-auto">
                                 <input
                                     type="checkbox"
                                     checked={hasComments}

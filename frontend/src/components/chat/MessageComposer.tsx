@@ -26,13 +26,13 @@ export default function MessageComposer({onSendMessage } : MessageComposerProps)
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={t('Type a message...')}
-                className="flex-1 bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-2.5 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF]"
+                className="flex-1 min-w-0 bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-2.5 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF]"
             />
 
             <button
                 type="submit"
                 disabled={!text.trim()}
-                className="px-4 py-2.5 bg-[#7F77FF] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                className="shrink-0 px-4 py-2.5 bg-[#7F77FF] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
             {t('Send')}
             </button>
