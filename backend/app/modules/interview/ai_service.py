@@ -72,12 +72,21 @@ def evaluate_answers(field: str, qa_pairs: list[tuple[str, str]]) -> bool:
             parsed, _ = json.JSONDecoder().raw_decode(raw, start)
         else:
             raise ValueError("Unexpected AI evaluation type")
-        if not isinstance(parsed, dict) or not isinstance(parsed.get("passed"), bool):
+        if not isinstance(parsed, dict):
+            raise ValueError("AI evaluation is not a JSON object")
+        passed = parsed.get("passed")
+        if isinstance(passed, str):
+            if passed.strip().lower() == "true":
+                passed = True
+            elif passed.strip().lower() == "false":
+                passed = False
+        if not isinstance(passed, bool):
             raise ValueError("Missing boolean 'passed' field")
-        return parsed["passed"]
+        return passed
     except (TimeoutError, URLError) as exc:
         raise HTTPException(status_code=503, detail="Answer evaluation is unavailable, please try again.") from exc
     except (KeyError, TypeError, ValueError) as exc:
+        print(f"[AI evaluation error] {exc!r} | payload={locals().get('payload')!r}")
         raise HTTPException(status_code=502, detail="The AI provider returned an invalid evaluation.") from exc
 
 
