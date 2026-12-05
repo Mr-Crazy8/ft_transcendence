@@ -1,12 +1,3 @@
-# define the shape of data returned by an API.
-from databases import Base
-from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
-from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
-from datetime import datetime, timezone
-from typing import Annotated
-import bcrypt
-from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
-
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 
@@ -28,6 +19,7 @@ class author_public(BaseModel):
     username: str
     model_config = {"from_attributes": True}
 
+
 class post_response(BaseModel):
     id: int
     content: str
@@ -38,25 +30,53 @@ class post_response(BaseModel):
     comment_count: int = 0
     model_config = {"from_attributes": True}
 
+
 class like_response(BaseModel):
     liked: bool
     like_count: int
 
+
 class comment_create(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
+    parent_id: int | None = None
 
     @field_validator("content")
     @classmethod
-    def __str_str(cls, v:str) -> str:
+    def __str_str(cls, v: str) -> str:
         v = v.strip()
         if not v:
             raise ValueError("It's an empty comment")
         return v
 
+
+class comment_update(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("It's an empty comment")
+        return v
+
+
+class comment_author(BaseModel):
+    id: int
+    username: str
+    avatar_url: str | None = None
+    expertise: str | None = None
+    interview_status: str | None = None
+    model_config = {"from_attributes": True}
+
+
 class comment_res(BaseModel):
     id: int
     content: str
     created_at: datetime
-    author: author_public
+    edited_at: datetime | None = None
+    parent_id: int | None = None
+    author: comment_author
+    like_count: int = 0
+    liked_by_me: bool = False
     model_config = {"from_attributes": True}
-

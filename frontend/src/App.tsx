@@ -28,6 +28,7 @@ import Sidebar from './components/ui/Sidebar'
 import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
@@ -124,6 +125,7 @@ export default function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/profile/:username" element={<PublicProfilePage />} />
         <Route path="/connections" element={<FriendsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

@@ -1,7 +1,9 @@
+import { useNavigate } from "react-router-dom";
 import PostCard from "../components/post/PostCard";
 
-
 export default function ExplorePage() {
+    const navigate = useNavigate();
+
     const posts = [
         {
             id: 101,
@@ -34,7 +36,7 @@ export default function ExplorePage() {
                 id: 2,
                 name: 'Bob',
                 initials: 'BO',
-                role:  'Engineering',
+                role: 'Engineering',
                 verified: false,
                 likes: 0,
                 comments: 0,
@@ -42,7 +44,6 @@ export default function ExplorePage() {
             body: [],
             likes: 27,
             comments: 4,
-
         },
         {
             id: 103,
@@ -66,9 +67,6 @@ export default function ExplorePage() {
         },
     ]
 
-
-
-
     return (
         <section className="mx-auto max-w-4xl py-8">
             <div className="mb-6 flex items-center justify-between">
@@ -80,11 +78,11 @@ export default function ExplorePage() {
                 </span>
             </div>
             {posts.map((post) => (
-                <PostCard 
+                <PostCard
                     key={post.id}
                     post={post}
                     variant="explore"
-                    onClick={() => {}} 
+                    onClick={() => navigate(`/post/${post.id}`)}
                 />
             ))}
         </section>
