@@ -132,6 +132,7 @@ export default function NotificationSection() {
         try {
             await chatApi.markAllNotificationsAsRead()
             setUnreadCount(0)
+            window.dispatchEvent(new CustomEvent('notifications:updated'))
             if (filter === 'unread') {
                 setNotifications([])
                 setTotalNotifications(0)
@@ -153,6 +154,7 @@ export default function NotificationSection() {
         try {
             await chatApi.markNotificationAsRead(id)
             setUnreadCount((prev) => Math.max(0, prev - 1))
+            window.dispatchEvent(new CustomEvent('notifications:updated'))
             if (filter === 'unread') {
                 setReloadKey((key) => key + 1)
             } else {
