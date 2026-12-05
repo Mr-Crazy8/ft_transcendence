@@ -22,8 +22,13 @@ class SocketManager {
         socket.on('disconnect', (reason) => console.log('Socket disconnected:', reason));
         socket.on('connect_error', (err) => {
             console.error('Socket error:', err.message);
+            // Only refresh auth on application/auth rejections; let Socket.IO's
+            // built-in backoff handle transport-level errors (e.g. websocket/poll).
+            if (err.message === 'websocket error' || err.message === 'xhr poll error' || err.message === 'timeout') {
+                return;
+            }
             void this.recoverAuth();
-    });
+        });
     return socket;
     }
 
