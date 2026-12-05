@@ -36,7 +36,7 @@ function OnboardingShell() {
   return (
     <div className="min-h-screen bg-[#0E0F13] text-[#F4F4F7] flex flex-col">
       <TopNavbar />
-      <main  className="flex-1 w-full px-6">
+      <main className="flex-1 w-full px-4 sm:px-6">
         <Outlet />
       </main>
     </div>
@@ -67,7 +67,7 @@ function Shell() {
       <TopNavbar />
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 min-w-0 px-6 flex flex-col">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 flex flex-col">
           {ready && isFailed && (
             <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-amber-200">
@@ -106,7 +106,6 @@ export default function App() {
       {/* <Route path="/privacy" element={<Privacy />} /> */}
       {/* <Route path="/terms" element={<Terms />} /> */}
       <Route path="/Profile"            element={<Profile           />}/>
-      <Route path="/profile/:userId"    element={<Profile           />}/>
       <Route path="/oauth-error"        element={<OAuthError        />}/>
       <Route path="/interview/failed"   element={<FailurePage       />}/>
       <Route element={<OnboardingShell />}>

@@ -148,7 +148,7 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
 #     delete_session(response)
 #     return True
 
-@router.get("/users/{user_id}", status_code=200)
+@router.get("/users/{user_id:int}", status_code=200)
 def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
     person = db.get(user, user_id)
     if person is None:

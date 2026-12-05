@@ -26,8 +26,10 @@ export default function NotificationItem({actorName, actionText, context, time, 
                 }
             } : undefined}
             className={`flex items-start gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 border-s-2 transition-colors ${
+                onClick ? 'cursor-pointer ' : ''
+            }${
                 unread
-                    ? 'bg-[#191B24] hover:bg-[#1F212D] border-s-[#38E8A0] cursor-pointer'
+                    ? 'bg-[#191B24] hover:bg-[#1F212D] border-s-[#38E8A0]'
                     : 'bg-[#14151C] hover:bg-[#181A22] border-s-transparent'
             }`}
         >

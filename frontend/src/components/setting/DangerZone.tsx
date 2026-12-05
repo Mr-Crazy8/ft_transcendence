@@ -29,7 +29,7 @@ export default function DangerZone({
         </p>
       </div>
 
-      <form onSubmit={deleteAccount} className="flex items-center gap-3">
+      <form onSubmit={deleteAccount} className="flex flex-col sm:flex-row sm:items-center gap-3">
         <input
           type="text"
           placeholder={t('Type "Delete Account" and then confirm')}
@@ -39,13 +39,14 @@ export default function DangerZone({
           // minLength={8}
           pattern="Delete Account"
           autoComplete="off"
+          wrapperClassName="flex-1 min-w-0 w-full"
           className={`flex-1 ${dangerInputBase}`}
         />
         <button
           type="submit"
           disabled={busy !== null || deleteConf !== 'Delete Account'}
-          className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors"
-        >
+          className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors shrink-0 self-start sm:self-auto"
+          >
           {busy === 'delete' ? t('Deleting...') : t('Delete')}
         </button>
       </form>

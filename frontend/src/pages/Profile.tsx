@@ -55,8 +55,8 @@ export default function Profile() {
     <div className="min-h-screen flex flex-col bg-[#0D0E12] text-gray-200 font-sans antialiased selection:bg-indigo-600 selection:text-white">
       <TopNavbar />
       <main className="flex-1 w-full max-w-[960px] mx-auto px-4 py-8 space-y-7">
-        <div className="flex items-baseline justify-between pt-1 gap-4">
-          <h1 className="text-4xl font-serif tracking-tight text-white font-normal">{t('Your profile')}</h1>
+        <div className="flex flex-wrap items-baseline justify-between pt-1 gap-4">
+          <h1 className="text-3xl sm:text-4xl font-serif tracking-tight text-white font-normal">{t('Your profile')}</h1>
           <ProfileShare userId={user.id} />
         </div>
 
