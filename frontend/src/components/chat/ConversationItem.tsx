@@ -8,10 +8,11 @@ type ConversationItemProps = {
     unreadCount: number
     updatedAt: string
     isSelected: boolean
+    online?: boolean
     onSelect: () => void
 }
 
-export default function ConversationItem({ name, lastMessage, unreadCount, updatedAt, isSelected, onSelect} : ConversationItemProps) 
+export default function ConversationItem({ name, lastMessage, unreadCount, updatedAt, isSelected, online, onSelect} : ConversationItemProps) 
 {
     const { t } = useI18n()
 
@@ -23,7 +24,7 @@ export default function ConversationItem({ name, lastMessage, unreadCount, updat
             ${isSelected ? "bg-[#1e2029] border border-[#3F404E]" : "hover:bg-[#1a1b23]"}
             transition-colors`} 
         >
-        <Avatar name={name} size="w-10 h-10" />
+        <Avatar name={name} size="w-10 h-10" online={online} />
         <div className="flex-1 min-w-0">
             <div className="flex justify-between items-center mb-0.5">
             <span className={`text-sm font-medium text-[#F4F4F7]`}>

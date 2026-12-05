@@ -1,15 +1,29 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from databases import get_db
 from modules.auth.models import user as User
-from modules.auth.session import get_current_user
+from modules.auth.session import get_current_user, require_not_failed
 from socket_manager import sio
 
 from modules.chat.service import ConversationService, MessageService, NotificationService
-from modules.chat.schemas import ConversationResponse, ConversationParticipantResponse ,MessageResponse, NotificationResponse, ConversationCreate
+from modules.chat.socket_handlers import get_online_user_ids
+from modules.chat.schemas import (
+    ConversationResponse,
+    ConversationParticipantResponse,
+    MessageResponse,
+    NotificationResponse,
+    PaginatedNotificationsResponse,
+    MarkAllNotificationsReadResponse,
+    ConversationCreate,
+)
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
+
+@router.get("/presence")
+async def get_presence(_current_user: User = Depends(get_current_user)):
+    return {"online_user_ids": get_online_user_ids()}
+
 
 @router.get("/conversations", response_model=list[ConversationResponse])
 async def get_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -64,12 +78,30 @@ async def get_conversation_messages(conversation_id: int, limit: int = 50, offse
     return messages
 
 
-@router.get("/notifications", response_model=list[NotificationResponse])
+@router.get("/notifications", response_model=PaginatedNotificationsResponse)
 async def get_notifications(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    unread_only: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return NotificationService.get_all(db, current_user.id)
+    return NotificationService.get_paginated(
+        db,
+        current_user.id,
+        page=page,
+        limit=limit,
+        unread_only=unread_only,
+    )
+
+
+@router.post("/notifications/read-all", response_model=MarkAllNotificationsReadResponse)
+async def mark_all_notifications_as_read(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    updated_count = NotificationService.mark_all_read(db, current_user.id)
+    return {"updated_count": updated_count}
 
 
 @router.post("/notifications/{notification_id}/read", response_model=NotificationResponse)
@@ -83,7 +115,7 @@ async def mark_notification_as_read(notification_id: int, db: Session = Depends(
 
 
 @router.post("/conversations", response_model=ConversationResponse)
-async def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+async def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
     conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
     return ConversationResponse(

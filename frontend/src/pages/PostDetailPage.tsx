@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
@@ -40,7 +41,11 @@ const mockPost: Post = {
     },
 }
 
-export default function PostDetail({ postId, post, comments }: PostDetailProps) {
+export default function PostDetail({ postId: postIdProp, post, comments }: PostDetailProps) {
+    const params = useParams<{ postId: string }>()
+    const routePostId = params.postId ? Number(params.postId) : undefined
+    const postId = postIdProp ?? (routePostId && Number.isInteger(routePostId) && routePostId > 0 ? routePostId : undefined)
+
     const [loadedPost, setLoadedPost] = useState<Post | null>(null)
     const [loadedComments, setLoadedComments] = useState<Comment[]>([])
     const [loading, setLoading] = useState(postId !== undefined)
