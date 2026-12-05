@@ -27,14 +27,38 @@ export type SessionOut = {
 
 export type SessionResultOut = {
     message: string
-    // EDIT: added 'failed'
     session_status: 'in_progress' | 'passed' | 'failed'
     answer: AnswerOut
+    retry_after?: string | null
+    fail_count?: number | null
+    feedback?: string[]
+    reason?: string | null
+}
+
+export class InterviewApiError extends Error {
+    status: number
+    detail: unknown
+
+    constructor(message: string, status: number, detail: unknown) {
+        super(message)
+        this.name = 'InterviewApiError'
+        this.status = status
+        this.detail = detail
+    }
 }
 
 async function jsonOrThrow<T>(res: Response): Promise<T> {
     const data = await res.json().catch(() => null)
-    if (!res.ok) throw new Error(data?.detail || res.statusText || 'Request failed')
+    if (!res.ok) {
+        const rawDetail = data?.detail
+        const message =
+            typeof rawDetail === 'string'
+                ? rawDetail
+                : typeof rawDetail?.message === 'string'
+                  ? rawDetail.message
+                  : res.statusText || 'Request failed'
+        throw new InterviewApiError(message, res.status, rawDetail)
+    }
     return data as T
 }
 

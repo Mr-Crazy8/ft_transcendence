@@ -7,8 +7,23 @@ let sessionDead = false
 let authReady = false
 let bootstrapping = false
 
-export type AuthUser = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null; interview_passed: boolean }
-const skipRefPaths = new Set<string>(['/auth/login', '/auth/register', '/auth/refresh'])
+export type AuthUser = {
+	id: number
+	username: string
+	email: string
+	avatar_url: string | null
+	expertise: string | null
+	interview_passed: boolean
+	totp_enabled?: boolean
+	has_password?: boolean
+	interview_status?: 'passed' | 'failed' | 'pending' | 'unverified'
+	interview_fail_count?: number
+	interview_retry_after?: string | null
+	interview_last_score?: number | null
+	interview_last_feedback?: string[]
+	interview_last_reason?: string | null
+}
+const skipRefPaths = new Set<string>(['/auth/login', '/auth/2fa/login', '/auth/register', '/auth/refresh'])
 
 // The session lives in a module variable, so React needs a store to re-render
 // when it appears/disappears (otherwise pages never learn a user is logged in).

@@ -1,6 +1,13 @@
 import { client } from "./client";
 
-import type { ConversationResponse, MessageResponse, ConversationCreate, NotificationResponse } from "../types/api";
+import type {
+    ConversationResponse,
+    MessageResponse,
+    ConversationCreate,
+    NotificationResponse,
+    PaginatedNotificationsResponse,
+    MarkAllNotificationsReadResponse,
+} from "../types/api";
 
 
 export const chatApi = {
@@ -19,6 +26,12 @@ export const chatApi = {
 
     markNotificationAsRead: (notificationId: number) =>
         client.post<NotificationResponse>(`/chat/notifications/${notificationId}/read`),
-    
-    fetchNotifications: () => client.get<NotificationResponse[]>('/chat/notifications'),
+
+    markAllNotificationsAsRead: () =>
+        client.post<MarkAllNotificationsReadResponse>('/chat/notifications/read-all'),
+
+    fetchNotifications: (page = 1, limit = 10, unreadOnly = false) =>
+        client.get<PaginatedNotificationsResponse>(
+            `/chat/notifications?page=${page}&limit=${limit}&unread_only=${unreadOnly}`
+        ),
 }

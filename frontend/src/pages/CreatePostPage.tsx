@@ -1,6 +1,9 @@
 import { postApi } from "../api/postApi";
 import { navigate } from "../router";
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuthReady } from "../api/api";
+import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import Button from "../components/ui/Button";
 
 type BlockType = 'paragraph' | 'heading' | 'quote'
@@ -12,6 +15,8 @@ interface PostBlock {
 }
 
 export default function CreatePostPage() {
+    const ready = useAuthReady()
+    const { isFailed } = useInterviewCooldown()
     const [title, setTitle] = useState('')
     const [topic, setTopic] = useState('Distributed Systems')
     const [blocks, setBlocks] = useState<PostBlock[]>([
@@ -32,6 +37,10 @@ export default function CreatePostPage() {
         'DevOps',
         'Security',
     ]
+
+    if (ready && isFailed) {
+        return <Navigate to="/interview/failed" replace />
+    }
 
     const addBlock = (type: BlockType, afterIndex: number) => {
         const newBlocks = [...blocks]

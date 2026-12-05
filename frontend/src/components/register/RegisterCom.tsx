@@ -13,6 +13,7 @@ export default function RegisterCom() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [verifyPassword, setVerifyPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [expertise, setExpertise] = useState('engineering')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -115,6 +116,8 @@ export default function RegisterCom() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Create a strong password"
             autoComplete="new-password"
+            visible={showPassword}
+            onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
 
           <AuthInput
@@ -125,6 +128,8 @@ export default function RegisterCom() {
             onChange={(e) => setVerifyPassword(e.target.value)}
             placeholder="Confirm your password"
             autoComplete="new-password"
+            visible={showPassword}
+            onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
 
           {error && (

@@ -42,3 +42,16 @@ class NotificationResponse(BaseModel):
     created_at: datetime
     class Config:
         from_attributes = True
+
+
+class PaginatedNotificationsResponse(BaseModel):
+    items: list[NotificationResponse]
+    total: int
+    unread_count: int
+    page: int
+    limit: int
+    total_pages: int
+
+
+class MarkAllNotificationsReadResponse(BaseModel):
+    updated_count: int

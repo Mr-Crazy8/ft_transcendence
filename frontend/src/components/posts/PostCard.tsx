@@ -3,6 +3,7 @@
 //    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useState } from 'react'
 import { deletePost, updatePost, PostApiError, type Post } from '../../api/posts'
+import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 
 const MIN = 10
 const MAX = 5000
@@ -16,6 +17,7 @@ function formatDate(iso: string)
 
 
 export default function PostCard({post, currentUserId, onChanged, onDeleted}: Props){
+    const { isFailed } = useInterviewCooldown()
     const owns = post.author.id === currentUserId
     const initials = post.author.username.substring(0,2).toUpperCase()
     const [editing, setEditing] = useState(false)
@@ -95,7 +97,7 @@ export default function PostCard({post, currentUserId, onChanged, onDeleted}: Pr
           </div>
         </div>
 
-        {owns && !editing && (
+        {owns && !editing && !isFailed && (
           <div className="flex items-center gap-2">
             <button
               type="button"

@@ -13,16 +13,22 @@ class SocketManager {
             path: '/sockets',
             withCredentials: true,
             transports: ['websocket', 'polling'],
-            auth: (cb : (data: { token: string}) => void) =>
-             cb({token: getAccessToken() ?? '' }),
+            // Dynamic auth callback ensures reconnects always use the latest access token.
+            auth: (cb: (data: { token: string }) => void) =>
+                cb({ token: getAccessToken() ?? '' }),
         });
 
         socket.on('connect', () => console.log('Socket connectd'));
         socket.on('disconnect', (reason) => console.log('Socket disconnected:', reason));
         socket.on('connect_error', (err) => {
             console.error('Socket error:', err.message);
+            // Only refresh auth on application/auth rejections; let Socket.IO's
+            // built-in backoff handle transport-level errors (e.g. websocket/poll).
+            if (err.message === 'websocket error' || err.message === 'xhr poll error' || err.message === 'timeout') {
+                return;
+            }
             void this.recoverAuth();
-    });
+        });
     return socket;
     }
 
@@ -48,7 +54,7 @@ class SocketManager {
     connect(): void {
         if (!this.socket) {
             this.socket = this.createSocket();
-        } 
+        }
         if (!this.socket.connected) {
             this.socket.connect();
         }
