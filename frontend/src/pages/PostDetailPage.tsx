@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
 import PostActions from "../components/post/PostActions";
 import DiscussionSection from "../components/discussion/DiscussionSection";
-import { apiCommentToComment, apiPostToPost,postApi } from "../api/postApi";
+import { apiCommentToComment, apiPostToPost, postApi } from "../api/postApi";
 import type { Comment, Post } from "../types/posts";
-
-
-
 
 type PostDetailProps = {
     postId?: number
     post?: Post
     comments?: Comment[]
 }
-
-
 
 const mockPost: Post = {
     id: 1,
@@ -40,39 +36,48 @@ const mockPost: Post = {
     },
 }
 
-export default function PostDetail({ postId, post, comments }: PostDetailProps) {
+export default function PostDetail({ postId: propPostId, post, comments }: PostDetailProps) {
+    const { postId: paramPostId } = useParams<{ postId: string }>()
+    const resolvedPostId =
+        propPostId !== undefined
+            ? propPostId
+            : paramPostId !== undefined && !Number.isNaN(Number(paramPostId))
+              ? Number(paramPostId)
+              : undefined
+
     const [loadedPost, setLoadedPost] = useState<Post | null>(null)
     const [loadedComments, setLoadedComments] = useState<Comment[]>([])
-    const [loading, setLoading] = useState(postId !== undefined)
+    const [loading, setLoading] = useState(resolvedPostId !== undefined)
     const [error, setError] = useState<string | null>(null)
 
-
     useEffect(() => {
-        if (postId === undefined) return
+        if (resolvedPostId === undefined) return
 
         let cancelled = false
         setLoading(true)
         setError(null)
 
-        Promise.all([postApi.get(postId), postApi.comments(postId)]).then(([apiPost, apiComments]) => {
-            if (cancelled) return
-            setLoadedPost(apiPostToPost(apiPost))
-            setLoadedComments(apiComments.map(apiCommentToComment))
-        }).catch((err) => {
-            if (!cancelled) {
-                setError(err instanceof Error ? err.message : "Failed to load post")
-            }
-        })
-        .finally(() => {
-            if (!cancelled) setLoading(false)
-        })
+        Promise.all([postApi.get(resolvedPostId), postApi.comments(resolvedPostId)])
+            .then(([apiPost, apiComments]) => {
+                if (cancelled) return
+                setLoadedPost(apiPostToPost(apiPost))
+                setLoadedComments(apiComments.map(apiCommentToComment))
+            })
+            .catch((err) => {
+                if (!cancelled) {
+                    setError(err instanceof Error ? err.message : "Failed to load post")
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false)
+            })
 
         return () => {
             cancelled = true
         }
-    }, [postId])
+    }, [resolvedPostId])
 
-    const p = post ?? loadedPost ?? (postId === undefined ? mockPost : null)
+    const p = post ?? loadedPost ?? (resolvedPostId === undefined ? mockPost : null)
     const c = comments ?? loadedComments
 
     if (loading) {
@@ -99,7 +104,6 @@ export default function PostDetail({ postId, post, comments }: PostDetailProps) 
         )
     }
 
-
     return (
         <section className="mx-auto max-w-3xl py-8">
             <ArticleHeader
@@ -107,9 +111,11 @@ export default function PostDetail({ postId, post, comments }: PostDetailProps) 
                 createdAtLabel={p.createdAtLabel}
                 readMinutes={p.readMinutes}
             />
-            <h1 className="my-4 font-[Newsreader, Georgia, serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">{p.title}</h1>
+            <h1 className="my-4 font-[Newsreader, Georgia, serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">
+                {p.title}
+            </h1>
             <ArticleBody body={p.body} />
-            <AuthorBlock 
+            <AuthorBlock
                 avatarInitials={p.author.initials}
                 name={p.author.name}
                 role={p.author.role}
