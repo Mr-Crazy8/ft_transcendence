@@ -513,6 +513,18 @@ const ar: Record<string, string> = {
     'وضع القراءة فقط: اجتز مقابلة التوثيق للمشاركة في النقاش.',
   'Read-only mode: pass the verification interview to send messages.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق لإرسال الرسائل.',
+  'Full Access Unlocked': 'تم فتح الوصول الكامل',
+  'Your AI interview has been verified successfully. Your account now has full access across the platform.':
+    'تم التحقق من مقابلة الذكاء الاصطناعي بنجاح. أصبح لحسابك الآن وصول كامل عبر المنصة.',
+  'What You Can Do Now': 'ما يمكنك فعله الآن',
+  'Publish posts, share insights, and contribute to discussions in your field.':
+    'انشر المقالات، وشارك الرؤى، وساهم في النقاشات في مجالك.',
+  'Comment, react, and connect directly with other verified experts.':
+    'علّق وتفاعل وتواصل مباشرةً مع خبراء موثّقين آخرين.',
+  'Send direct messages and build your professional network.':
+    'أرسل رسائل مباشرة وابنِ شبكتك المهنية.',
+  'Show password': 'إظهار كلمة المرور',
+  'Hide password': 'إخفاء كلمة المرور',
 
   // Friends / Public Profile
   'User not found': 'المستخدم غير موجود',
@@ -1034,6 +1046,18 @@ const fr: Record<string, string> = {
     'Mode lecture seule : réussissez l’entretien de vérification pour participer à la discussion.',
   'Read-only mode: pass the verification interview to send messages.':
     'Mode lecture seule : réussissez l’entretien de vérification pour envoyer des messages.',
+  'Full Access Unlocked': 'Accès complet débloqué',
+  'Your AI interview has been verified successfully. Your account now has full access across the platform.':
+    'Votre entretien IA a été vérifié avec succès. Votre compte dispose désormais d’un accès complet à la plateforme.',
+  'What You Can Do Now': 'Ce que vous pouvez faire maintenant',
+  'Publish posts, share insights, and contribute to discussions in your field.':
+    'Publiez des articles, partagez des idées et contribuez aux discussions dans votre domaine.',
+  'Comment, react, and connect directly with other verified experts.':
+    'Commentez, réagissez et connectez-vous directement avec d’autres experts vérifiés.',
+  'Send direct messages and build your professional network.':
+    'Envoyez des messages directs et développez votre réseau professionnel.',
+  'Show password': 'Afficher le mot de passe',
+  'Hide password': 'Masquer le mot de passe',
 
   // Friends / Public Profile
   'User not found': 'Utilisateur introuvable',
