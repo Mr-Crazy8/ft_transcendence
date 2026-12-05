@@ -7,6 +7,7 @@ import Header from '../components/header'
 import Footer from '../components/footer'
 import ResetProgress, { type ResetStep } from '../components/login/ResetProg'
 import AuthStatus from '../components/login/AuthStat'
+import PasswordInput from '../components/ui/PasswordInput'
 
 export default function ResetPass() {
   const { t } = useI18n()
@@ -17,6 +18,7 @@ export default function ResetPass() {
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [verifyPassword, setVerifyPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -190,15 +192,16 @@ export default function ResetPass() {
                 <label htmlFor="password" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
                   {t('New Password')}
                 </label>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   placeholder={t('Create a strong password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
                   autoComplete="new-password"
+                  visible={showPassword}
+                  onToggleVisibility={() => setShowPassword((prev) => !prev)}
                   className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
                 />
               </div>
@@ -206,15 +209,16 @@ export default function ResetPass() {
                 <label htmlFor="verifyPassword" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
                   {t('Confirm New Password')}
                 </label>
-                <input
+                <PasswordInput
                   id="verifyPassword"
-                  type="password"
                   placeholder={t('Confirm your password')}
                   value={verifyPassword}
                   onChange={(e) => setVerifyPassword(e.target.value)}
                   required
                   minLength={8}
                   autoComplete="new-password"
+                  visible={showPassword}
+                  onToggleVisibility={() => setShowPassword((prev) => !prev)}
                   className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
                 />
               </div>

@@ -5,15 +5,13 @@
 //    * same endpoints: PATCH /auth/me, /auth/change-password, /auth/avatar, /auth/delete
 import { useState, useEffect, type FormEvent } from 'react'
 import { apiError } from '../api/functions'
-import { api, useAuth, setAccessToken, setCurrentUser } from '../api/api'
+import { api, useAuth, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
 import { navigate } from '../router'
-
-type User = { id: number; username: string; email: string; avatar_url: string | null }
 
 export default function SettingsPage()
 {
     const authUser = useAuth()
-    const [user, setUser] = useState<User | null>(null)
+    const [user, setUser] = useState<AuthUser | null>(null)
 
     const [newUsername, setNewUsername] = useState('')
     const [currentPassword, setCurrentPassword] = useState('')

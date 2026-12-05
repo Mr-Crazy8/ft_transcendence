@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Path, Response, status
 from sqlalchemy.orm import Session
 
 from databases import get_db
-from modules.auth.session import get_current_user
+from modules.auth.session import get_current_user, require_not_failed
+from modules.auth.models import user as User
 from modules.friends import service
 from modules.friends.schemas import FriendRequestCreate, FriendshipRead, FriendshipListItem
 from modules.auth.models import user as User
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/friends", tags=["Friends"])
 def create_request(
     payload: FriendRequestCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_failed),
 ):
     return service.send_request(db, current_user.id, payload.receiver_id)
 
@@ -39,7 +40,7 @@ def outgoing_requests(
 def accept_request(
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_failed),
 ):
     return service.accept_request(db, current_user.id, id)
 
@@ -48,7 +49,7 @@ def accept_request(
 def decline_request(
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_failed),
 ):
     return service.decline_request(db, current_user.id, id)
 
@@ -57,7 +58,7 @@ def decline_request(
 def cancel_request(
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_failed),
 ):
     service.cancel_request(db, current_user.id, id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -75,7 +76,7 @@ def list_friends(
 def remove_friend(
     other_user_id: int = Path(gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_failed),
 ):
     service.remove_friend(db, current_user.id, other_user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

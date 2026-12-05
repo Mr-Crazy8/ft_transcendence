@@ -1,6 +1,6 @@
-from fastapi import Response, Depends, HTTPException, Header
+from fastapi import Response, Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
-from modules.auth.models import user
+from modules.auth.models import InterviewStatus, user
 from databases import get_db, session as SessionLocal
 from l_env import COOKIE_SECURE
 from modules.auth.tokens import decode_token, ac_token
@@ -35,6 +35,15 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
     if db_user.token != tv:
         raise HTTPException(status_code=401, detail="Session revoked")
     return db_user
+
+
+def require_not_failed(current_user: user = Depends(get_current_user)) -> user:
+    if current_user.interview_status == InterviewStatus.FAILED.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Read-only mode: pass the verification interview to post or interact.",
+        )
+    return current_user
 
 def delete_session(response: Response) -> None:
    response.delete_cookie("refresh", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")

@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from sqlalchemy import select, func, update
 from socket_manager import sio
@@ -115,8 +116,47 @@ class NotificationService:
 
     @staticmethod
     def get_all(db, user_id):
-        return db.scalars(select(Notification).where(Notification.user_id == user_id).order_by(Notification.created_at.desc())).all()
-    
+        return db.scalars(
+            select(Notification)
+            .where(Notification.user_id == user_id)
+            .order_by(Notification.created_at.desc(), Notification.id.desc())
+        ).all()
+
+    @staticmethod
+    def get_paginated(db, user_id: int, page: int = 1, limit: int = 10, unread_only: bool = False):
+        conditions = [Notification.user_id == user_id]
+        unread_count = db.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.user_id == user_id,
+                Notification.is_read.is_(False),
+            )
+        ) or 0
+
+        if unread_only:
+            conditions.append(Notification.is_read.is_(False))
+
+        total = db.scalar(select(func.count(Notification.id)).where(*conditions)) or 0
+        total_pages = max(1, math.ceil(total / limit))
+        safe_page = max(1, min(page, total_pages))
+        offset = (safe_page - 1) * limit
+
+        items = db.scalars(
+            select(Notification)
+            .where(*conditions)
+            .order_by(Notification.created_at.desc(), Notification.id.desc())
+            .offset(offset)
+            .limit(limit)
+        ).all()
+
+        return {
+            "items": items,
+            "total": total,
+            "unread_count": unread_count,
+            "page": safe_page,
+            "limit": limit,
+            "total_pages": total_pages,
+        }
+
     @staticmethod
     def mark_read(db, notification_id, user_id): 
         notification = db.scalars(select(Notification).where(Notification.id == notification_id, Notification.user_id == user_id)).first()
@@ -125,6 +165,16 @@ class NotificationService:
             db.commit()
             db.refresh(notification)
         return notification
+
+    @staticmethod
+    def mark_all_read(db, user_id: int) -> int:
+        result = db.execute(
+            update(Notification)
+            .where(Notification.user_id == user_id, Notification.is_read.is_(False))
+            .values(is_read=True)
+        )
+        db.commit()
+        return result.rowcount or 0
 
     @staticmethod
     def create(db, user_id, content):

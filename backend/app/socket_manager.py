@@ -1,11 +1,7 @@
 import socketio
+from l_env import CORS_ORIGINS
 
-sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins=[
-    "http://localhost",
-    "https://localhost",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-],)
+sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins=CORS_ORIGINS)
 
 
 

@@ -4,8 +4,8 @@ import { apiError } from '../api/functions'
 import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
+import TwoFactorSection from '../components/setting/TwoFactorSection'
 import DangerZone from '../components/setting/DangerZone'
-
 
 
 export default function Setting() {
@@ -197,6 +197,15 @@ export default function Setting() {
               changeUsername={changeUsername}
               changePassword={changePassword}
               uploadAvatar={uploadAvatar}
+            />
+
+            <TwoFactorSection
+              enabled={Boolean(user.totp_enabled)}
+              hasPassword={user.has_password !== false}
+              onStatusChange={(enabled) => {
+                setUser((prev) => (prev ? { ...prev, totp_enabled: enabled } : prev))
+                setCurrentUser({ ...user, totp_enabled: enabled })
+              }}
             />
 
             <DangerZone

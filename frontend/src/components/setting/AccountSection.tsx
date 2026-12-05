@@ -1,5 +1,6 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useI18n } from '../../i18n'
+import PasswordInput from '../ui/PasswordInput'
 
 type Props = {
   user: {
@@ -51,6 +52,7 @@ export default function AccountSection({
   uploadAvatar,
 }: Props) {
   const { t } = useI18n()
+  const [showNewPassword, setShowNewPassword] = useState(false)
   const initials = user.username.substring(0, 2).toUpperCase()
 
   return (
@@ -133,8 +135,7 @@ export default function AccountSection({
           <h3 className="text-sm font-medium text-white mb-1">{t('Password')}</h3>
           <p className="text-[11px] text-gray-500 mb-3">{t('Changing your password logs out all other devices.')}</p>
         </div>
-        <input
-          type="password"
+        <PasswordInput
           placeholder={t('Current password')}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
@@ -143,24 +144,26 @@ export default function AccountSection({
           autoComplete="current-password"
           className={`w-full ${inputBase}`}
         />
-        <input
-          type="password"
+        <PasswordInput
           placeholder={t('New password (min 8 characters)')}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           required
           minLength={8}
           autoComplete="new-password"
+          visible={showNewPassword}
+          onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
           className={`w-full ${inputBase}`}
         />
-        <input
-          type="password"
+        <PasswordInput
           placeholder={t('Confirm new password')}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={8}
           autoComplete="new-password"
+          visible={showNewPassword}
+          onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
           className={`w-full ${inputBase}`}
         />
         <div className="flex items-center justify-between pt-1">

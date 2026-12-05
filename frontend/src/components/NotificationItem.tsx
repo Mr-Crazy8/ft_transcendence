@@ -12,35 +12,53 @@ type NotificationItemProps = {
 }
 
 
-export default function NotificationItem({actorName, actionText, context, time,  unread, quote, onClick} : NotificationItemProps)
+export default function NotificationItem({actorName, actionText, context, time, unread, quote, onClick} : NotificationItemProps)
 {
     return (
-        <div onClick={onClick} className="flex items-start gap-4 p-4 rounded-none bg-[#1A1B22] border border-[#2A2B35] hover:border-[#3F404E] transition-colors cursor-pointer">
-            <Avatar name={actorName} size="w-10 h-10"/>
+        <div
+            onClick={onClick}
+            role={onClick ? "button" : undefined}
+            tabIndex={onClick ? 0 : undefined}
+            onKeyDown={onClick ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onClick()
+                }
+            } : undefined}
+            className={`flex items-start gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 border-s-2 transition-colors ${
+                unread
+                    ? 'bg-[#191B24] hover:bg-[#1F212D] border-s-[#38E8A0] cursor-pointer'
+                    : 'bg-[#14151C] hover:bg-[#181A22] border-s-transparent'
+            }`}
+        >
+            <Avatar name={actorName} size="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
 
             <div className="flex-1 min-w-0">
-                <p className="text-sm text-[#F4F4F7]">
+                <p className={`text-sm leading-relaxed break-words ${unread ? 'text-[#F4F4F7]' : 'text-[#D1D2DA]'}`}>
                     <strong className="font-semibold text-[#F4F4F7]">{actorName}</strong>{' '}
                     {actionText}
                 </p>
 
                 {quote && (
-                    <p className="mt-1 text-sm italic text-[#9E9EA7]">
+                    <p className="mt-1.5 ps-3 border-s-2 border-[#353744] text-xs sm:text-sm italic text-[#9E9EA7] break-words">
                         "{quote}"
                     </p>
                 )}
 
-                <p className="mt-1 text-xs text-[#5D5E6B]">
-                    {context} . {time}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#6E7080]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#1E202B] text-[#9E9EA7] text-[11px] font-medium">
+                        {context}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{time}</span>
+                </div>
             </div>
 
             {unread && (
-                <div className="flex items-center h-5">
+                <div className="flex items-center pt-1.5 shrink-0">
                     <UnreadDot />
                 </div>
             )}
-            
         </div>
     )
 }
