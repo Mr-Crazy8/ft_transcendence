@@ -79,7 +79,17 @@ try:
             .order_by(InterviewSession.started_at.desc())
             .first()
         )
-        if active is not None:
+        if active is None and status == "passed":
+            db.add(
+                InterviewSession(
+                    user_id=target.id,
+                    field=target.expertise or "Manual test",
+                    status="passed",
+                    started_at=now,
+                    finished_at=now,
+                )
+            )
+        elif active is not None:
             active.status = status
             active.finished_at = now
 
