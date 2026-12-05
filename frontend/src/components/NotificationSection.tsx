@@ -36,12 +36,13 @@ function getPageNumbers(currentPage: number, totalPages: number): (number | 'ell
 
 type SectionLabelProps = {
     label: string
+    withTopBorder?: boolean
 }
 
-function SectionLabel({label} :SectionLabelProps) {
+function SectionLabel({ label, withTopBorder = false }: SectionLabelProps) {
     const { t } = useI18n()
     return (
-        <div className="px-5 py-3 border-b-[#2A2B35]  border-surface-border/50  text-[11px] font-semibold text-gray-400 tracking-wider" >
+        <div className={`px-4 sm:px-6 py-2.5 bg-[#111218] border-b border-[#2A2B35]/80 ${withTopBorder ? 'border-t border-[#2A2B35]/80' : ''} text-[11px] font-semibold text-[#9E9EA7] uppercase tracking-wider`}>
             {t(label)}
         </div>
     )
@@ -201,61 +202,100 @@ export default function NotificationSection() {
     }
 
     return (
-        <section ref={sectionRef} className="bg-surface-card border  border-[#2A2B35] border-surface-border rounded-xl shadow-lg overflow-hidden w-full">
+        <section ref={sectionRef} className="bg-[#14151C] border border-[#2A2B35] rounded-xl shadow-xl overflow-hidden w-full flex-1 flex flex-col">
+            <header className="px-4 sm:px-6 py-4 border-b border-[#2A2B35] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3">
+                    <h1 className="text-base sm:text-lg font-semibold text-[#F4F4F7] tracking-tight">
+                        {t('Notifications')}
+                    </h1>
 
-
-
-            <div className="p-4 border-b border-[#2A2B35] border-surface-border/80 flex items-center justify-between">
-                <div className="flex items-center gap-x-2">
-                    <button onClick={() => handleFilterChange('all')} className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'all' ? 'bg-[#252733] text-white border border-[#353744]/40' : 'text-gray-400 hover:text-gray-200'}`}>
-                    {t('All')}
-                    </button>
-                    <button  onClick={() => handleFilterChange('unread')}  className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${filter === 'unread' ? 'bg-[#252733] text-white border border-[#353744]/40': 'text-gray-400 hover:text-gray-200'}`}>
-                        {t('Unread . {n}', { n: unreadCount })}
-                    </button>
+                    <div className="inline-flex items-center p-1 rounded-lg bg-[#0E0F13] border border-[#2A2B35]">
+                        <button
+                            type="button"
+                            onClick={() => handleFilterChange('all')}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                                filter === 'all'
+                                    ? 'bg-[#252733] text-white shadow-sm'
+                                    : 'text-[#9E9EA7] hover:text-white'
+                            }`}
+                        >
+                            {t('All')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleFilterChange('unread')}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                                filter === 'unread'
+                                    ? 'bg-[#252733] text-white shadow-sm'
+                                    : 'text-[#9E9EA7] hover:text-white'
+                            }`}
+                        >
+                            {t('Unread . {n}', { n: unreadCount })}
+                        </button>
+                    </div>
                 </div>
-                <button onClick={handleMarkAllAsRead}  className="text-xs text-indigo-400 hover:text-indigo-400 font-medium transition cursor-pointer">
-                {t('Mark all as read')}
+
+                <button
+                    type="button"
+                    onClick={handleMarkAllAsRead}
+                    disabled={unreadCount === 0}
+                    className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-medium transition border border-[#2A2B35] text-indigo-400 hover:bg-[#1E202B] hover:text-indigo-300 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                    <svg aria-hidden="true" className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M18 6L7 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M22 10l-7.5 7.5L13 16" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {t('Mark all as read')}
                 </button>
+            </header>
+
+            <div className="flex-1 flex flex-col">
+                {loading && (
+                    <div className="flex-1 flex items-center justify-center text-xs text-[#9E9EA7] py-16">
+                        {t('Loading notification...')}
+                    </div>
+                )}
+
+                {!loading && error && (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-[#9E9EA7] py-16 px-4 space-y-3">
+                        <p>{error}</p>
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((key) => key + 1)}
+                            className="px-3 py-1.5 rounded-md border border-[#2A2B35] text-indigo-400 hover:bg-[#1E202B] hover:text-indigo-300 font-medium cursor-pointer"
+                        >
+                            {t('Retry')}
+                        </button>
+                    </div>
+                )}
+
+                {!loading && !error && notifications.length === 0 && (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-[#6E7080] py-16 px-4 gap-2">
+                        <svg aria-hidden="true" className="w-8 h-8 text-[#3F404E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                            <path d="M10.268 21a2 2 0 0 0 3.464 0" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <span>{filter === 'unread' ? t('No unread notifications') : t('No notifications yet')}</span>
+                    </div>
+                )}
+
+                {!loading && !error && todayNotifications.length > 0 && (
+                    <div>
+                        <SectionLabel label="TODAY" />
+                        <div className="divide-y divide-[#2A2B35]/70">{todayNotifications.map(renderNotification)}</div>
+                    </div>
+                )}
+
+                {!loading && !error && earlierNotifications.length > 0 && (
+                    <div>
+                        <SectionLabel label="EARLIER" withTopBorder={todayNotifications.length > 0} />
+                        <div className="divide-y divide-[#2A2B35]/70">{earlierNotifications.map(renderNotification)}</div>
+                    </div>
+                )}
             </div>
 
-            {loading && (
-                <div className="text-center text-xs text-[#5D5E6B] py-8">
-                    {t('Loading notification...')}
-                </div>
-            )}
-
-            {!loading && error && (
-                <div className="text-center text-xs text-[#9E9EA7] py-8 space-y-3">
-                    <p>{error}</p>
-                    <button onClick={() => setReloadKey((key) => key + 1)} className="text-indigo-400 hover:text-indigo-300 font-medium">
-                        {t('Retry')}
-                    </button>
-                </div>
-            )}
-
-            {!loading && !error && notifications.length === 0 && (
-                <div className="text-center text-xs text-[#5D5E6B] py-8">
-                    {filter === 'unread' ? t('No unread notifications') : t('No notifications yet')}
-                </div>
-            )} 
-
-            {!loading && !error && todayNotifications.length > 0 && (
-                <div>
-                    <SectionLabel label="TODAY" />
-                    <div>{todayNotifications.map(renderNotification)}</div>
-                </div>
-            )}
-
-            {!loading && !error && earlierNotifications.length > 0 && (
-                <div>
-                    <SectionLabel label="EARLIER" />
-                    <div>{earlierNotifications.map(renderNotification)}</div>
-                </div>
-            )}
-
             {!loading && !error && totalPages > 1 && (
-                <nav aria-label="Notifications pagination" className="px-4 py-3 border-t border-[#2A2B35] border-surface-border/80 flex flex-wrap items-center justify-between gap-3">
+                <nav aria-label="Notifications pagination" className="mt-auto px-4 sm:px-6 py-3.5 border-t border-[#2A2B35] bg-[#14151C] flex flex-col sm:flex-row items-center justify-between gap-3">
                     <span className="text-xs text-[#9E9EA7]">
                         {t('Showing {start}-{end} of {total}', {
                             start: showingStart,
@@ -264,7 +304,7 @@ export default function NotificationSection() {
                         })}
                     </span>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-center gap-1">
                         <button
                             type="button"
                             onClick={() => handlePageChange(safePage - 1)}
@@ -307,7 +347,6 @@ export default function NotificationSection() {
                     </div>
                 </nav>
             )}
-
         </section>
     )
 }
