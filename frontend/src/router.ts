@@ -11,7 +11,6 @@ import NotFoundPage from './pages/NotFoundPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPassPage from './pages/ResetPassPage';
-import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 
 
@@ -27,7 +26,6 @@ const routeMap: Record<string, React.ComponentType> = {
     login: LoginPage,
     register: RegisterPage,
     reset_pass: ResetPassPage,
-    profile: ProfilePage,
     settings: SettingsPage,
 };
 
