@@ -17,7 +17,7 @@ cleans:
 	docker system prune -a --volumes
 
 # only fclean (and re) deletes the database volume
-fclean: clean cleans
+fclean: clean
 
 re: fclean db
 
