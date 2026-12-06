@@ -1,6 +1,6 @@
 // REPLACES: frontend/src/pages/PostDetailPage.tsx
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
@@ -28,6 +28,7 @@ function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode
 
 export default function PostDetailPage() {
     const { postId: paramPostId } = useParams<{ postId: string }>();
+    const { hash } = useLocation();
     const postId = paramPostId && !Number.isNaN(Number(paramPostId)) ? Number(paramPostId) : undefined;
     const authUser = useAuth();
     const { isFailed } = useInterviewCooldown();
@@ -79,6 +80,17 @@ export default function PostDetailPage() {
             cancelled = true;
         };
     }, [postId]);
+
+    useEffect(() => {
+        if (loading || !post || hash !== "#comments") return;
+        const el = document.getElementById("comments");
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        const textarea = el.querySelector("textarea");
+        if (textarea instanceof HTMLTextAreaElement) {
+            textarea.focus({ preventScroll: true });
+        }
+    }, [loading, post, hash]);
 
     // Each handler resolves only after local state reflects the server, and
     // re-throws on failure so the component can show its inline error / roll back.

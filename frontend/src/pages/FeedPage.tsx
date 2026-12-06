@@ -106,6 +106,7 @@ export default function FeedPage() {
                         post={post}
                         variant="feed"
                         onClick={() => navigate(`/post/${post.id}`)}
+                        onCommentClick={() => navigate(`/post/${post.id}#comments`)}
                     />
                 ))}
             </div>
