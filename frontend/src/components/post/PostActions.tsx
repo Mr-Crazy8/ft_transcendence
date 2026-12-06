@@ -113,7 +113,33 @@ export default function PostActions({ postId, likes, comments }: PostActionsProp
                     <span>{comments}</span>
                 </button>
             </div>
-           
+
+            <button
+                type="button"
+                aria-label={bookmarked ? t('Remove bookmark') : t('Bookmark')}
+                aria-pressed={bookmarked}
+                onClick={(event) => {
+                    event.stopPropagation()
+                    setBookmarked((prev) => !prev)
+                }}
+                className={`transition-colors cursor-pointer ${
+                    bookmarked ? 'text-[#9B8BFF]' : 'hover:text-[#F4F4F7]'
+                }`}
+            >
+                <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill={bookmarked ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                    />
+                </svg>
+            </button>
         </div>
     )
 }
