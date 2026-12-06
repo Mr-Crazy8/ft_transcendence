@@ -1,7 +1,7 @@
 services:
   postgresql:
     image: postgres:bookworm
-    restart: on-failure
+    restart: always
     env_file: .env
     volumes:
       - postgres:/var/lib/postgresql
@@ -18,7 +18,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: backend
-    restart: on-failure
+    restart: always
     env_file: .env
     environment:
       DB: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}
@@ -39,7 +39,7 @@ services:
   frontend:
     build: ./frontend
     container_name: frontend
-    restart: on-failure
+    restart: always
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -51,7 +51,7 @@ services:
   nginx:
     build: ./nginx
     container_name: nginx
-    restart: on-failure
+    restart: always
     depends_on:
       - frontend
       - backend

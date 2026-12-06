@@ -1,11 +1,24 @@
 from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from databases import Base
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
+from sqlalchemy import Index, String, DateTime, ForeignKey, UniqueConstraint, func, select, text
 
 
 class Post(Base):
     __tablename__ = "POSTS"
+    __table_args__ = (
+        Index(
+            "ix_posts_content_fts",
+            text("to_tsvector('simple'::regconfig, content::text)"),
+            postgresql_using="gin",
+        ),
+        Index(
+            "ix_posts_content_trgm",
+            "content",
+            postgresql_using="gin",
+            postgresql_ops={"content": "gin_trgm_ops"},
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     content: Mapped[str] = mapped_column(String(5000), nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
