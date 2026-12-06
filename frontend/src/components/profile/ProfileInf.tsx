@@ -3,6 +3,10 @@ import Avatar from '../Avatar'
 import type { AuthUser } from '../../api/api'
 import { expertiseLabel } from '../../api/functions'
 import { useI18n } from '../../i18n'
+// import { useEffect, useState } from "react"
+// import { useAuth } from "../../api/api"
+
+
 
 type Props = {
   user: AuthUser

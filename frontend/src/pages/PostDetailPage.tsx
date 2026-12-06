@@ -133,7 +133,7 @@ export default function PostDetailPage() {
                     name={post.author.name}
                     role={post.author.role}
                     verified={post.author.verified}
-                    onFollow={() => {}}
+                    key={post.author.id}
                 />
                 <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
             </div>
