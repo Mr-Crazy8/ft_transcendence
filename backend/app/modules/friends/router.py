@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Path, Response, status
 from sqlalchemy.orm import Session
-
+from modules.chat.service import notify_user
 from databases import get_db
 from modules.auth.session import get_current_user, require_not_failed
 from modules.auth.models import user as User
@@ -12,12 +12,14 @@ router = APIRouter(prefix="/friends", tags=["Friends"])
 
 
 @router.post("/requests", response_model=FriendshipRead, status_code=status.HTTP_201_CREATED)
-def create_request(
+async def create_request(
     payload: FriendRequestCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
-    return service.send_request(db, current_user.id, payload.receiver_id)
+    friendship = service.send_request(db, current_user.id, payload.receiver_id)
+    await notify_user(db, payload.receiver_id, f"{current_user.username} sent you a friend request")
+    return friendship
 
 
 @router.get("/requests/incoming", response_model=list[FriendshipListItem])
@@ -37,12 +39,14 @@ def outgoing_requests(
 
 
 @router.post("/requests/{id}/accept", response_model=FriendshipRead)
-def accept_request(
+async def accept_request(
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
-    return service.accept_request(db, current_user.id, id)
+    friendship = service.accept_request(db, current_user.id, id)
+    await notify_user(db, friendship.requester_id, f"{current_user.username} accepted your friend request")
+    return friendship
 
 
 @router.post("/requests/{id}/decline", response_model=FriendshipRead)
