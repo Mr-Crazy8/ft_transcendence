@@ -17,6 +17,7 @@ class post_content(BaseModel):
 class author_public(BaseModel):
     id: int
     username: str
+    expertise: str | None = None
     model_config = {"from_attributes": True}
 
 

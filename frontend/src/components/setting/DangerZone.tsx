@@ -23,16 +23,17 @@ export default function DangerZone({
   return (
     <div className="bg-[#101217] border border-[#ea5a65]/30 rounded-xl p-6 sm:p-7 space-y-4 shadow-xl">
       <div>
-        <h3 className="text-sm font-medium text-[#ea5a65] mb-1">{t('Delete account')}</h3>
-        <p className="text-[11px] text-gray-500">
+        <h3 className="text-sm font-medium text-[#ea5a65] mb-1">{t('Delete Account')}</h3>
+        <strong className="text-[11px] text-gray-500">
           {t('Permanently removes your account, all posts, and pending resets. This cannot be undone.')}
+        </strong>
+        <p className="text-[11px] text-gray-500 mt-1"> {t('Type "Delete Account" in the box below and then confirm to delete your account.')}
         </p>
       </div>
 
       <form onSubmit={deleteAccount} className="flex flex-col sm:flex-row sm:items-center gap-3">
         <input
           type="text"
-          placeholder={t('Type "Delete Account" and then confirm')}
           value={deleteConf}
           onChange={(e) => setDeleteConf(e.target.value)}
           required

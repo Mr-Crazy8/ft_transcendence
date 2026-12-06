@@ -102,8 +102,8 @@ export function useInterviewCooldown(options: CooldownOptions = {}) {
     const effectiveAttempt = Math.max(1, failCount)
     const exponent = Math.min(effectiveAttempt - 1, 10)
     const nextExponent = Math.min(effectiveAttempt, 10)
-    const currentCooldownHours = 24 * Math.pow(2, exponent)
-    const nextCooldownHours = 24 * Math.pow(2, nextExponent)
+    const currentCooldownHours = user?.interview_current_cooldown_hours ?? 24 * Math.pow(2, exponent)
+    const nextCooldownHours = user?.interview_next_cooldown_hours ?? 24 * Math.pow(2, nextExponent)
 
     return {
         user,

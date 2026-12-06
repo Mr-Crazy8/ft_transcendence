@@ -86,6 +86,10 @@ export default function Sidebar() {
     }, [pathname, refreshUnreadMessages, refreshUnreadNotifications])
 
     useEffect(() => {
+
+        
+        socketManager.connect()
+
         const handleMessageUpdate = () => refreshUnreadMessages()
         const handleNotificationUpdate = () => refreshUnreadNotifications()
         const handleSocketNotification = () => {

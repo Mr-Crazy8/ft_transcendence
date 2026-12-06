@@ -192,6 +192,7 @@ async def message_read(sid: str, data: dict):
     if user_id and conversation_id:
        room = f"conversation_{conversation_id}"
        await sio.emit("unread:update", {"conversation_id": conversation_id, "user_id": user_id}, room=room, skip_sid=sid)
+       await sio.emit("unread:update", {"conversation_id": conversation_id, "user_id": user_id}, to=f"user_{user_id}")
        print(f"[Socket] User {user_id} read messages in room {room}")
 
             

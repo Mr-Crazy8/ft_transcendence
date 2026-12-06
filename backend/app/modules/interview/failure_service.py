@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from modules.auth.models import InterviewStatus, user as User
 
 
-BASE_COOLDOWN_HOURS = 24
+BASE_COOLDOWN_HOURS = 1
 MAX_DOUBLING_EXPONENT = 10  # Caps single wait calculation against integer/timedelta overflow
 
 
@@ -58,7 +58,8 @@ def record_failure(
 
         db_user.interview_status = InterviewStatus.FAILED.value
         db_user.interview_fail_count = next_fail_count
-        db_user.interview_retry_after = current_now + timedelta(hours=cooldown_hours)
+        # db_user.interview_retry_after = current_now + timedelta(hours=cooldown_hours)
+        db_user.interview_retry_after = current_now + timedelta(minutes=cooldown_hours)
         db_user.interview_last_score = (
             max(0, min(100, int(score))) if score is not None else None
         )
@@ -130,11 +131,14 @@ def assert_can_retake(current_user: User, *, now: datetime | None = None) -> Non
 
 
 def serialize_user_interview_fields(current_user: User) -> dict:
+    fail_count = int(current_user.interview_fail_count or 0)
     retry_after = normalize_utc(current_user.interview_retry_after)
     return {
         "interview_status": current_user.interview_status or InterviewStatus.PASSED.value,
-        "interview_fail_count": int(current_user.interview_fail_count or 0),
+        "interview_fail_count": fail_count,
         "interview_retry_after": retry_after.isoformat() if retry_after else None,
+        "interview_current_cooldown_hours": compute_cooldown_hours(fail_count) if fail_count > 0 else 0,
+        "interview_next_cooldown_hours": compute_cooldown_hours(fail_count + 1),
         "interview_last_score": current_user.interview_last_score,
         "interview_last_feedback": normalize_feedback_list(current_user.interview_last_feedback),
         "interview_last_reason": current_user.interview_last_reason,

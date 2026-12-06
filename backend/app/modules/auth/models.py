@@ -55,6 +55,7 @@ class user(Base):
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     expertise: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    bio: Mapped[str | None] = mapped_column(String(300), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
     interview_status: Mapped[str] = mapped_column(String(20),default=InterviewStatus.PASSED.value,server_default=text("'passed'"),index=True,nullable=False)

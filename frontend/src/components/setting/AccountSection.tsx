@@ -8,20 +8,25 @@ type Props = {
     username: string
     email: string
     avatar_url: string | null
+    bio: string | null
   }
   newUsername: string
+  newBio: string
   currentPassword: string
   newPassword: string
   confirmPassword: string
   usernameMsg: { type: 'ok' | 'err'; text: string } | null
+  bioMsg: { type: 'ok' | 'err'; text: string } | null
   passwordMsg: { type: 'ok' | 'err'; text: string } | null
   avatarMsg: { type: 'ok' | 'err'; text: string } | null
-  busy: null | 'username' | 'password' | 'delete' | 'avatar'
+  busy: null | 'username' | 'bio' | 'password' | 'delete' | 'avatar'
   setNewUsername: (value: string) => void
+  setNewBio: (value: string) => void
   setCurrentPassword: (value: string) => void
   setNewPassword: (value: string) => void
   setConfirmPassword: (value: string) => void
   changeUsername: (e: FormEvent) => void
+  changeBio: (e: FormEvent) => void
   changePassword: (e: FormEvent) => void
   uploadAvatar: (file: File) => void
 }
@@ -32,18 +37,22 @@ const inputBase =
 export default function AccountSection({
   user,
   newUsername,
+  newBio,
   currentPassword,
   newPassword,
   confirmPassword,
   usernameMsg,
+  bioMsg,
   passwordMsg,
   avatarMsg,
   busy,
   setNewUsername,
+  setNewBio,
   setCurrentPassword,
   setNewPassword,
   setConfirmPassword,
   changeUsername,
+  changeBio,
   changePassword,
   uploadAvatar,
 }: Props) {
@@ -126,6 +135,39 @@ export default function AccountSection({
         {usernameMsg && (
           <p className={`text-[11px] ${usernameMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
             {usernameMsg.text}
+          </p>
+        )}
+      </form>
+
+      <div className="border-t border-[#1c1f2a]" />
+
+      {/* Bio */}
+      <form onSubmit={changeBio} className="space-y-3">
+        <div>
+          <h3 className="text-sm font-medium text-white mb-1">{t('Bio')}</h3>
+          <p className="text-[11px] text-gray-500 mb-3">{t('Up to 300 characters. Shown on your public profile.')}</p>
+        </div>
+        <textarea
+          value={newBio}
+          onChange={(e) => setNewBio(e.target.value)}
+          maxLength={300}
+          rows={3}
+          placeholder={t('Tell others a bit about yourself...')}
+          className={`w-full resize-y ${inputBase}`}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] text-gray-500">{newBio.trim().length}/300</span>
+          <button
+            type="submit"
+            disabled={busy !== null || newBio.trim() === (user.bio ?? '')}
+            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            {busy === 'bio' ? t('Saving...') : t('Save')}
+          </button>
+        </div>
+        {bioMsg && (
+          <p className={`text-[11px] ${bioMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
+            {bioMsg.text}
           </p>
         )}
       </form>

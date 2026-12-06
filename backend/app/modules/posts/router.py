@@ -8,17 +8,20 @@ from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
 from datetime import datetime, timezone
-
+from modules.chat.service import notify_user
+from modules.friends.service import list_friends
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
 @router.post("", response_model=post_response, status_code=201)
-def create_post(payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+async def create_post(payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = Post(content=payload.content.strip(), author_id=current_user.id)
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
+    for friend in list_friends(db, current_user.id):
+        await notify_user(db, friend.other_user.id, f"{current_user.username} created a new post")
     return post
 
 @router.get("", response_model=list[post_response])
@@ -45,7 +48,7 @@ def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Qu
     return db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.delete("/{post_id}", status_code=204)
-def delete_posts(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+async def delete_posts(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = db.get(Post, post_id)
     if post is None:
@@ -54,9 +57,11 @@ def delete_posts(post_id: int, current_user: user = Depends(require_not_failed),
         raise HTTPException(status_code=403, detail="Error")
     db.delete(post)
     db.commit()
+    for friend in list_friends(db, current_user.id):
+        await notify_user(db, friend.other_user.id, f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
-def edit_post(payload: post_content, post_id: int,  current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+async def edit_post(payload: post_content, post_id: int,  current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     # if i own the post i could change it
 
@@ -70,6 +75,8 @@ def edit_post(payload: post_content, post_id: int,  current_user: user = Depends
     post.content = payload.content.strip()
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
+    for friend in list_friends(db, current_user.id):
+        await notify_user(db, friend.other_user.id, f"{current_user.username} updated a post")
     return post
 
 
@@ -82,8 +89,9 @@ def like_status(post_id: int, current_user: user = Depends(get_current_user), db
     return {"liked": like is not None, "like_count": count}
 
 @router.post("/{post_id}/like", response_model=like_response)
-def toggle_like(post_id: int, current_user: user = Depends(require_not_failed), db: Session= Depends(get_db)):
-    if db.get(Post, post_id) is None:
+async def toggle_like(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+    post = db.get(Post, post_id)
+    if post is None:
         raise HTTPException(status_code=404, detail="Post no found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     if like is None:
@@ -97,8 +105,12 @@ def toggle_like(post_id: int, current_user: user = Depends(require_not_failed), 
         db.delete(like)
         db.commit()
         liked = False
+    if liked and post.author_id != current_user.id:
+        await notify_user(db, post.author_id, f"{current_user.username} liked your post")
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": liked, "like_count": count}
+
+
 
 @router.get("/{post_id}/comments", response_model=list[comment_res])
 def list_comm(post_id: int, current_user: user | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
@@ -126,9 +138,11 @@ def list_comm(post_id: int, current_user: user | None = Depends(get_optional_use
 
 
 @router.post("/{post_id}/comments", response_model=comment_res, status_code=201)
-def creat_comm(payload: comment_create, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
-    if db.get(Post, post_id) is None:
+async def creat_comm(payload: comment_create, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+    post = db.get(Post, post_id)
+    if post is None:
         raise HTTPException(status_code=404, detail="Post no found")
+    parent = None
     if payload.parent_id is not None:
         parent = db.get(Comment, payload.parent_id)
         if parent is None or parent.post_id != post_id:
@@ -142,6 +156,11 @@ def creat_comm(payload: comment_create, post_id: int, current_user: user = Depen
     db.add(comment)
     db.commit()
     db.refresh(comment, attribute_names=["author"])
+    if parent is not None:
+        if parent.author_id != current_user.id:
+            await notify_user(db, parent.author_id, f"{current_user.username} replied to your comment")
+    elif post.author_id != current_user.id:
+        await notify_user(db, post.author_id, f"{current_user.username} commented on your post")
     return comment
 
 
@@ -174,7 +193,7 @@ def del_comm(post_id: int, comment_id: int, current_user: user = Depends(require
 
 
 @router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)
-def toggle_comment_like(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+async def toggle_comment_like(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
@@ -191,4 +210,7 @@ def toggle_comment_like(post_id: int, comment_id: int, current_user: user = Depe
         db.commit()
         liked = False
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
+
+    if liked and comment.author_id != current_user.id:
+        await notify_user(db, comment.author_id, f"{current_user.username} liked your comment")
     return {"liked": liked, "like_count": count}

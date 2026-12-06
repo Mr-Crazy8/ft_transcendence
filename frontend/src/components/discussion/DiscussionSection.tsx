@@ -116,6 +116,7 @@ export default function DiscussionSection({
 
     return (
         <section
+            id="comments"
             aria-labelledby="discussion-heading"
             data-purpose="discussion-container"
             className="mx-auto max-w-3xl space-y-8 text-[#e1e4ea]"
