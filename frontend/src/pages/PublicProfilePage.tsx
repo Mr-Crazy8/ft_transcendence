@@ -243,6 +243,12 @@ export default function PublicProfilePage() {
                     </div>
                 </div>
 
+                {profile.bio && (
+                    <p className="mt-5 text-[13.5px] leading-relaxed text-gray-300 max-w-3xl whitespace-pre-line">
+                        <bdi>{profile.bio}</bdi>
+                    </p>
+                )}
+
                 <div className="my-5 border-t border-[#1F222F]" />
 
                 <div className="flex items-center gap-x-8 text-[13px]">

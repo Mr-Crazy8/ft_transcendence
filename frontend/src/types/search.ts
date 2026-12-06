@@ -14,6 +14,7 @@ export interface SearchUserItem {
     username: string
     avatar_url: string | null
     expertise: string | null
+    bio?: string | null
     created_at: string
 }
 
@@ -51,6 +52,7 @@ export interface PublicUserProfile {
     username: string
     avatar_url: string | null
     expertise: string | null
+    bio?: string | null
     created_at: string
     post_count: number
     is_online?: boolean
