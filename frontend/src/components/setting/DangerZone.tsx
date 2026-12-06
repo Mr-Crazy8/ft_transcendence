@@ -27,7 +27,7 @@ export default function DangerZone({
         <strong className="text-[11px] text-gray-500">
           {t('Permanently removes your account, all posts, and pending resets. This cannot be undone.')}
         </strong>
-        <p className="text-[11px] text-gray-500 mt-1"> {t('Type "Delete Account" in the box below and them confirm to delete your account.')}
+        <p className="text-[11px] text-gray-500 mt-1"> {t('Type "Delete Account" in the box below and then confirm to delete your account.')}
         </p>
       </div>
 
