@@ -31,6 +31,7 @@ class FriendPersonRead(BaseModel):
     expertise: str | None = None
     avatar_url: str | None = None
     verified: bool = False
+    bio: str | None = None
 
 
 class FriendshipListItem(FriendshipRead):

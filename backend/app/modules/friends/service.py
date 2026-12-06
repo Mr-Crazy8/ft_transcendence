@@ -214,6 +214,7 @@ def _to_list_item(
             "expertise": person.expertise,
             "avatar_url": person.avatar_url,
             "verified": person.interview_status == "passed",
+            "bio": person.bio,
         },
         mutual_connections=mutual_count,
     )
