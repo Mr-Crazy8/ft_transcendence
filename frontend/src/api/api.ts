@@ -13,6 +13,7 @@ export type AuthUser = {
 	email: string
 	avatar_url: string | null
 	expertise: string | null
+	bio?: string | null
 	interview_passed: boolean
 	totp_enabled?: boolean
 	has_password?: boolean

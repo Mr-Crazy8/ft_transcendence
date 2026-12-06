@@ -7,7 +7,6 @@ import { useI18n } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Resgister'
-import Profile from './pages/Profile'
 import ResetPass from './pages/Reset'
 import Setting from './pages/setting'
 // import Privacy from './pages/Privacy'
@@ -30,6 +29,7 @@ import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
 import NotFoundPage from './pages/NotFoundPage'
 
+
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
 // with the current page rendered by the nested route.
 
@@ -44,6 +44,14 @@ function OnboardingShell() {
   )
 }
 
+function MyProfileRed()
+{
+  const user = useAuth()
+  if (!user)
+    return <Navigate to="/login" replace />
+  
+  return <Navigate to={`/profile/${encodeURIComponent(user.username)}`} replace/>
+}
 
 function Shell() {
   const { t } = useI18n()
@@ -106,7 +114,6 @@ export default function App() {
       <Route path="/reset_pass"         element={<ResetPass         />}/>
       {/* <Route path="/privacy" element={<Privacy />} /> */}
       {/* <Route path="/terms" element={<Terms />} /> */}
-      <Route path="/Profile"            element={<Profile           />}/>
       <Route path="/oauth-error"        element={<OAuthError        />}/>
       <Route path="/interview/failed"   element={<FailurePage       />}/>
       <Route element={<OnboardingShell />}>
@@ -123,6 +130,7 @@ export default function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/profile" element={<MyProfileRed />} />
         <Route path="/profile/:username" element={<PublicProfilePage />} />
         <Route path="/connections" element={<FriendsPage />} />
         <Route path="*" element={<NotFoundPage />} />
