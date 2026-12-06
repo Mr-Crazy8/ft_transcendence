@@ -26,7 +26,6 @@ export default function Setting() {
   const [deleteMsg, setDeleteMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [busy, setBusy] = useState<null | 'username' | 'password' | 'delete' | 'avatar'>(null)
 
-  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarMsg, setAvatarMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   useEffect(() => {
@@ -133,14 +132,12 @@ export default function Setting() {
     }
   }
 
-  const uploadAvatar = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!avatarFile) return
+  const uploadAvatar = async (file: File) => {
     setAvatarMsg(null)
     setBusy('avatar')
 
     const formData = new FormData()
-    formData.append('file', avatarFile)
+    formData.append('file', file)
 
     try {
       const res = await api('/auth/avatar', { method: 'POST', body: formData })
@@ -151,7 +148,6 @@ export default function Setting() {
       }
       setUser((prev) => (prev ? { ...prev, avatar_url: body.avatar_url } : prev))
       setCurrentUser({ ...user!, avatar_url: body.avatar_url, expertise: user!.expertise })
-      setAvatarFile(null)
       setAvatarMsg({ type: 'ok', text: t('Avatar Updated.') })
     } catch {
       setAvatarMsg({ type: 'err', text: t('Server down.') })
@@ -185,7 +181,6 @@ export default function Setting() {
               currentPassword={currentPassword}
               newPassword={newPassword}
               confirmPassword={confirmPassword}
-              avatarFile={avatarFile}
               usernameMsg={usernameMsg}
               passwordMsg={passwordMsg}
               avatarMsg={avatarMsg}
@@ -194,7 +189,6 @@ export default function Setting() {
               setCurrentPassword={setCurrentPassword}
               setNewPassword={setNewPassword}
               setConfirmPassword={setConfirmPassword}
-              setAvatarFile={setAvatarFile}
               changeUsername={changeUsername}
               changePassword={changePassword}
               uploadAvatar={uploadAvatar}

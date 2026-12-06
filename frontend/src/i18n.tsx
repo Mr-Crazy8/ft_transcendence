@@ -317,6 +317,7 @@ const ar: Record<string, string> = {
   'Profile picture': 'صورة الملف الشخصي',
   'Uploading...': 'جارٍ الرفع...',
   'Upload': 'رفع',
+  'Upload photo': 'رفع صورة',
   '3–20 characters. This is your public handle.': 'من 3 إلى 20 حرفاً. هذا اسمك العام.',
   'Saving...': 'جارٍ الحفظ...',
   'Changing your password logs out all other devices.': 'تغيير كلمة المرور يسجّل الخروج من جميع الأجهزة الأخرى.',
@@ -329,6 +330,7 @@ const ar: Record<string, string> = {
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'يزيل حسابك نهائياً وكل المنشورات وعمليات إعادة التعيين المعلقة. لا يمكن التراجع.',
   'Confirm with your password': 'أكّد بكلمة المرور',
+  'Type "Delete Account" and then confirm': 'اكتب "Delete Account" ثم أكّد',
 
   // Create post
   'Title': 'العنوان',
@@ -891,6 +893,7 @@ const fr: Record<string, string> = {
   'Profile picture': 'Photo de profil',
   'Uploading...': 'Envoi...',
   'Upload': 'Envoyer',
+  'Upload photo': 'Importer une photo',
   '3–20 characters. This is your public handle.': '3 à 20 caractères. C’est votre identifiant public.',
   'Saving...': 'Enregistrement...',
   'Changing your password logs out all other devices.':
@@ -904,6 +907,7 @@ const fr: Record<string, string> = {
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'Supprime définitivement votre compte, toutes vos publications et les réinitialisations en attente. Action irréversible.',
   'Confirm with your password': 'Confirmez avec votre mot de passe',
+  'Type "Delete Account" and then confirm': 'Tapez « Delete Account » puis confirmez',
 
   // Create post
   'Title': 'Titre',

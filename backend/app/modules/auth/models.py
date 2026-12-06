@@ -5,7 +5,7 @@ from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
-from sqlalchemy import CheckConstraint,DateTime,ForeignKey,JSON,String,Text,UniqueConstraint,func,select,text
+from sqlalchemy import CheckConstraint,DateTime,ForeignKey,Index,JSON,String,Text,UniqueConstraint,func,select,text
 
 
 class InterviewStatus(StrEnum):
@@ -29,6 +29,18 @@ class user(Base):
         CheckConstraint(
             "interview_last_score IS NULL OR (interview_last_score >= 0 AND interview_last_score <= 100)",
             name="ck_users_interview_score_range",
+        ),
+        Index(
+            "ix_users_username_trgm",
+            "username",
+            postgresql_using="gin",
+            postgresql_ops={"username": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_users_expertise_trgm",
+            "expertise",
+            postgresql_using="gin",
+            postgresql_ops={"expertise": "gin_trgm_ops"},
         ),
     )
 
