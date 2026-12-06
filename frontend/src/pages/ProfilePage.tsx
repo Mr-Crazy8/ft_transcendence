@@ -7,8 +7,11 @@ import { useEffect, useState } from 'react'
 import { api, useAuth, setAccessToken, setCurrentUser } from '../api/api'
 import { navigate } from '../router'
 import ProfilePosts from '../components/posts/ProfilePosts'
+import { useI18n } from '../i18n'
+
 
 export default function ProfilePage() {
+  const { t } = useI18n()
   const user = useAuth()
   const [postCount, setPostCount] = useState(0)
 
@@ -113,7 +116,7 @@ export default function ProfilePage() {
               <svg className="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
                 <path clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fillRule="evenodd"></path>
               </svg>
-              <span>AI interview passed</span>
+              <span>{t('AI interview passed')}</span>
             </div>
             <p className="mt-3 text-[12px] text-[#9E9EA7] leading-relaxed">
               Your badge appears beside your name across posts, conversations, and connections.

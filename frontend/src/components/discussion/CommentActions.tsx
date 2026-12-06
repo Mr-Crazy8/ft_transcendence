@@ -4,10 +4,10 @@ import { useI18n } from '../../i18n'
 
 type CommentActionsProps = {
     comment: Comment
+    onReply?: () => void
 }
 
-
-export default function CommentActions({ comment }: CommentActionsProps) {
+export default function CommentActions({ comment, onReply }: CommentActionsProps) {
     const { t } = useI18n()
     const { isFailed } = useInterviewCooldown()
 
@@ -26,7 +26,11 @@ export default function CommentActions({ comment }: CommentActionsProps) {
                 <span>{comment.likes}</span>
             </button>
             {!isFailed && (
-                <button type="button" className="text-[11px] font-medium text-[#6D7689] hover:text-[#F4F4F7] transition-colors">
+                <button
+                    type="button"
+                    onClick={onReply}
+                    className="text-[11px] font-medium text-[#6D7689] hover:text-[#F4F4F7] transition-colors cursor-pointer"
+                >
                     {t('Reply')}
                 </button>
             )}

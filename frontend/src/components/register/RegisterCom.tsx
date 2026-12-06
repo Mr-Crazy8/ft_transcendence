@@ -14,7 +14,6 @@ export default function RegisterCom() {
   const [password, setPassword] = useState('')
   const [verifyPassword, setVerifyPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [expertise, setExpertise] = useState('engineering')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -34,7 +33,7 @@ export default function RegisterCom() {
       const res = await api('/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password, expertise }),
+        body: JSON.stringify({ username, email, password }),
       })
 
       if (!res.ok) {
@@ -50,23 +49,22 @@ export default function RegisterCom() {
       setLoading(false)
     }
   }
-
   return (
-    <div className="lg:col-span-6 flex justify-center lg:justify-end">
-      <div className="w-full max-w-[440px] bg-[#15171f] border border-[#232733] rounded-2xl p-7 sm:p-9 shadow-2xl">
-        <div className="mb-6">
+    <section className="lg:col-span-5 flex justify-center lg:justify-end">
+      <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
+        <div className="mb-7">
           <h2
             id="register-heading"
-            className="font-serif text-3xl sm:text-[2rem] text-[#f4f5f7] font-normal tracking-tight mb-2"
+            className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3"
           >
             {t('Create your account')}
           </h2>
-          <p className="text-[14px] text-[#787f91]">
+          <p className="text-gray-400 text-xs sm:text-sm">
             {t('Your knowledge is the starting point.')}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <AuthInput
             id="username"
             label="Username"
@@ -86,27 +84,6 @@ export default function RegisterCom() {
             placeholder="you@example.com"
             autoComplete="email"
           />
-
-          <div className="">
-            <label
-              className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
-              htmlFor="expertise"
-            >
-              {t('Area of expertise')}
-            </label>
-            <select
-              id="expertise"
-              name="expertise"
-              value={expertise}
-              onChange={(e) => setExpertise(e.target.value)}
-              className="custom-select w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-[#e0e3eb] focus:outline-none focus:ring-1 focus:ring-\[33\.53\.159\] focus:border-\[33\.53\.159\] cursor-pointer transition-colors"
-            >
-              <option value="engineering">{t('Engineering & Technology')}</option>
-              <option value="product">{t('Product & Design')}</option>
-              <option value="datascience">{t('Data Science & AI')}</option>
-              <option value="business">{t('Business & Strategy')}</option>
-            </select>
-          </div>
 
           <AuthInput
             id="password"
@@ -144,11 +121,11 @@ export default function RegisterCom() {
             </p>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#675cfb] hover:bg-[#574cf0] active:bg-[#4b40e3] text-white font-medium text-[14.5px] rounded-lg shadow-sm transition-colors duration-150 flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full bg-[#6366f1] hover:bg-[#5254e0] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? t('Creating Account...') : t('Create Account')}
             </button>
@@ -159,6 +136,6 @@ export default function RegisterCom() {
           <AuthLinks mode="register" />
         </form>
       </div>
-    </div>
+    </section>
   )
 }

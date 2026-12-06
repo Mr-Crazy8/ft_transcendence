@@ -3,6 +3,10 @@ import Avatar from '../Avatar'
 import type { AuthUser } from '../../api/api'
 import { expertiseLabel } from '../../api/functions'
 import { useI18n } from '../../i18n'
+// import { useEffect, useState } from "react"
+// import { useAuth } from "../../api/api"
+
+
 
 type Props = {
   user: AuthUser
@@ -14,11 +18,11 @@ export default function ProfileInfoCard({ user, postCount }: Props) {
   const handle = `@${user.username.toLowerCase().replace(/\s+/g, '')}`
 
   return (
-    <section className="bg-[#13141B] border border-[#202330] rounded-xl p-7 shadow-xl">
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-5">
-          <Avatar name={user.username} src={user.avatar_url} size="w-[72px] h-[72px]" />
-          <div className="space-y-1">
+    <section className="bg-[#13141B] border border-[#202330] rounded-xl p-5 sm:p-7 shadow-xl">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+          <Avatar name={user.username} src={user.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" />
+          <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-serif text-white tracking-tight"><bdi>{user.username}</bdi></h2>
               <span className="inline-flex items-center justify-center text-amber-500" title={t('Verified Member')}>
@@ -48,7 +52,7 @@ export default function ProfileInfoCard({ user, postCount }: Props) {
 
       <div className="my-5 border-t border-[#1F222F]"></div>
 
-      <div className="flex items-center gap-x-8 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[13px]">
         <div><span className="font-bold text-gray-200">{postCount}</span><span className="text-gray-400 font-medium ms-1">{t('posts')}</span></div>
         <div><span className="font-bold text-gray-200">0</span><span className="text-gray-400 font-medium ms-1">{t('connections')}</span></div>
         <div><span className="font-bold text-gray-200">0</span><span className="text-gray-400 font-medium ms-1">{t('followers')}</span></div>

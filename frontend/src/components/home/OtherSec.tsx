@@ -10,14 +10,14 @@ export default function TestimonialsSection() {
   const { t } = useI18n()
 
   return (
-    <section className="py-20 pb-28 px-6" id="community">
+    <section className="py-16 pb-20 sm:py-20 sm:pb-28 px-4 sm:px-6" id="community">
       <div className="max-w-6xl mx-auto">
-        <h2 className="font-serif tracking-[-0.02em] text-3xl sm:text-4xl text-center text-white font-normal mb-14">
+        <h2 className="font-serif tracking-[-0.02em] text-3xl sm:text-4xl text-center text-white font-normal mb-10 sm:mb-14">
           {t('In good, thoughtful company.')}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {testimonials.map((item) => (
-            <div key={item.name} className="bg-[#151720] border border-white/[0.07] rounded-[0.875rem] p-8 sm:p-9 flex flex-col justify-between">
+            <div key={item.name} className="bg-[#151720] border border-white/[0.07] rounded-[0.875rem] p-6 sm:p-8 flex flex-col justify-between">
               <blockquote className="font-serif tracking-[-0.02em] text-lg sm:text-[19px] leading-relaxed text-slate-200 mb-9 font-normal">
                 “{t(item.quote)}”
               </blockquote>

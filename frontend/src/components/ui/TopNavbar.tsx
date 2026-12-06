@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Avatar from '../Avatar'
 import LanguageToggle from './LanguageToggle'
 import SearchBar from './SearchBar'
 import { useI18n } from '../../i18n'
-import { useAuth, setAccessToken, setCurrentUser } from '../../api/api'
+import { useAuth, logout} from '../../api/api'
 
 export default function TopNavbar() {
     const { t } = useI18n()
     const user = useAuth()
-    const navigate = useNavigate()
+    // const navigate = useNavigate()
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -24,20 +24,22 @@ export default function TopNavbar() {
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [])
 
-    const handleLogout = () => {
-        setAccessToken(null)
-        setCurrentUser(null)
-        navigate('/login')
-    }
+    const handleLogout = () => void logout()
+    // const handleLogout = () => {
+    //     setAccessToken(null)
+    //     setCurrentUser(null)
+    //     navigate('/login')
+    // }
 
     return (
-        <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-6 flex items-center justify-between">
+        <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
             
             {/* Logo */}
             <div className="flex items-center shrink-0">
                 <Link to="/feed" dir="ltr" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
-                    <span className="font-bold tracking-tight">FD /</span>
-                    <span className="font-normal text-gray-300">transcendence</span>
+                    <span className="font-bold tracking-tight">FD</span>
+                    <span className="hidden sm:inline font-bold tracking-tight">/</span>
+                    <span className="hidden sm:inline font-normal text-gray-300">transcendence</span>
                 </Link>
             </div>
 
@@ -45,7 +47,7 @@ export default function TopNavbar() {
             <SearchBar />
 
             {/* Avatar and Dropdown */}
-            <div className="flex items-center gap-x-5 relative" ref={menuRef}>
+            <div className="flex items-center gap-x-2.5 sm:gap-x-5 relative shrink-0" ref={menuRef}>
 
                 <LanguageToggle />
 

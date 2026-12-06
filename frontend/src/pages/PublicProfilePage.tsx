@@ -9,7 +9,10 @@ import { useAuth } from '../api/api'
 import { useIsOnline } from '../api/presence'
 import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
+import { getConnections, getOutgoingRequests, getIncomingrequests, sendFriendRequest } from '../friends/api'
 import type { PublicUserProfile } from '../types/search'
+
+type FriendStatus = 'loading' | 'none' | 'sent' | 'friend' | 'incoming'
 
 export default function PublicProfilePage() {
     const { username } = useParams<{ username: string }>()
@@ -22,6 +25,9 @@ export default function PublicProfilePage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [openingChat, setOpeningChat] = useState(false)
+    const [friendStatus, setFriendStatus] = useState<FriendStatus>('loading')
+    const [sendingFriend, setSendingFriend] = useState(false)
+    const [friendError, setFriendError] = useState('')
     const liveOnline = useIsOnline(profile?.id)
 
     useEffect(() => {
@@ -48,6 +54,45 @@ export default function PublicProfilePage() {
 
         return () => controller.abort()
     }, [username])
+
+    useEffect(() => {
+        if (!profile || !currentUser || currentUser.id === profile.id) {
+            setFriendStatus('none')
+            return
+        }
+        let cancelled = false
+        setFriendStatus('loading')
+        Promise.all([getConnections(), getOutgoingRequests(), getIncomingrequests()])
+            .then(([friends, sent, incoming]) => {
+                if (cancelled) return
+                if (friends.some((f) => f.other_user.id === profile.id)) setFriendStatus('friend')
+                else if (sent.some((r) => r.other_user.id === profile.id)) setFriendStatus('sent')
+                else if (incoming.some((r) => r.other_user.id === profile.id)) setFriendStatus('incoming')
+                else setFriendStatus('none')
+            })
+            .catch(() => {
+                if (!cancelled) setFriendStatus('none')
+            })
+        return () => { cancelled = true }
+    }, [profile?.id, currentUser?.id])
+
+    const handleAddFriend = async () => {
+        if (!profile) return
+        if (!currentUser) {
+            navigate('/login')
+            return
+        }
+        setSendingFriend(true)
+        setFriendError('')
+        try {
+            await sendFriendRequest(profile.id)
+            setFriendStatus('sent')
+        } catch (err) {
+            setFriendError(err instanceof Error ? err.message : t('Could not send request'))
+        } finally {
+            setSendingFriend(false)
+        }
+    }
 
     const handleMessage = async () => {
         if (!profile) return
@@ -99,11 +144,11 @@ export default function PublicProfilePage() {
 
     return (
         <section className="w-full max-w-[960px] mx-auto py-8 space-y-7">
-            <div className="bg-[#13141B] border border-[#202330] rounded-xl p-7 shadow-xl">
+            <div className="bg-[#13141B] border border-[#202330] rounded-xl p-5 sm:p-7 shadow-xl">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-center gap-5">
-                        <Avatar name={profile.username} src={profile.avatar_url} size="w-[72px] h-[72px]" online={isOnline} />
-                        <div className="space-y-1">
+                    <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                        <Avatar name={profile.username} src={profile.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" online={isOnline} />
+                        <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <h1 className="text-2xl font-serif text-white tracking-tight">
                                     <bdi>{profile.username}</bdi>
@@ -133,24 +178,59 @@ export default function PublicProfilePage() {
                         </div>
                     </div>
 
-                    <div>
-                        {isSelf ? (
-                            <Link
-                                to="/settings"
-                                className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
-                            >
-                                {t('Edit profile')}
-                            </Link>
-                        ) : !isFailed ? (
-                            <button
-                                type="button"
-                                disabled={openingChat}
-                                onClick={handleMessage}
-                                className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-white bg-[#6C63FF] hover:bg-[#5B52EE] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
-                            >
-                                {openingChat ? t('Opening...') : t('Message')}
-                            </button>
-                        ) : null}
+                    <div className="flex flex-col items-end gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {isSelf ? (
+                                <Link
+                                    to="/settings"
+                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+                                >
+                                    {t('Edit profile')}
+                                </Link>
+                            ) : !isFailed ? (
+                                <>
+                                    {friendStatus === 'friend' && (
+                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-md">
+                                            {t('Connected')}
+                                        </span>
+                                    )}
+                                    {friendStatus === 'sent' && (
+                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-gray-300 bg-[#161822] border border-[#2E3344] rounded-md">
+                                            {t('Request sent')}
+                                        </span>
+                                    )}
+                                    {friendStatus === 'incoming' && (
+                                        <Link
+                                            to="/connections?tab=requests"
+                                            className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-white bg-[#1E212E] hover:bg-[#262A3A] border border-[#2E3344] rounded-md transition-colors"
+                                        >
+                                            {t('Review their request')}
+                                        </Link>
+                                    )}
+                                    {friendStatus === 'none' && (
+                                        <button
+                                            type="button"
+                                            disabled={sendingFriend}
+                                            onClick={handleAddFriend}
+                                            className="inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                                        >
+                                            {t('Add friend')}
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        disabled={openingChat}
+                                        onClick={handleMessage}
+                                        className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-white bg-[#6C63FF] hover:bg-[#5B52EE] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {openingChat ? t('Opening...') : t('Message')}
+                                    </button>
+                                </>
+                            ) : null}
+                        </div>
+                        {friendError && (
+                            <p className="text-xs text-red-400">{friendError}</p>
+                        )}
                     </div>
                 </div>
 

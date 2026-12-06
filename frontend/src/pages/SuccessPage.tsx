@@ -26,7 +26,7 @@ export default function SuccessPage() {
             </header>
 
             {/* Hero Status Card */}
-            <div className="relative overflow-hidden bg-[#161820] border border-[#242834] rounded-2xl p-10 text-center">
+            <div className="relative overflow-hidden bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 text-center">
                 <div
                     className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"
                     aria-hidden="true"
@@ -74,7 +74,7 @@ export default function SuccessPage() {
             </div>
 
             {/* What's Unlocked */}
-            <div className="bg-[#13151C] border border-[#242834] rounded-2xl p-8 space-y-5">
+            <div className="bg-[#13151C] border border-[#242834] rounded-2xl p-5 sm:p-8 space-y-5">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#8E93A2]">
                     {t('What You Can Do Now')}
                 </h2>

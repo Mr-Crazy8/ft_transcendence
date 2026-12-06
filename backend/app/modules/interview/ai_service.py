@@ -169,10 +169,17 @@ def generate_questions(field: str) -> list[str]:
     url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
     headers = {"Authorization": f"Bearer {token}"}
     prompt = (
-        f"Write exactly three distinct interview questions about {field}. "
-        "Return only a JSON array of three strings, one question per string. "
-        "Do not include numbering, Markdown, or surrounding text."
-    )
+    f"You are an experienced technical interviewer for the field of {field}.\n"
+    "Write exactly 3 interview questions for a candidate in this field.\n"
+    "Requirements:\n"
+    "- Each question covers a different topic or skill (no overlap).\n"
+    "- Mix difficulty: one fundamental, one intermediate, one advanced/scenario-based.\n"
+    "- Each question is a single clear sentence, under 30 words, answerable verbally in 2-3 minutes.\n"
+    "- Open-ended (not yes/no), no multiple choice, no answers or hints.\n"
+    "Output format:\n"
+    "- Return ONLY a valid JSON array of exactly 3 strings, e.g. [\"Q1\", \"Q2\", \"Q3\"].\n"
+    "- No numbering, no Markdown, no code fences, no keys, no text before or after the array."
+)
     body = json.dumps({"prompt": prompt}).encode("utf-8")
     headers["Content-Type"] = "application/json"
     request = Request(url, data=body, headers=headers, method="POST")

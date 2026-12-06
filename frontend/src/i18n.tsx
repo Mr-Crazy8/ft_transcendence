@@ -317,6 +317,7 @@ const ar: Record<string, string> = {
   'Profile picture': 'صورة الملف الشخصي',
   'Uploading...': 'جارٍ الرفع...',
   'Upload': 'رفع',
+  'Upload photo': 'رفع صورة',
   '3–20 characters. This is your public handle.': 'من 3 إلى 20 حرفاً. هذا اسمك العام.',
   'Saving...': 'جارٍ الحفظ...',
   'Changing your password logs out all other devices.': 'تغيير كلمة المرور يسجّل الخروج من جميع الأجهزة الأخرى.',
@@ -329,6 +330,7 @@ const ar: Record<string, string> = {
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'يزيل حسابك نهائياً وكل المنشورات وعمليات إعادة التعيين المعلقة. لا يمكن التراجع.',
   'Confirm with your password': 'أكّد بكلمة المرور',
+  'Type "Delete Account" and then confirm': 'اكتب "Delete Account" ثم أكّد',
 
   // Create post
   'Title': 'العنوان',
@@ -536,6 +538,52 @@ const ar: Record<string, string> = {
   'Share profile link': 'مشاركة رابط الملف الشخصي',
   'Share profile': 'مشاركة الملف الشخصي',
   'Link copied': 'تم نسخ الرابط',
+
+  // Connections / Friends Page
+  'YOUR NETWORK': 'شبكتك',
+  'Connections': 'جهات الاتصال',
+  'Connection requests': 'طلبات التواصل',
+  'Manage and engage with your network.': 'أدِر شبكتك وتفاعل معها.',
+  'A new perspective starts with a connection. Choose who joins your network.':
+    'تبدأ الرؤية الجديدة بتواصل. اختر من ينضم إلى شبكتك.',
+  'Connection views': 'طرق عرض التواصل',
+  'My connections': 'جهات اتصالي',
+  'Requests': 'الطلبات',
+  '{count} connection': '{count} جهة اتصال',
+  '{count} connections': '{count} جهات اتصال',
+  '{count} pending request': '{count} طلب معلّق',
+  '{count} pending requests': '{count} طلبات معلّقة',
+  'Newest first': 'الأحدث أولاً',
+  'Oldest first': 'الأقدم أولاً',
+  'No connections yet.': 'لا توجد جهات اتصال بعد.',
+  'No pending requests.': 'لا توجد طلبات معلّقة.',
+  'Sent requests ({count})': 'الطلبات المرسلة ({count})',
+  'Pending response': 'بانتظار الرد',
+  "Showing {count} request · People aren't notified when you decline their request.":
+    'عرض {count} طلب · لا يتم إشعار الأشخاص عند رفض طلبهم.',
+  "Showing {count} requests · People aren't notified when you decline their request.":
+    'عرض {count} طلبات · لا يتم إشعار الأشخاص عند رفض طلبهم.',
+  'Received {time}': 'تم الاستلام {time}',
+  'Connected {date}': 'تم التواصل {date}',
+  '{count} mutual connection': '{count} جهة اتصال مشتركة',
+  '{count} mutual connections': '{count} جهات اتصال مشتركة',
+  'Decline': 'رفض',
+  'Accept': 'قبول',
+  'Remove': 'إزالة',
+  'Profile': 'الملف الشخصي',
+  'Could not load sent requests, Refresh to try again.':
+    'تعذّر تحميل الطلبات المرسلة، حدّث الصفحة للمحاولة مجدداً.',
+  'Could not load your account': 'تعذّر تحميل حسابك',
+  'Could not accept the request. Please try again.':
+    'تعذّر قبول الطلب. يرجى المحاولة مجدداً.',
+  'Could not decline the request. Please try again.':
+    'تعذّر رفض الطلب. يرجى المحاولة مجدداً.',
+  'Request accepted, Refresh to see your updated connections.':
+    'تم قبول الطلب، حدّث الصفحة لرؤية جهات اتصالك المحدّثة.',
+  'Could not remove friend. Please try again.':
+    'تعذّر إزالة الصديق. يرجى المحاولة مجدداً.',
+  'Could not cancel the request. Please try again.':
+    'تعذّر إلغاء الطلب. يرجى المحاولة مجدداً.',
 }
 
 const fr: Record<string, string> = {
@@ -845,6 +893,7 @@ const fr: Record<string, string> = {
   'Profile picture': 'Photo de profil',
   'Uploading...': 'Envoi...',
   'Upload': 'Envoyer',
+  'Upload photo': 'Importer une photo',
   '3–20 characters. This is your public handle.': '3 à 20 caractères. C’est votre identifiant public.',
   'Saving...': 'Enregistrement...',
   'Changing your password logs out all other devices.':
@@ -858,6 +907,7 @@ const fr: Record<string, string> = {
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'Supprime définitivement votre compte, toutes vos publications et les réinitialisations en attente. Action irréversible.',
   'Confirm with your password': 'Confirmez avec votre mot de passe',
+  'Type "Delete Account" and then confirm': 'Tapez « Delete Account » puis confirmez',
 
   // Create post
   'Title': 'Titre',
@@ -1069,6 +1119,52 @@ const fr: Record<string, string> = {
   'Share profile link': 'Partager le lien du profil',
   'Share profile': 'Partager le profil',
   'Link copied': 'Lien copié',
+
+  // Connections / Friends Page
+  'YOUR NETWORK': 'VOTRE RÉSEAU',
+  'Connections': 'Connexions',
+  'Connection requests': 'Demandes de connexion',
+  'Manage and engage with your network.': 'Gérez votre réseau et échangez avec lui.',
+  'A new perspective starts with a connection. Choose who joins your network.':
+    'Une nouvelle perspective commence par une connexion. Choisissez qui rejoint votre réseau.',
+  'Connection views': 'Vues des connexions',
+  'My connections': 'Mes connexions',
+  'Requests': 'Demandes',
+  '{count} connection': '{count} connexion',
+  '{count} connections': '{count} connexions',
+  '{count} pending request': '{count} demande en attente',
+  '{count} pending requests': '{count} demandes en attente',
+  'Newest first': 'Plus récentes d’abord',
+  'Oldest first': 'Plus anciennes d’abord',
+  'No connections yet.': 'Aucune connexion pour le moment.',
+  'No pending requests.': 'Aucune demande en attente.',
+  'Sent requests ({count})': 'Demandes envoyées ({count})',
+  'Pending response': 'En attente de réponse',
+  "Showing {count} request · People aren't notified when you decline their request.":
+    'Affichage de {count} demande · Les personnes ne sont pas averties lorsque vous refusez leur demande.',
+  "Showing {count} requests · People aren't notified when you decline their request.":
+    'Affichage de {count} demandes · Les personnes ne sont pas averties lorsque vous refusez leur demande.',
+  'Received {time}': 'Reçue {time}',
+  'Connected {date}': 'Connecté le {date}',
+  '{count} mutual connection': '{count} connexion en commun',
+  '{count} mutual connections': '{count} connexions en commun',
+  'Decline': 'Refuser',
+  'Accept': 'Accepter',
+  'Remove': 'Retirer',
+  'Profile': 'Profil',
+  'Could not load sent requests, Refresh to try again.':
+    'Impossible de charger les demandes envoyées, actualisez pour réessayer.',
+  'Could not load your account': 'Impossible de charger votre compte',
+  'Could not accept the request. Please try again.':
+    'Impossible d’accepter la demande. Veuillez réessayer.',
+  'Could not decline the request. Please try again.':
+    'Impossible de refuser la demande. Veuillez réessayer.',
+  'Request accepted, Refresh to see your updated connections.':
+    'Demande acceptée, actualisez pour voir vos connexions mises à jour.',
+  'Could not remove friend. Please try again.':
+    'Impossible de retirer cet ami. Veuillez réessayer.',
+  'Could not cancel the request. Please try again.':
+    'Impossible d’annuler la demande. Veuillez réessayer.',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

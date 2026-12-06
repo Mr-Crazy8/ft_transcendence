@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_res
-from modules.auth.session import get_current_user, require_not_failed
+from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
+from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
-from modules.posts.model import Post, PostLike, Comment
+from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
+from datetime import datetime, timezone
+
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -99,20 +101,66 @@ def toggle_like(post_id: int, current_user: user = Depends(require_not_failed), 
     return {"liked": liked, "like_count": count}
 
 @router.get("/{post_id}/comments", response_model=list[comment_res])
-def list_comm(post_id: int, db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+def list_comm(post_id: int, current_user: user | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
     if db.get(Post, post_id) is None:
         raise HTTPException(status_code=404, detail="Post no found")
-    return db.execute(select(Comment).where(Comment.post_id == post_id).options(joinedload(Comment.author)).order_by(Comment.created_at.asc()).offset(offset).limit(limit)).scalars().all()
+    comments = db.execute(
+        select(Comment)
+        .where(Comment.post_id == post_id)
+        .options(joinedload(Comment.author))
+        .order_by(Comment.created_at.asc())
+        .offset(offset)
+        .limit(limit)
+    ).scalars().all()
+    liked_ids: set[int] = set()
+    if current_user is not None and comments:
+        liked_ids = set(db.scalars(
+            select(CommentLike.comment_id).where(
+                CommentLike.user_id == current_user.id,
+                CommentLike.comment_id.in_([c.id for c in comments]),
+            )
+        ).all())
+    for c in comments:
+        c.liked_by_me = c.id in liked_ids  # plain attribute read by comment_res
+    return comments
+
 
 @router.post("/{post_id}/comments", response_model=comment_res, status_code=201)
 def creat_comm(payload: comment_create, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     if db.get(Post, post_id) is None:
-        raise HTTPException(status_code=404, detail="Post no found")    
-    comment = Comment(post_id=post_id, author_id=current_user.id, content=payload.content)
+        raise HTTPException(status_code=404, detail="Post no found")
+    if payload.parent_id is not None:
+        parent = db.get(Comment, payload.parent_id)
+        if parent is None or parent.post_id != post_id:
+            raise HTTPException(status_code=404, detail="Parent comment not found")
+    comment = Comment(
+        post_id=post_id,
+        author_id=current_user.id,
+        parent_id=payload.parent_id,
+        content=payload.content,
+    )
     db.add(comment)
     db.commit()
     db.refresh(comment, attribute_names=["author"])
     return comment
+
+
+@router.patch("/{post_id}/comments/{comment_id}", response_model=comment_res)
+def edit_comm(post_id: int, comment_id: int, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+    comment = db.get(Comment, comment_id)
+    if comment is None or comment.post_id != post_id:
+        raise HTTPException(status_code=404, detail="Comment no found")
+    if comment.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You can't edit this comment")
+    comment.content = payload.content
+    comment.edited_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(comment, attribute_names=["author", "edited_at", "like_count"])
+    comment.liked_by_me = db.execute(
+        select(CommentLike.id).where(CommentLike.comment_id == comment.id, CommentLike.user_id == current_user.id)
+    ).first() is not None
+    return comment
+
 
 @router.delete("/{post_id}/comments/{comment_id}", status_code=204)
 def del_comm(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
@@ -125,6 +173,22 @@ def del_comm(post_id: int, comment_id: int, current_user: user = Depends(require
     db.commit()
 
 
-
-
-                                                                                              
+@router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)
+def toggle_comment_like(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+    comment = db.get(Comment, comment_id)
+    if comment is None or comment.post_id != post_id:
+        raise HTTPException(status_code=404, detail="Comment no found")
+    like = db.execute(select(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id)).scalar_one_or_none()
+    if like is None:
+        db.add(CommentLike(comment_id=comment_id, user_id=current_user.id))
+        liked = True
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+    else:
+        db.delete(like)
+        db.commit()
+        liked = False
+    count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
+    return {"liked": liked, "like_count": count}

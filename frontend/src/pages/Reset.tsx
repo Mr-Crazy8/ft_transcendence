@@ -114,7 +114,7 @@ export default function ResetPass() {
             {step === 'reset' && t('Reset Password')}
           </h1>
 
-          <p className="text-sm text-[#9299ad] mb-6">
+          <p className="text-sm text-[#9299ad] mb-6 break-words [overflow-wrap:anywhere]">
             {step === 'email' && t('Enter your email address and we will send you a verification code.')}
             {step === 'verify' && t('We sent a verification code to {email}. Enter it below.', { email })}
             {step === 'reset' && t('Create a new password for your account.')}

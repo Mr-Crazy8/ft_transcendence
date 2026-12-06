@@ -23,10 +23,10 @@ export default function Register() {
     return <Navigate to="/profile" replace />
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-gray-200 flex flex-col font-sans antialiased">
+    <div className="min-h-screen bg-[#0c0d12] flex flex-col justify-between selection:bg-indigo-500 selection:text-white antialiased">
       <Header />
-      <main className="flex-1 w-full max-w-[1360px] mx-auto px-8 sm:px-12 md:px-16 py-12 md:py-20 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <main className="flex-grow flex items-center py-12 lg:py-20">
+        <div className="max-w-[1240px] w-full mx-auto px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           <RegisterHero />
           <RegisterCom />
         </div>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useI18n } from '../../i18n'
 import PasswordInput from '../ui/PasswordInput'
 
@@ -13,7 +13,6 @@ type Props = {
   currentPassword: string
   newPassword: string
   confirmPassword: string
-  avatarFile: File | null
   usernameMsg: { type: 'ok' | 'err'; text: string } | null
   passwordMsg: { type: 'ok' | 'err'; text: string } | null
   avatarMsg: { type: 'ok' | 'err'; text: string } | null
@@ -22,10 +21,9 @@ type Props = {
   setCurrentPassword: (value: string) => void
   setNewPassword: (value: string) => void
   setConfirmPassword: (value: string) => void
-  setAvatarFile: (value: File | null) => void
   changeUsername: (e: FormEvent) => void
   changePassword: (e: FormEvent) => void
-  uploadAvatar: (e: FormEvent) => void
+  uploadAvatar: (file: File) => void
 }
 
 const inputBase =
@@ -37,7 +35,6 @@ export default function AccountSection({
   currentPassword,
   newPassword,
   confirmPassword,
-  avatarFile,
   usernameMsg,
   passwordMsg,
   avatarMsg,
@@ -46,13 +43,13 @@ export default function AccountSection({
   setCurrentPassword,
   setNewPassword,
   setConfirmPassword,
-  setAvatarFile,
   changeUsername,
   changePassword,
   uploadAvatar,
 }: Props) {
   const { t } = useI18n()
   const [showNewPassword, setShowNewPassword] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const initials = user.username.substring(0, 2).toUpperCase()
 
   return (
@@ -73,21 +70,27 @@ export default function AccountSection({
           </div>
         </div>
 
-        <form onSubmit={uploadAvatar} className="flex items-center gap-3 mt-3">
+        <div className="flex items-center gap-3 mt-3">
           <input
+            ref={fileInputRef}
             type="file"
             accept="image/png,image/jpeg"
-            onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
-            className="flex-1 text-[11px] text-gray-400 file:me-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-[#1e212b] file:text-gray-200 hover:file:bg-[#272b38] file:cursor-pointer"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file && busy === null) uploadAvatar(file)
+            }}
+            className="hidden"
           />
           <button
-            type="submit"
-            disabled={!avatarFile || busy !== null}
-            className="px-3 py-1.5 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy !== null}
+            className="px-3 py-1.5 rounded-md bg-[#1e212b] hover:bg-[#272b38] text-gray-200 text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
           >
-            {busy === 'avatar' ? t('Uploading...') : t('Upload')}
+            {busy === 'avatar' ? t('Uploading...') : t('Upload photo')}
           </button>
-        </form>
+        </div>
 
         {avatarMsg && (
           <p className={`text-[11px] mt-2 ${avatarMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
@@ -102,7 +105,7 @@ export default function AccountSection({
           <h3 className="text-sm font-medium text-white mb-1">{t('Username')}</h3>
           <p className="text-[11px] text-gray-500 mb-3">{t('3–20 characters. This is your public handle.')}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <input
             type="text"
             value={newUsername}
@@ -110,12 +113,12 @@ export default function AccountSection({
             required
             minLength={3}
             maxLength={20}
-            className={`flex-1 ${inputBase}`}
+            className={`flex-1 min-w-0 w-full ${inputBase}`}
           />
           <button
             type="submit"
             disabled={busy !== null || newUsername === user.username}
-            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 self-start sm:self-auto"
           >
             {busy === 'username' ? t('Saving...') : t('Save')}
           </button>
@@ -166,7 +169,7 @@ export default function AccountSection({
           onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
           className={`w-full ${inputBase}`}
         />
-        <div className="flex items-center justify-between pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="text-[11px]">
             {passwordMsg && (
               <span className={passwordMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}>

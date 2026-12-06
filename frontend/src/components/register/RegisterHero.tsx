@@ -5,14 +5,14 @@ export default function RegisterHero()
   const { t } = useI18n()
 
   return (
-    <div className="lg:col-span-7 flex flex-col justify-center pe-0 lg:pe-8">
-      <span className="text-[12.5px] uppercase tracking-[0.2em] font-medium text-[#73798a] mb-7 block">
+    <section className="lg:col-span-7 flex flex-col justify-center pe-0 lg:pe-12">
+      <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-gray-400 mb-6">
         {t('01 / YOUR NEXT CHAPTER')}
-      </span>
-      <h1 className="font-serif text-5xl sm:text-6xl lg:text-[4.25rem] text-[#f7f7f8] font-normal leading-[1.08] tracking-tight mb-8">
+      </p>
+      <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[68px] leading-[1.08] font-normal text-white mb-6 sm:mb-8 tracking-[-0.015em]">
         {t('Great minds')}<br />{t('deserve good')}<br />{t('company.')}
       </h1>
-      <p className="text-[15.5px] leading-relaxed text-[#8f96a7] max-w-[480px] mb-12 font-normal">
+      <p className="text-gray-400 text-[15px] sm:text-base leading-relaxed max-w-lg mb-10">
         {t('Bring your experience. Find your peers. Join a network where what you know matters more than who you know.')}
       </p>
 
@@ -30,6 +30,6 @@ export default function RegisterHero()
           <span>{t('Get verified. Start contributing.')}</span>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

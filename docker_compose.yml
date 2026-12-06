@@ -1,15 +1,10 @@
 services:
   postgresql:
     image: postgres:bookworm
-    restart: on-failure
-
-    environment:
-      POSTGRES_USER: TEST
-      POSTGRES_PASSWORD: TSET
-      POSTGRES_DB: testdb
-
+    restart: always
+    env_file: .env
     volumes:
-     - postgres:/var/lib/postgresql
+      - postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
@@ -18,18 +13,17 @@ services:
       start_period: 5s
     network_mode: host
 
-
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     container_name: backend
-    restart: on-failure
-    env_file: ./backend/.env
+    restart: always
+    env_file: .env
     environment:
-      DB: postgresql+psycopg://TEST:TSET@localhost:5432/testdb
+      DB: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}
     volumes:
-      - ./backend/app:/app/app
+      - ./backend/app:/app
     command: sh -c "alembic upgrade head && python scripts/seed_all.py && uvicorn main:socket_app --host 0.0.0.0 --port 8000 --reload"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=2)"]
@@ -42,11 +36,10 @@ services:
         condition: service_healthy
     network_mode: host
 
-
   frontend:
     build: ./frontend
     container_name: frontend
-    restart: on-failure
+    restart: always
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -55,22 +48,17 @@ services:
         condition: service_healthy
     network_mode: host
 
-
   nginx:
-    image: nginx:1.0
-    pull_policy: build
-    container_name: nginx
-    restart: on-failure
-
     build: ./nginx
+    container_name: nginx
+    restart: always
     depends_on:
       - frontend
       - backend
-
     environment:
-        DOMAIN_NAME: localhost
-    volumes:
-      - ./nginx/ssl:/etc/nginx/ssl
+      DOMAIN_NAME: localhost
+    # volumes:
+    #   - ./nginx/ssl:/etc/nginx/ssl
     network_mode: host
 
 volumes:

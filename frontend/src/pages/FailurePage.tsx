@@ -60,13 +60,13 @@ export default function FailurePage() {
 
     return (
         <div className="min-h-screen bg-[#0E0F13] text-[#F4F4F7]">
-            <section className="w-full max-w-3xl mx-auto py-12 px-6 space-y-8">
-                <header className="flex items-start justify-between gap-4">
-                    <div className="space-y-1.5">
+            <section className="w-full max-w-3xl mx-auto py-8 sm:py-12 px-4 sm:px-6 space-y-6 sm:space-y-8">
+                <header className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
                         <p className="text-xs tracking-[0.16em] uppercase font-semibold text-gray-500">
                             {t('VERIFICATION / INTERVIEW')}
                         </p>
-                        <h1 className="text-4xl sm:text-[42px] font-normal tracking-tight text-white font-serif pt-1">
+                        <h1 className="text-3xl sm:text-4xl md:text-[42px] font-normal tracking-tight text-white font-serif pt-1">
                             {t('Interview Not Passed')}
                         </h1>
                     </div>
@@ -74,7 +74,7 @@ export default function FailurePage() {
                 </header>
 
                 {/* Hero Status Card */}
-                <div className="relative overflow-hidden bg-[#161820] border border-[#242834] rounded-2xl p-10 text-center">
+                <div className="relative overflow-hidden bg-[#161820] border border-[#242834] rounded-2xl p-5 sm:p-10 text-center">
                     <div
                         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-red-500/50 to-transparent"
                         aria-hidden="true"
@@ -113,7 +113,7 @@ export default function FailurePage() {
                         </p>
 
                         {/* Live Retake Countdown */}
-                        <div className="w-full max-w-lg rounded-xl bg-[#0E0F13] border border-[#242834] p-6 space-y-4">
+                        <div className="w-full max-w-lg rounded-xl bg-[#0E0F13] border border-[#242834] p-4 sm:p-6 space-y-4">
                             {hasActiveTimer ? (
                                 <>
                                     <div className="flex items-center justify-center gap-2 text-sm font-medium text-[#9E9EA7]">
@@ -135,11 +135,11 @@ export default function FailurePage() {
                                         dir="ltr"
                                         role="timer"
                                         aria-live="off"
-                                        className="flex items-center justify-center gap-2.5 sm:gap-3.5"
+                                        className="flex flex-wrap items-center justify-center gap-2 sm:gap-3.5"
                                     >
                                         {timeUnits.map((unit, idx) => (
-                                            <div key={unit.label} className="flex items-center gap-2.5 sm:gap-3.5">
-                                                <div className="min-w-[76px] rounded-lg bg-[#161820] border border-[#2A2E3D] px-3.5 py-3 text-center">
+                                            <div key={unit.label} className="flex items-center gap-2 sm:gap-3.5">
+                                                <div className="min-w-[60px] sm:min-w-[76px] rounded-lg bg-[#161820] border border-[#2A2E3D] px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
                                                     <div className="font-mono text-2xl sm:text-3xl font-semibold text-white tracking-wider">
                                                         {unit.value}
                                                     </div>

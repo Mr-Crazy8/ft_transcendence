@@ -7,14 +7,14 @@ export default function Footer()
 
     return (
         <footer className="w-full border-t border-[#1b1e26] bg-[#0e1015] mt-auto py-8">
-        <div className="max-w-[1240px] mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex flex-col space-y-1.5">
             <span className="text-white font-semibold text-base tracking-tight">@42</span>
             <p className="text-xs text-gray-500">
               © {new Date().getFullYear()} FD Transcendence. {t('Knowledge deserves better.')}
             </p>
           </div>
-          <nav className="flex items-center gap-x-8 text-xs font-medium text-gray-400">
+          <nav className="flex flex-wrap items-center gap-x-8 gap-y-2 text-xs font-medium text-gray-400">
             <Link to="/privacy" className="hover:text-gray-200 transition-colors">{t('Privacy Policy')}</Link>
             <Link to="/terms" className="hover:text-gray-200 transition-colors">{t('Terms of Service')}</Link>
           </nav>
