@@ -1,20 +1,18 @@
 import { expertiseToTopic, postApi } from "../api/postApi";
-import { navigate } from "../router";
-import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth, useAuthReady } from "../api/api";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
-import Button from "../components/ui/Button";
+import CreatePostTopBar from "../components/post/PostTop";
+import CreatePostAuthorStrip from "../components/post/CreatePostAuth";
+import CreatePostToolbar from "../components/post/PostTool";
+import CreatePostEditor, { type PostBlock } from "../components/post/PostEdit";
+import { renderInlineMarkdown } from "../components/post/renderInlineMarkdown";
 
-type BlockType = 'paragraph' | 'heading' | 'quote'
-
-
-interface PostBlock {
-    type: BlockType
-    text: string
-}
+type BlockType = PostBlock["type"];
 
 export default function CreatePostPage() {
+    const navigate = useNavigate()
     const ready = useAuthReady()
     const user = useAuth()
     const { isFailed } = useInterviewCooldown()
@@ -23,6 +21,8 @@ export default function CreatePostPage() {
     const [blocks, setBlocks] = useState<PostBlock[]>([
         { type: 'paragraph', text: ''}
     ])
+    const [activeBlockIndex, setActiveBlockIndex] = useState(0)
+    const blockRefs = useRef<(HTMLTextAreaElement | HTMLInputElement | null)[]>([])
 
     const [preview, setPreview] = useState(false)
     const [submitting, setSubmitting] = useState(false)
@@ -34,14 +34,62 @@ export default function CreatePostPage() {
 
     const addBlock = (type: BlockType, afterIndex: number) => {
         const newBlocks = [...blocks]
-        newBlocks.splice(afterIndex + 1, 0, { type, text: ''})
+        const insertIndex = Math.min(Math.max(afterIndex + 1, 0), newBlocks.length)
+        newBlocks.splice(insertIndex, 0, { type, text: ''})
         setBlocks(newBlocks)
+        setActiveBlockIndex(insertIndex)
+        requestAnimationFrame(() => {
+            blockRefs.current[insertIndex]?.focus()
+        })
+    }
+
+    const handleFormatInline = (syntax: "bold" | "italic" | "code" | "link") => {
+        const idx = Math.min(Math.max(activeBlockIndex, 0), blocks.length - 1)
+        const el = blockRefs.current[idx]
+        const text = blocks[idx]?.text ?? ""
+        const start = el?.selectionStart ?? text.length
+        const end = el?.selectionEnd ?? text.length
+        const selected = text.slice(start, end)
+
+        let replacement = ""
+        let selStart = start
+        let selEnd = start
+        if (syntax === "bold") {
+            const inner = selected || "bold text"
+            replacement = `**${inner}**`
+            selStart = selected ? start + replacement.length : start + 2
+            selEnd = selected ? start + replacement.length : start + 2 + inner.length
+        } else if (syntax === "italic") {
+            const inner = selected || "italic text"
+            replacement = `*${inner}*`
+            selStart = selected ? start + replacement.length : start + 1
+            selEnd = selected ? start + replacement.length : start + 1 + inner.length
+        } else if (syntax === "code") {
+            const inner = selected || "code"
+            replacement = `\`${inner}\``
+            selStart = selected ? start + replacement.length : start + 1
+            selEnd = selected ? start + replacement.length : start + 1 + inner.length
+        } else {
+            const inner = selected || "link text"
+            const url = "https://example.com"
+            replacement = `[${inner}](${url})`
+            selStart = start + 2 + inner.length + 1
+            selEnd = selStart + url.length
+        }
+
+        const nextText = text.slice(0, start) + replacement + text.slice(end)
+        updateBlock(idx, nextText)
+        requestAnimationFrame(() => {
+            el?.focus()
+            el?.setSelectionRange(selStart, selEnd)
+        })
     }
 
     const removeBlock = (index: number) => {
         if (blocks.length <= 1) return
         const newBlocks = blocks.filter((_, i) => i !== index)
         setBlocks(newBlocks)
+        setActiveBlockIndex((prev) => Math.min(prev, newBlocks.length - 1))
     }
 
 
@@ -91,150 +139,74 @@ export default function CreatePostPage() {
         }
     }
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault()
-        void submitPost()
-    }
-
-
-
     return (
-        <section className="mx-auto max-w-4xl py-8">
-            {error && (
-                <p className="mb-4 text-sm text-[#EF4444]">{error}</p>
-            )}
-            {!preview ? (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div>
-                        <label htmlFor="title" className="block text-sm font-medium text-[#F4F4F7] mb-2">
-                            Title
-                        </label>
-                        <input 
-                            id="title"
-                            type="text"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors"
-                            placeholder="Enter your post title"
-                            required
-                        />
-                    </div>
-                    <div className="space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-lg font-medium text-[#F4F4F7]">Content</h3>
-                            <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('paragraph', blocks.length - 1)}>+ Paragraph</Button>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('heading', blocks.length - 1)}>+ Heading</Button>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => addBlock('quote', blocks.length - 1)}>+ Quote</Button>
-                            </div>
-                        </div>
-                        {blocks.map((block, index) => (
-                            <div key={index} className="flex items-start gap-3">
-                                <div className="flex flex-col gap-1 pt-2">
-                                    <Button 
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => addBlock(block.type, index)}
-                                    >
-                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
-                                        </svg>
-                                    </Button>
-                                    {blocks.length > 1 && (
-                                        <Button 
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => removeBlock(index)}
-                                        >
-                                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012-2h4a2 2 0 012 2v2" strokeLinecap="round" strokeLinejoin="round"/>
-                                            </svg>  
-                                        </Button>
-                                    )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    {block.type === 'paragraph' && (
-                                        <textarea 
-                                            value={block.text}
-                                            onChange={(e) => updateBlock(index, e.target.value)}
-                                            className="w-full min-h-[100px] resize-none bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors font-normal leading-relaxed"
-                                            placeholder="Write your paragraph"
-                                            rows={4}
-                                        />
-                                    )}
-                                    {block.type === 'heading' && (
-                                        <input 
-                                            type="text"
-                                            value={block.text}
-                                            onChange={(e) => updateBlock(index, e.target.value)}
-                                            className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors font-[Newsreader, Georgia, serif] text-xl" 
-                                            placeholder="Heading"
-                                        />
-                                    )}
-                                    {block.type === 'quote' && (
-                                        <textarea 
-                                            value={block.text}
-                                            onChange={(e) => updateBlock(index, e.target.value)}
-                                            className="w-full min-h-[80px] resize-none bg-[#1A1B22] border-l-4 border-[#6C63FF] border-r border-b border-[#2A2B35] rounded-r-lg px-4 py-3 text-[#C4C9D5] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors italic"
-                                            placeholder="Quote text..."
-                                            rows={3}
-                                        />
-                                    )}
+        <main className="flex-1 px-8 lg:px-12 py-8 max-w-6xl mx-auto">
+            <div className="max-w-3xl mx-auto py-4 px-4">
+                <CreatePostTopBar
+                    topic={topic}
+                    submitting={submitting}
+                    preview={preview}
+                    onTogglePreview={() => setPreview((prev) => !prev)}
+                    onPublish={() => { void submitPost() }}
+                />
 
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <div className="flex justify-end gap-3 pt-4 border-t border-[#2A2B35]">
-                        <Button type="button" variant="ghost" onClick={() => setPreview(true)}>
-                            Preview
-                        </Button>
-                        <Button type="submit" disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
-                    </div>
-                </form>
-            ) : (
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center">
-                        <h3 className="text-lg font-medium text-[#F4F4F7]">Preview</h3>
-                        <Button type="button" variant="ghost" onClick={() => setPreview(false)}>
-                            Back to Editor
-                        </Button>
-                    </div>
-                    <article className="prose prose-invert max-w-none">
-                        <h1 className="font-[Newsreader, Georgia, serif] text-3xl font-normal tracking-tight text-[#F4F4F7] mb-4">
-                            {title}
-                        </h1>
-                        <div className="text-sm text-[#9E9EA7] mb-6">
-                            {topic} . 0 min read
-                        </div>
-                        <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
-                            {blocks.map((block, index) => (
-                                <div key={index}>
-                                    {block.type === 'paragraph' && (
-                                        <p className="text-[18px] text-[#E2E5EA] leading-relaxed font-normal">{block.text}</p>
-                                    )}
-                                    {block.type === 'heading' && (
-                                        <h2 className="font-[Newsreader, Georgia, serif] pt-4 text-[26px] font-normal tracking-tight text-white">{block.text}</h2>
-                                    )}
-                                    {block.type === 'quote' && (
-                                        <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed">
-                                        {block.text}
-                                        </blockquote>
-                                    )}
-                                
-                                </div>
-                            ))}
-                        </div>
-                    </article>
-                    <div className="flex justify-end pt-4 border-t border-[#2A2B35]">
-                        <Button type="button" onClick={() => { void submitPost()}} disabled={submitting}>{submitting ? "Publishing..." : "Publish"}</Button>
-                    </div>
-                </div>
+                {error && (
+                    <p className="mb-6 text-sm text-[#EF4444]">{error}</p>
+                )}
 
-            )}
-        </section>
+                <CreatePostAuthorStrip user={user} topic={topic} />
+
+                {!preview ? (
+                    <CreatePostEditor
+                        title={title}
+                        onTitleChange={setTitle}
+                        blocks={blocks}
+                        onUpdateBlock={updateBlock}
+                        onRemoveBlock={removeBlock}
+                        onFocusBlock={setActiveBlockIndex}
+                        blockRefs={blockRefs}
+                        toolbar={
+                            <CreatePostToolbar
+                                onAddBlock={(type) => addBlock(type, activeBlockIndex)}
+                                onFormatInline={handleFormatInline}
+                            />
+                        }
+                    />
+                ) : (
+                    <div className="space-y-6">
+                        <article className="prose prose-invert max-w-none">
+                            <h1 className="font-[Newsreader,Georgia,serif] text-3xl font-normal tracking-tight text-[#F4F4F7] mb-4">
+                                {title}
+                            </h1>
+                            <div className="text-sm text-[#9E9EA7] mb-6">
+                                {topic} . 0 min read
+                            </div>
+                            <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
+                                {blocks.map((block, index) => (
+                                    <div key={index}>
+                                        {block.type === 'paragraph' && (
+                                            <p className="whitespace-pre-line text-[18px] text-[#E2E5EA] leading-relaxed font-normal">
+                                                {renderInlineMarkdown(block.text)}
+                                            </p>
+                                        )}
+                                        {block.type === 'heading' && (
+                                            <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[26px] font-normal tracking-tight text-white">
+                                                {renderInlineMarkdown(block.text)}
+                                            </h2>
+                                        )}
+                                        {block.type === 'quote' && (
+                                            <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed whitespace-pre-line">
+                                                {renderInlineMarkdown(block.text)}
+                                            </blockquote>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </article>
+                    </div>
+                )}
+            </div>
+        </main>
     )
 
 }
