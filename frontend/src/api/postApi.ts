@@ -9,7 +9,7 @@ export interface ApiPost {
     content: string;
     created_at: string;
     edited_at: string | null;
-    author: { id: number; username: string };
+    author: { id: number; username: string; expertise?: string | null };
     like_count: number;
     comment_count: number;
 }
@@ -68,6 +68,19 @@ function contentToBlocks(content: string): PostBlock[] {
 
 
 
+const TOPIC_LABELS: Record<string, string> = {
+    engineering: "Software Engineering",
+    product: "Product & Design",
+    datascience: "Data Science & AI",
+    business: "Business & Strategy",
+};
+
+export function expertiseToTopic(expertise?: string | null): string {
+    const key = expertise?.trim().toLowerCase();
+    if (!key) return "General";
+    return TOPIC_LABELS[key] ?? expertise!.trim();
+}
+
 export function apiPostToPost(api: ApiPost): Post {
     const content = api.content.trim();
     const [firstLine, ...restLines] = content.split("\n");
@@ -85,7 +98,7 @@ export function apiPostToPost(api: ApiPost): Post {
         id: api.id,
         title,
         excerpt,
-        topic: "General",
+        topic: expertiseToTopic(api.author.expertise),
         readMinutes: Math.max(1, Math.round(words / 200)),
         createdAtLabel: timeAgo(api.created_at),
         author: {

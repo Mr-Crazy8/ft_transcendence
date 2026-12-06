@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import ExpertiseCards from '../components/profile/ExpertiseCard'
 import PostsFeed from '../components/posts/PostsFeed'
+// import CreatePostPage from './CreatePostPage'
 import { searchApi } from '../api/searchApi'
 import { chatApi } from '../api/chatApi'
 import { useAuth } from '../api/api'
@@ -181,12 +182,20 @@ export default function PublicProfilePage() {
                     <div className="flex flex-col items-end gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             {isSelf ? (
+                                <div>
                                 <Link
                                     to="/settings"
                                     className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
                                 >
                                     {t('Edit profile')}
                                 </Link>
+                                <Link 
+                                    to="/create"
+                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+                                >
+                                    {t('Create Post')}
+                                </Link>
+                                </div>
                             ) : !isFailed ? (
                                 <>
                                     {friendStatus === 'friend' && (
@@ -233,6 +242,12 @@ export default function PublicProfilePage() {
                         )}
                     </div>
                 </div>
+
+                {profile.bio && (
+                    <p className="mt-5 text-[13.5px] leading-relaxed text-gray-300 max-w-3xl whitespace-pre-line">
+                        <bdi>{profile.bio}</bdi>
+                    </p>
+                )}
 
                 <div className="my-5 border-t border-[#1F222F]" />
 

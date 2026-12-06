@@ -1,8 +1,8 @@
-import { postApi } from "../api/postApi";
+import { expertiseToTopic, postApi } from "../api/postApi";
 import { navigate } from "../router";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { useAuthReady } from "../api/api";
+import { useAuth, useAuthReady } from "../api/api";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import Button from "../components/ui/Button";
 
@@ -16,9 +16,10 @@ interface PostBlock {
 
 export default function CreatePostPage() {
     const ready = useAuthReady()
+    const user = useAuth()
     const { isFailed } = useInterviewCooldown()
     const [title, setTitle] = useState('')
-    const [topic, setTopic] = useState('Distributed Systems')
+    const topic = expertiseToTopic(user?.expertise)
     const [blocks, setBlocks] = useState<PostBlock[]>([
         { type: 'paragraph', text: ''}
     ])
@@ -26,17 +27,6 @@ export default function CreatePostPage() {
     const [preview, setPreview] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
-
-
-    const topics = [
-        'Distributed Systems',
-        'Software Engineering',
-        'AI & ML',
-        'Backend',
-        'Frontend',
-        'DevOps',
-        'Security',
-    ]
 
     if (ready && isFailed) {
         return <Navigate to="/interview/failed" replace />
@@ -128,23 +118,6 @@ export default function CreatePostPage() {
                             placeholder="Enter your post title"
                             required
                         />
-                    </div>
-                    <div>
-                        <label htmlFor="topic" className="block text-sm font-medium text-[#F4F4F7] mb-2">
-                            Topic
-                        </label>
-                        <select
-                            id="topic"
-                            value={topic}
-                            onChange={(e) => setTopic(e.target.value)}
-                            className="w-full px-4 py-3 bg-[#1A1B22] border border-[#2A2B35] rounded-lg text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"
-                        >
-                            {topics.map((t) => (
-                                <option key={t} value={t}>
-                                    {t}
-                                </option>
-                            ))}
-                        </select>
                     </div>
                     <div className="space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">

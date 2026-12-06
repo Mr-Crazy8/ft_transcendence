@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import IconButton from '../ui/IconButton'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 import { postApi } from '../../api/postApi'
@@ -8,14 +7,14 @@ type PostActionsProps = {
     postId?: number
     likes: number
     comments: number
+    onCommentClick?: () => void
 }
 
-export default function PostActions({ postId, likes, comments }: PostActionsProps) {
+export default function PostActions({ postId, likes, comments, onCommentClick }: PostActionsProps) {
     const { t } = useI18n()
     const { isFailed } = useInterviewCooldown()
     const [liked, setLiked] = useState(false)
     const [likeCount, setLikeCount] = useState(likes)
-    const [bookmarked, setBookmarked] = useState(false)
 
     useEffect(() => {
         setLikeCount(likes)
@@ -32,7 +31,7 @@ export default function PostActions({ postId, likes, comments }: PostActionsProp
                     setLikeCount(Number(res.like_count))
                 }
             })
-            .catch(() => {})
+            .catch(() => { })
         return () => {
             cancelled = true
         }
@@ -67,13 +66,12 @@ export default function PostActions({ postId, likes, comments }: PostActionsProp
                     aria-label={liked ? t('Unlike') : t('Like')}
                     aria-pressed={liked}
                     onClick={handleToggleLike}
-                    className={`flex items-center gap-1.5 transition-colors ${
-                        isFailed
-                            ? 'opacity-50 cursor-not-allowed'
-                            : liked
-                              ? 'text-[#EF4444] cursor-pointer'
-                              : 'hover:text-[#F4F4F7] cursor-pointer'
-                    }`}
+                    className={`flex items-center gap-1.5 transition-colors ${isFailed
+                        ? 'opacity-50 cursor-not-allowed'
+                        : liked
+                            ? 'text-[#EF4444] cursor-pointer'
+                            : 'hover:text-[#F4F4F7] cursor-pointer'
+                        }`}
                 >
                     <svg
                         className="w-4 h-4"
@@ -94,7 +92,10 @@ export default function PostActions({ postId, likes, comments }: PostActionsProp
                 <button
                     type="button"
                     aria-label={t('View comments')}
-                    onClick={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                        event.stopPropagation()
+                        onCommentClick?.()
+                    }}
                     className="flex items-center gap-1.5 hover:text-[#F4F4F7] transition-colors cursor-pointer"
                 >
                     <svg
@@ -113,7 +114,6 @@ export default function PostActions({ postId, likes, comments }: PostActionsProp
                     <span>{comments}</span>
                 </button>
             </div>
-           
         </div>
     )
 }

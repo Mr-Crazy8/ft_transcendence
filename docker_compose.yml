@@ -32,8 +32,9 @@ services:
       retries: 30
       start_period: 5s
     depends_on:
-      postgresql:
-        condition: service_healthy
+      # postgresql:
+        # condition: service_healthy
+      - nginx
     network_mode: host
 
   frontend:
@@ -53,8 +54,8 @@ services:
     container_name: nginx
     restart: always
     depends_on:
-      - frontend
-      - backend
+      - postgresql
+      # - backend
     environment:
       DOMAIN_NAME: localhost
     # volumes:

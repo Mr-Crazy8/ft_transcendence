@@ -331,6 +331,8 @@ const ar: Record<string, string> = {
     'يزيل حسابك نهائياً وكل المنشورات وعمليات إعادة التعيين المعلقة. لا يمكن التراجع.',
   'Confirm with your password': 'أكّد بكلمة المرور',
   'Type "Delete Account" and then confirm': 'اكتب "Delete Account" ثم أكّد',
+  'Type "Delete Account" in the box below and then confirm to delete your account.':
+    'اكتب "Delete Account" في المربع أدناه ثم أكّد لحذف حسابك.',
 
   // Create post
   'Title': 'العنوان',
@@ -908,6 +910,8 @@ const fr: Record<string, string> = {
     'Supprime définitivement votre compte, toutes vos publications et les réinitialisations en attente. Action irréversible.',
   'Confirm with your password': 'Confirmez avec votre mot de passe',
   'Type "Delete Account" and then confirm': 'Tapez « Delete Account » puis confirmez',
+  'Type "Delete Account" in the box below and then confirm to delete your account.':
+    'Tapez « Delete Account » dans le champ ci-dessous puis confirmez pour supprimer votre compte.',
 
   // Create post
   'Title': 'Titre',

@@ -34,7 +34,23 @@ class user_create(BaseModel):
     # check about bcrypt max password
 
 class update_username(BaseModel):
-    username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$", max_length=20)
+    username: str = Field(min_length=3, pattern=r"^\S(?:.*\S)?$", max_length=20)
+
+
+class update_bio(BaseModel):
+    bio: str | None = Field(default=None, max_length=300)
+
+    @field_validator("bio")
+    @classmethod
+    def normalize_bio(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.replace("\r\n", "\n").replace("\r", "\n").strip()
+        if any(ord(ch) < 32 and ch != "\n" for ch in cleaned) or "\x7f" in cleaned:
+            raise ValueError("Bio contains invalid control characters")
+        if len(cleaned) > 300:
+            raise ValueError("Bio must be at most 300 characters")
+        return cleaned or None
 
 class change_pass(BaseModel):
     c_password: str=Field(min_length=8, max_length=72)

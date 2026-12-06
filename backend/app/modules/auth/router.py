@@ -9,6 +9,7 @@ from modules.auth.schemas import (
     reset,
     change_pass,
     update_username,
+    update_bio,
     TwoFACodePayload,
     TwoFALoginPayload,
     TwoFADisablePayload,
@@ -174,6 +175,7 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         **serialize_user_interview_fields(current_user),
@@ -382,6 +384,30 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         "email": current_user.email,
         "avatar_url": current_user.avatar_url,
         "expertise": current_user.expertise,
+        "bio": current_user.bio,
+        "totp_enabled": bool(current_user.totp_enabled),
+        "has_password": current_user.google_id is None,
+        "interview_passed": _has_passed_interview(db, current_user.id),
+    }
+
+
+@router.patch("/me/bio", status_code=200)
+@limiter.limit("20/minute")
+def update_my_bio(request: Request, data: update_bio, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    current_user.bio = data.bio
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not update bio")
+    db.refresh(current_user)
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "email": current_user.email,
+        "avatar_url": current_user.avatar_url,
+        "expertise": current_user.expertise,
+        "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         "interview_passed": _has_passed_interview(db, current_user.id),
@@ -473,6 +499,7 @@ def get_public_profile(username: str, db: Session = Depends(get_db)):
         "username": target.username,
         "avatar_url": target.avatar_url,
         "expertise": target.expertise,
+        "bio": target.bio,
         "created_at": target.created_at,
         "post_count": post_count,
         "is_online": is_user_online(target.id),

@@ -13,12 +13,15 @@ export type AuthUser = {
 	email: string
 	avatar_url: string | null
 	expertise: string | null
+	bio?: string | null
 	interview_passed: boolean
 	totp_enabled?: boolean
 	has_password?: boolean
 	interview_status?: 'passed' | 'failed' | 'pending' | 'unverified'
 	interview_fail_count?: number
 	interview_retry_after?: string | null
+	interview_current_cooldown_hours?: number
+	interview_next_cooldown_hours?: number
 	interview_last_score?: number | null
 	interview_last_feedback?: string[]
 	interview_last_reason?: string | null

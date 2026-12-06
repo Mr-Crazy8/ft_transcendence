@@ -164,7 +164,7 @@ export default function CommentItem({
     onEdit,
     onDelete,
 }: CommentItemProps) {
-    const [collapsed, setCollapsed] = useState(false)
+    const [collapsed, setCollapsed] = useState(true)
     const [showAll, setShowAll] = useState(false)
     const [editing, setEditing] = useState(false)
     const [actionError, setActionError] = useState<string | null>(null)

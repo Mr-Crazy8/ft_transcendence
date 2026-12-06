@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import DangerZone from '../components/setting/DangerZone'
 
-type User = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null }
+type User = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null; bio: string | null }
 
 export default function Setting() {
   const { t } = useI18n()
@@ -15,6 +15,7 @@ export default function Setting() {
   const navigate = useNavigate()
 
   const [newUsername, setNewUsername] = useState('')
+  const [newBio, setNewBio] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -22,9 +23,10 @@ export default function Setting() {
   const [deleteConf, setDeleteConf] = useState('')
 
   const [usernameMsg, setUsernameMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [bioMsg, setBioMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [deleteMsg, setDeleteMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [busy, setBusy] = useState<null | 'username' | 'password' | 'delete' | 'avatar'>(null)
+  const [busy, setBusy] = useState<null | 'username' | 'bio' | 'password' | 'delete' | 'avatar'>(null)
 
   const [avatarMsg, setAvatarMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
@@ -42,6 +44,7 @@ export default function Setting() {
         if (data) {
           setUser(data)
           setNewUsername(data.username)
+          setNewBio(data.bio ?? '')
         }
       })
       .catch(() => navigate('/login'))
@@ -68,6 +71,32 @@ export default function Setting() {
       setUsernameMsg({ type: 'ok', text: t('Username updated.') })
     } catch {
       setUsernameMsg({ type: 'err', text: t('server down try later') })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const changeBio = async (e: FormEvent) => {
+    e.preventDefault()
+    setBioMsg(null)
+    setBusy('bio')
+    try {
+      const res = await api('/auth/me/bio', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bio: newBio }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setBioMsg({ type: 'err', text: apiError(body, t('Update failed.')) })
+        return
+      }
+      setUser(body)
+      setCurrentUser(body)
+      setNewBio(body.bio ?? '')
+      setBioMsg({ type: 'ok', text: t('Bio updated.') })
+    } catch {
+      setBioMsg({ type: 'err', text: t('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -178,18 +207,22 @@ export default function Setting() {
             <AccountSection
               user={user}
               newUsername={newUsername}
+              newBio={newBio}
               currentPassword={currentPassword}
               newPassword={newPassword}
               confirmPassword={confirmPassword}
               usernameMsg={usernameMsg}
+              bioMsg={bioMsg}
               passwordMsg={passwordMsg}
               avatarMsg={avatarMsg}
               busy={busy}
               setNewUsername={setNewUsername}
+              setNewBio={setNewBio}
               setCurrentPassword={setCurrentPassword}
               setNewPassword={setNewPassword}
               setConfirmPassword={setConfirmPassword}
               changeUsername={changeUsername}
+              changeBio={changeBio}
               changePassword={changePassword}
               uploadAvatar={uploadAvatar}
             />
