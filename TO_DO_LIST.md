@@ -1,7 +1,16 @@
-[] - the Follow button in the detailed post page is not working
-[x] - clicking the auther name or avater does not take me to it profile
-[x] - in the detailed post page commint section the reply does not work at all 
-[x] - the Sort by in the detailed post page does not work at all and i should add  more option to sort by it ?
-[x] - i need to remove the bookmark icon from the post detailed page
-[] - if i click like for post's in the feed page it does not get saved
-[x]  - the commint box need to fix it frontend the contribute button with the text   `Posting as AE (Verified)` i need to remove `Posting as AE (Verified)` and for the avatar it should show the current user Avatar not a hardcoded one
+[] - the Follow button in the detailed post page is not working [anel-men]
+[x] - clicking the auther name or avater does not take me to it profile  [anel-men]
+[x] - in the detailed post page commint section the reply does not work at all  [anel-men]
+[x] - the Sort by in the detailed post page does not work at all and i should add  more option to sort by it ? [anel-men]
+[x] - i need to remove the bookmark icon from the post detailed page [anel-men]
+[] - if i click like for post's in the feed page it does not get saved [anel-men]
+[x]  - the commint box need to fix it frontend the contribute button with the text   `Posting as AE (Verified)` i need to remove `Posting as AE (Verified)` and for the avatar it should show the current user Avatar not a hardcoded one [anel-men]
+[] remake of the FEED page to fit the google stitch UI [melkess]
+[] remake of the create post page to fit the google stitch UI [anel-men]
+[] remake of the Explore page to fit the google stitch UI [melkess]
+[] fix the Chat UI [anel-men]
+[] in the other users Profile it should only have one Bottun that say `connect` and only after it accept it it will be  `message` [anel-men]
+[] make the count of the Notifications and Messages Live [anel-men]
+[] add Bio to Profiles and Edit Profiles and the Connection requests box [melkess]
+[] complet the Notifications system [anel-men]
+[] add create post in profile [abrami]
