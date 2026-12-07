@@ -25,8 +25,106 @@ single task, with every source id listed so nothing is lost.
 and a defended project. Phase 0–2 are the "must fix"; Phase 3–7 are quality/perf/hygiene; Phase 8
 is product/subject/demo.
 
+> ⏱️ **Short on time?** Read **"Must-fix or the project fails"** immediately below. That section is
+> the curated subset — the code bugs and red flags that decide pass/fail. Work it top-to-bottom
+> first; treat the phased checklist below as the "after you survive" backlog.
+
 > ⚠️ Several items touch the same files. Do them in the order given within a phase to avoid
 > re-editing, and re-run the test suite / `alembic check` after Phase 1 and Phase 3.
+
+---
+
+## 🚨 Must-fix or the project fails — the short list (do these first)
+
+> **Why this exists.** With limited time, *only* the items in this section decide pass/fail.
+> Everything below in Phases 1–8 that is **not** repeated here is quality, performance, hygiene or
+> extra module points — worth doing, but **not fatal if skipped**. Each item here is a **code bug**
+> or a **red flag** an evaluator meets in the first five minutes; skipping one can cost the whole
+> defence. The ids match the tasks below — this is a curated, ordered **subset**, not new work.
+> Fix them **in the order shown**, then return to the phased list.
+
+### Tier A — instant fail / explicit rejection clause (before anything else)
+
+- [ ] **A1 · `P0-1` — Committed live secrets (auth bypass).** `.env.example` ships a real
+  `SESSION_SECRET`, Cloudflare token, Gmail password and Google client secret. `SESSION_SECRET` is
+  the JWT signing key *and* the TOTP seed key, so anyone with the repo can forge tokens and decrypt
+  2FA. **Placeholder them, purge history (`git filter-repo`/BFG), rotate every credential.**
+- [ ] **A2 · `P0-2` — Committed TLS + CA private keys (MITM).** `nginx/ssl/we.key` and
+  `rootCA-key.pem` are tracked. `git rm --cached` all four files; certs already regenerate at
+  runtime via `nginx/conf/ssl.sh`.
+- [ ] **A3 · `P0-3` — Privacy & Terms pages are 404 (explicit rejection clause).** Routes are
+  commented out (`frontend/src/App.tsx:12-13,115-116`) and no pages exist. Add
+  `pages/Privacy.tsx` + `pages/Terms.tsx`, uncomment routes, confirm the footer links resolve.
+- [ ] **A4 · `P0-4` — README claims the project is barely done.** It claims 4/14 points and calls
+  working features (friends/search/interview/verified badge) "not implemented". The evaluator reads
+  the point count **first** → "incomplete work". Rewrite to the real ~15 points, fix run steps and
+  the broken `con/PROJECT_EXPLAINED.md` link; claim only what the demo shows. *(`SEC C4, EVAL B4`)*
+- [ ] **A5 · `P7-1` — No single-command deploy (subject requirement).** The README's
+  `cp backend/.env.example` points at a file that does **not exist**, and `docker compose up` alone
+  cannot start db+backend+frontend+nginx. Add `make env && make up` copying the root `.env.example`
+  → `.env`, and reconcile the README with the real compose file. *(`ENG §7, EVAL B2`)*
+- [ ] **A6 · `P0-6` — OAuth callback runs over plain HTTP.** `.env.example:20-21` sends the Google
+  callback to `http://localhost:8000` (backend port, bypassing nginx TLS) with
+  `FRONTEND_URL=http://localhost:5173`. Set the HTTPS `:8443` URLs. The subject requires
+  browser↔backend HTTPS. *(`SEC H5`)*
+
+### Tier B — the app, the demo or the build visibly breaks
+
+- [ ] **B1 · `P1-1` — Cooldown uses minutes where hours are meant (and the only test can't pass).**
+  `backend/app/modules/interview/failure_service.py:62` builds the retry time with
+  `timedelta(minutes=cooldown_hours)` — a "1 h" cooldown lasts ~1 minute and the on-screen countdown
+  contradicts its own label. The repository's **only test** expects hours, so the suite cannot pass
+  against this code. Change to `hours` and fix `BASE_COOLDOWN_HOURS` (`:9`). *(`QA B2, EVAL B8`)*
+- [ ] **B2 · `P1-2` — "Verified" badge and the interview gate disagree → every demo account is
+  bounced.** New/seeded users get `USERS.interview_status='passed'` (badge renders) but have no
+  passed `InterviewSession`, so `_has_passed_interview` (`auth/router.py:160`) returns false and the
+  guard (`App.tsx:70`) redirects to `/interview`. Pick one source of truth. *(`QA B1, EVAL B6`)*
+- [ ] **B3 · `P1-3` — 2FA settings UI is never mounted (feature unreachable).**
+  `frontend/src/components/setting/TwoFactorSection.tsx` has working setup/verify/disable logic and
+  the backend works end-to-end, but nothing imports it. Render it in `pages/setting.tsx`. It is also
+  the cheapest +1 module. *(`QA B3, EVAL B7`)*
+- [ ] **B4 · `P1-7` — Console errors + two 401s on load (subject requires a clean console).** A
+  normal logged-in load logs `Socket error:` and 401s `/chat/conversations` and
+  `/chat/notifications` before socket auth resolves (~17 debug `console.*` sites remain). Fix the
+  auth race (or await auth-ready + one retry), gate the logs behind `import.meta.env.DEV`.
+  *(`SEC L3, QA B8, EVAL B5`)*
+- [ ] **B5 · `P7-4` — The "containerised" frontend runs the Vite dev server.** `frontend/Dockerfile`
+  runs `npm run dev` (no type-check) and nginx proxies to it. The subject requires a containerised
+  deploy → multi-stage build serving `dist/`. *(`ENG §5/§7`)*
+- [ ] **B6 · `P7-6` — nginx can't route `/api` (or `/search`) → the app breaks in a static build.**
+  `frontend/src/api/client.ts:18` prefixes every call with `/api`, but `nginx/conf/default.conf:34`
+  proxies a regex that omits `/api` and `/search`, so those calls fall through to the Vite dev proxy
+  and **fail exactly at evaluation**. Add the `/api/` location (+ `/search`) and the
+  `X-Forwarded-Proto`/`Host` headers. *(`SEC L4, ENG §2/§5`)*
+- [ ] **B7 · `P0-5` — Known-password accounts created on every boot.** `docker_compose.yml:27` runs
+  `scripts/seed_all.py`, creating `alice@test.com`/`password123` etc. unless overridden. Gate behind
+  `SEED_DEMO_DATA` + an explicit `SEED_PASSWORD`; remove the seed from the default compose command.
+  *(`SEC C5`)*
+
+### Tier C — code red flags a strict reviewer will use to fail the defence
+
+- [ ] **C1 · `P1-6` — Like-race returns `liked=true` after a rollback.** `posts/router.py:100-103`
+  leaves `liked` set in the `except IntegrityError` branch, so the API response contradicts the
+  database. Set it `False`. *(`SEC M8`)*
+- [ ] **C2 · `P1-10` — `oauth_fail` defined twice (dead first copy).** `auth/router.py:277-281` is
+  shadowed by `:480-484`, and the two redirect to different targets. Delete the first. *(`SEC L1`)*
+- [ ] **C3 · `P1-11` — Registration enumerates accounts.** `auth/router.py:102-104` returns a
+  distinct `409 "Username or email already taken"`, unlike the enumeration-safe login. Return a
+  generic message. *(`SEC L2`)*
+- [ ] **C4 · `P2-1` — Socket typing/read events have no participant check.**
+  `socket_handlers.py:161-196` (`typing:start`/`typing:stop`/`message:read`) let any authenticated
+  socket spoof events into any conversation room. Add the same `is_participant` guard that
+  `conversation:join`/`message:send` use. *(`SEC H1`)*
+- [ ] **C5 · `P2-2` — Account deletion needs no password.** `auth/router.py:187-208` has the password
+  check commented out — a stolen access token irreversibly deletes the account. Re-enable the
+  password (TOTP for Google-only accounts). *(`SEC H2`)*
+
+### The absolute floor (if you truly have almost no time)
+
+**A1–A6 + B1, B2, B3, B4** alone move the project from "predicted FAIL" to "defensible": no leaked
+secrets or keys, legal pages present, an honest README, a one-command HTTPS deploy, the only test
+green, no demo-bouncing gate, 2FA reachable, and a clean console. Everything else raises the margin
+but is not the difference between pass and fail.
 
 ---
 
