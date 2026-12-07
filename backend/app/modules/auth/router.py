@@ -56,6 +56,7 @@ MAX_FILE_SIZE = 5 * 1024 * 1024 # 5MB
 MAGIC = {".png": b"\x89PNG", ".jpg": b"\xff\xd8\xff", ".jpeg":b"\xff\xd8\xff"}
 limiter= Limiter(key_func=get_remote_address)
 DUMMY_HASH = hash_pass(secrets.token_urlsafe(16))
+REGISTRATION_FAILED = "Registration failed. Please try again."
 
 @router.post("/login")
 @limiter.limit("5/minute")
@@ -98,15 +99,16 @@ def refresh(response: Response, refresh: str | None = Cookie(None), db: Session 
 @limiter.limit("5/minute")
 def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         # pass
+    hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
     seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
     if seeing:
-        raise HTTPException(status_code=409, detail="Username or email already taken")
+        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
 
     new_user = user(
         email=data.email,
         username=data.username,
-        password=hash_pass(data.password),
+        password=hashed,
         expertise=data.expertise,
     )
 
@@ -115,7 +117,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Username or email already taken")
+        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
     
     db.refresh(new_user)
     return {
@@ -275,7 +277,7 @@ def send_pass(request: Request,data: send_m, background: BackgroundTasks, db: Se
 
 
 def oauth_fail(reason: str) -> RedirectResponse:
-    resp = RedirectResponse(f"{FRONTEND_URL}/login?error={reason}")
+    resp = RedirectResponse(f"{FRONTEND_URL}/oauth-error?reason={reason}")
     resp.delete_cookie("oauth_state")
     resp.delete_cookie("oauth_verifier")
     return resp
@@ -475,13 +477,6 @@ def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_curr
 
 
     return {"avatar_url": current_user.avatar_url, "size": size}
-
-
-def oauth_fail(reason: str) -> RedirectResponse:
-    resp = RedirectResponse(f"{FRONTEND_URL}/oauth-error?reason={reason}")
-    resp.delete_cookie("oauth_state")
-    resp.delete_cookie("oauth_verifier")
-    return resp
 
 
 @router.get("/users/{username}")
