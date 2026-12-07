@@ -823,6 +823,74 @@ These were in the focus list; after reading the code they are **not** problems, 
 
 ---
 
+## Unfinished-work register
+
+This is the consolidated answer to **"what is not finished?"** — a source-level scan of the tree
+(`backend/**`, `frontend/src/**`, migrations, Docker) at the reviewed commit. Nothing here is
+self-labelled: there is **no `TODO`, `FIXME`, `NotImplementedError` or "coming soon"** marker
+anywhere. The unfinished work shows up instead as *half-wired features, orphaned files and stale
+scaffolding*. Every item below is already covered by a finding id in this review; the register is
+the single scannable list. It is the source of `docs/to-do-from-review.md` and
+`docs/unfinished-work.md`.
+
+### A. Features built but never finished / never wired up
+
+| # | What is unfinished | Where | Maps to |
+|---|--------------------|-------|---------|
+| A1 | **Privacy Policy & Terms pages do not exist** — footer links to `/privacy` and `/terms`, routes commented out, no page components | `frontend/src/App.tsx:12-13,115-116`, `frontend/src/components/footer.tsx:18-19` | **C3** |
+| A2 | **2FA is fully built but unreachable** — `TwoFactorSection.tsx` has complete setup/verify/disable logic, the backend works end-to-end, but nothing imports or mounts it | `frontend/src/components/setting/TwoFactorSection.tsx`, `backend/app/modules/auth/router.py:509-590` | **QA B3 / EVAL B7** |
+| A3 | **Interview gate ≠ "Verified" badge** — column defaults to `passed` (badge renders) but `_has_passed_interview` needs an `InterviewSession`, so every seeded/new account is bounced to `/interview` | `backend/app/modules/auth/models.py:61`, `auth/router.py:160`, `frontend/src/App.tsx:70` | **QA B1 / EVAL B6** |
+| A4 | **Interview cooldown is minutes where hours are meant** — "1 h" lasts ~1 minute; the repo's only test expects hours and cannot pass | `backend/app/modules/interview/failure_service.py:9,62` | **QA B2 / EVAL B8** |
+| A5 | **Account deletion has no re-auth** — password check commented out; only the literal string `"Delete Account"` is required | `backend/app/modules/auth/router.py:187-208` | **H2** |
+
+### B. Dead code — present, compiles, referenced by nothing
+
+| # | What is unfinished | Where | Maps to |
+|---|--------------------|-------|---------|
+| B1 | **Duplicate page set + an unused second router** — two login, two register, two reset, two settings pages; `router.ts` (a hash router) is not mounted and only its `navigate()` helper is used by the dead twins | `frontend/src/router.ts`, `pages/{LoginPage,RegisterPage,ResetPassPage,SettingsPage}.tsx` | **ENG §1 / BP Structure** |
+| B2 | **Never-imported components (0 references)**: `Reset_pass`, `profile/{ProfileInf,ProfilePub,ProfileShare}`, `discussion/{CommentList,CommentHeader,CommentActions,DiscussionHeader}`, `ui/{MetaRow,CenteredStatus,IconButton}`, `posts/ProfilePosts`, `layout/NexusShell`, `sidebar` | `frontend/src/components/**` | **ENG §1 / BP Structure** |
+| B3 | **Never-imported modules**: `api/commentTree.ts`, `api/is-react-component.ts`, `pages/reset_pass.tsx` | `frontend/src/**` | **ENG §1** |
+| B4 | **Stale duplicate migration env**: `migration/env.ex.py` shadows nothing but is an unmaintained copy of `migration/env.py` | `backend/app/migration/env.ex.py` | **ENG §1 / BP Structure** |
+
+### C. Commented-out code left in the tree
+
+| # | What is unfinished | Where | Maps to |
+|---|--------------------|-------|---------|
+| C1 | **Whole old friends implementation commented out** (~240 lines) | `backend/app/modules/friends/service.py:282-527` | **BP Quality** |
+| C2 | **Commented handler bodies / `# pass` markers** around live auth logic | `backend/app/modules/auth/router.py:63,79,100,127,146-150,189,219,227,245,426,434` | **BP Quality** |
+| C3 | **Commented schema/model fragments** (`# class R`, commented fields) | `backend/app/modules/auth/schemas.py:91-96`, `auth/models.py:79` | **BP Quality** |
+| C4 | **Commented tutorial block** at the end of the chat router | `backend/app/modules/chat/router.py:134-172` | **BP Quality** |
+| C5 | **Dead commented prompt/body** in the AI service | `backend/app/modules/interview/ai_service.py:77-109` | **ENG §4 / BP Backend** |
+
+### D. Migration churn — no-op revisions
+
+| # | What is unfinished | Where | Maps to |
+|---|--------------------|-------|---------|
+| D1 | **Two empty `add_user_bio` revisions** (both bodies are `pass`) | `9ca3aff1986b_add_user_bio.py`, `53ff3da3f9ee_add_user_bio.py` | **P3-8 / BP Database** |
+| D2 | **Three empty merge-head revisions** (`pass` bodies) — churn, not drift; the chain is single-headed | `20261204_merge_heads.py`, `20261205_merge_heads.py`, `48fd8fdfa40c_merge_migrations.py` | **P3-8 / ENG §3** |
+
+### E. Not production-ready (build / deploy / start-up)
+
+| # | What is unfinished | Where | Maps to |
+|---|--------------------|-------|---------|
+| E1 | **Frontend container runs the Vite dev server** (`npm run dev`), no type-check, nginx proxies to it | `frontend/Dockerfile` | **ENG §5/§7 / P7-4** |
+| E2 | **Demo accounts with default password seeded on every boot** | `docker_compose.yml:27`, `backend/app/scripts/seed_all.py:505` | **C5 / P0-5** |
+| E3 | **Backend runs `--reload`; services on host networking; plain-HTTP backend reachable** | `docker_compose.yml:14,25-27,38` | **H3** |
+| E4 | **No single-command deploy; README points at a non-existent `backend/.env.example`** | `README.md`, `docker_compose.yml` | **ENG §7 / P7-1** |
+| E5 | **Bare `pass` stub in the DB base class** (harmless, but a stub smell) | `backend/app/databases.py:8` | **BP Backend** |
+
+### What is *not* unfinished (verified complete)
+
+To avoid over-claiming: posts/comments/likes, comments threading, friends lifecycle,
+advanced search (filters/sort/pagination), chat + notifications, i18n + RTL, OAuth (with PKCE),
+TOTP 2FA backend, token-version revocation, and the avatar upload path are all implemented and
+wired. The gaps above are wiring/hygiene, not missing subsystems. The two modules that are **not
+built at all** (guide only) are the **Public API** and a **complete LLM/streaming interface** —
+those are the honest "unimplemented" claims, and they are covered under §4 of the evaluation
+readiness review.
+
+---
+
 ## Top 5 fixes (do these first)
 
 1. **Rotate and remove the leaked secrets (C1, C2).** Purge `.env.example`, remove the TLS/CA private keys from the index, and rotate every credential — the JWT secret alone is a full auth bypass.

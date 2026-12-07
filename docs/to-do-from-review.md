@@ -34,6 +34,37 @@ is product/subject/demo.
 
 ---
 
+## 🧾 Unfinished-work register (what is literally not finished)
+
+This section answers "what is not finished?" directly. It is the curated subset of the phased
+checklist below that corresponds to **half-wired features, dead/orphaned files and stale
+scaffolding** — the items that read as "abandoned" to a reviewer. The full table with `file:line`
+lives in `docs/review.md` → *"Unfinished-work register"* and in `docs/unfinished-work.md`; each row
+names the task in this file that closes it. Nothing here is new work — it is a pointer set.
+
+| Unfinished thing | Where | Task that closes it |
+|---|---|---|
+| Privacy & Terms pages 404 | `App.tsx:12-13,115-116` | **P0-3** |
+| 2FA UI built but never mounted | `components/setting/TwoFactorSection.tsx` | **P1-3** |
+| Interview gate ≠ "Verified" badge | `auth/models.py:61`, `App.tsx:70` | **P1-2** |
+| Cooldown minutes vs hours | `interview/failure_service.py:9,62` | **P1-1** |
+| Duplicate page set + unused `router.ts` | `frontend/src/router.ts`, `pages/*Page.tsx` | **P4-3, P4-13** |
+| Never-imported components/modules | `components/**`, `api/commentTree.ts`, `api/is-react-component.ts` | **P4-3** |
+| ~240 commented lines (old friends impl) | `friends/service.py:282-527` | **P5-1** |
+| Commented handlers / `# pass` markers | `auth/router.py`, `chat/router.py:134-172`, `ai_service.py:77-109` | **P5-1, P5-2** |
+| No-op migrations (2× bio, 3× merge) | `migration/versions/*_add_user_bio.py`, `*_merge_heads.py` | **P3-8** |
+| Frontend container runs the dev server | `frontend/Dockerfile` | **P7-4** |
+| Default-password demo accounts on boot | `docker_compose.yml:27`, `seed_all.py:505` | **P0-5** |
+| Stale `migration/env.ex.py` duplicate | `backend/app/migration/env.ex.py` | **P4-13** |
+| Bare `pass` stub in DB base class | `backend/app/databases.py:8` | **P5-2** |
+
+> **Not unfinished:** posts, comments, likes, friends, search, chat, notifications, i18n/RTL,
+> OAuth (PKCE), TOTP backend and avatar upload are all implemented and wired. The only *unbuilt*
+> modules are the **Public API** and a **complete LLM/streaming interface** (guide only) — see P8-8
+> / P8-11 and `docs/review.md` §4.
+
+---
+
 ## 🚨 Must-fix or the project fails — the short list (do these first)
 
 > **Why this exists.** With limited time, *only* the items in this section decide pass/fail.
@@ -355,7 +386,9 @@ but is not the difference between pass and fail.
 - [ ] **P5-2 — Remove noise comments and fix user-facing typos.** `# pass`, `# why path`,
   `# why 32` etc. (`auth/router.py:63,78,186,306`); fix `"Post no found"`, `"User no found"`,
   `"unsupported frinedship state"`, `"Only the reciever may response"`, `"Pleas try again"`.
-  `[(BP Code quality)]` `[S]`
+  Also remove the leftover commented fragments (`auth/schemas.py:91-96`, `auth/models.py:79`
+  `# class R`) and the bare `pass` stub in `backend/app/databases.py:8`.
+  `[(BP Code quality, BP Backend)]` `[S]`
 - [ ] **P5-3 — Replace `print()` with `logging`.** No `logging` import exists; 18 `print()` calls
   (`auth/router.py`, `socket_handlers.py`, `chat/service.py`, `ai_service.py`). Use
   `logging.getLogger(__name__)` with levels + `exc_info`. `[(BP Backend, ENG §4)]` `[S]`
