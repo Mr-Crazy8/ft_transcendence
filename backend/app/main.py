@@ -11,10 +11,15 @@ from modules.posts.router import router as posts
 from modules.search.router import router as search_router
 from modules.interview.router import router as interview_router
 from modules.friends.router import router as friends_router
+from modules.public_api.router import keys_router, public_router
 from fastapi.staticfiles import StaticFiles
 
 
-app = FastAPI()
+app = FastAPI(
+    title="FD Transcendence API",
+    description="Includes a secured Public API under `/api/*` authenticated via `X-API-Key`.",
+    version="1.0.0",
+)
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -26,6 +31,8 @@ app.include_router(chat_router)
 app.include_router(search_router)
 app.include_router(interview_router)
 app.include_router(friends_router)
+app.include_router(keys_router)
+app.include_router(public_router)
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
                                                                              
 socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")

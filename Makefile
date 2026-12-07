@@ -21,4 +21,11 @@ fclean: clean
 
 re: fclean db
 
-.PHONY: all front back db restart down clean fclean re
+test:
+ifdef T
+	docker compose -f docker_compose.yml exec backend python -m unittest discover -s /tests -k "$(T)" -v
+else
+	docker compose -f docker_compose.yml exec backend python -m unittest discover -s /tests -v
+endif
+
+.PHONY: all front back db restart down clean fclean re test
