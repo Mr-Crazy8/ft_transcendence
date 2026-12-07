@@ -2938,3 +2938,2350 @@ Honorable mention: **the shared cooldown clock** (`hooks/useInterviewCooldown.ts
 **Overall: 5 / 10.** The codebase shows real engineering maturity in specific, hard places (auth crypto, upload hardening, friendship transactions, socket reconnect, typed contracts) — those are the parts most teams get wrong. It is held back by process and hygiene: a stale/dead layer that wasn't cleaned up, a test suite that doesn't run green, containers that ship dev servers as root, and a handful of high-leverage consistency gaps. None of the top-10 red flags require new features or new architecture — they are cleanup and configuration fixes. Fixing them would realistically move this to a **7–7.5/10** without adding a single feature.
 
 *Every fix above is a snippet with its `file:line`; nothing in the repository was modified except this review file.*
+---
+
+## Evaluation questions & answers
+
+Answers below were written by reading the actual code in this repository (paths and line numbers point at the real files). Where a feature is absent, the answer says so rather than inventing it. Difficulty is the level a reviewer is likely to probe at.
+
+---
+
+### Q1. What is this project, in one paragraph?
+
+- **Category:** General
+- **Difficulty:** Easy
+
+**ft_transcendence — "Verity"** is a knowledge-focused social network: users register, pass an **AI expertise interview**, then can post long-form articles, comment in nested threads, like, follow/friend each other, chat in real time, and receive notifications. The backend is **FastAPI + SQLAlchemy 2 + PostgreSQL** with **Socket.IO** for real-time, and the frontend is a **React 18 + Vite + TypeScript + Tailwind** SPA. It is containerised with Docker Compose behind an **nginx TLS terminator**. The social network replaces the classic Pong game entirely, so no game modules are implemented.
+
+**References:** `README.md:1`, `docker_compose.yml:1`, `backend/app/main.py:17`, `frontend/package.json:1`
+
+**Follow-ups:** *Why no game?* → The team chose the social-network path from the subject's Chapter V examples (`en.subject.pdf` V.3), which does not require a game. *Where does the product name live?* → `frontend/index.html` title and i18n strings.
+
+**Weakness / honest note:** The README still describes many features as "planned" that the code already implements (friends, search, interview, notifications). That staleness is a real documentation gap an evaluator will notice; explain it as "README authorship lagged the code", or update it.
+
+---
+
+### Q2. Walk me through the architecture from browser to database.
+
+- **Category:** General
+- **Difficulty:** Medium
+
+The browser loads the Vite SPA; in production nginx serves it and reverse-proxies API paths to the backend on **:8000** and WebSocket upgrades at `/sockets` to the same backend. FastAPI routes requests into **module routers** (`auth`, `posts`, `chat`, `search`, `interview`, `friends`), each split into `router` (HTTP), `service` (business logic), `schemas` (Pydantic) and `models` (SQLAlchemy). Services share a SQLAlchemy `Session` from `get_db` and read/write PostgreSQL. Real-time goes through a **python-socketio `AsyncServer`** mounted as the ASGI app, which owns in-memory presence dictionaries.
+
+**References:** `backend/app/main.py:23-31`, `backend/app/modules/auth/router.py:60`, `backend/app/databases.py`, `nginx/conf/default.conf:19-38`, `backend/app/socket_manager.py`
+
+**Follow-ups:** *Is it microservices?* → No, one FastAPI process with domain modules; the "Backend as microservices" module is **not** claimed. *Where is the boundary between router and service?* → Routers do auth dependency injection and serialization; services do DB transactions and raise `HTTPException`.
+
+**Weakness / honest note:** Routers are inconsistent — `auth/router.py` is 629 lines with lots of inline logic, while others (friends, search) are clean router→service. Say you'd extract auth's inline logic into services next.
+
+---
+
+### Q3. Which subject modules does the project actually satisfy?
+
+- **Category:** Subject / modules & points
+- **Difficulty:** Medium
+
+From the code, the clearly implemented modules are: **Web – use a framework for frontend + backend** (Major, 2), **ORM** (Minor, 1), **OAuth 2.0 remote auth** (Minor, 1), **Standard user management** (Major, 2), **Real-time features via WebSockets** (Major, 2), **User interaction: chat + profiles + friends** (Major, 2), **Notification system** (Minor, 1), **Advanced search with filters/sorting/pagination** (Minor, 1), **File upload** (Minor, 1, avatars), **Multiple languages** (Minor, 1, en/fr/ar), **RTL support** (Minor, 1, Arabic), **2FA** (Minor, 1), **LLM interface** (Major, 2, the interview), and a **custom module** could be argued for the AI interview gate. That is well over 14 points *if* each is judged complete.
+
+**References:** `backend/app/modules/interview/ai_service.py:30`, `backend/app/modules/auth/totp.py`, `frontend/src/i18n.tsx:3-9`, `backend/app/modules/chat/socket_handlers.py:1`
+
+**Follow-ups:** *Strongest module?* → Real-time chat + the AI interview. *Weakest claim?* → "User interaction" requires chat+profile+friends, which exist, but friendship is only requested/accepted with no blocking.
+
+**Weakness / honest note:** `docs/review.md` (the earlier review in this repo) claims "only 4 of 14 points". That is **wrong/outdated** relative to the code; the honest position is that ~12 modules have code, but several are partial (e.g. notifications are best-effort, not for *every* CRUD action). Be prepared to defend each module against the subject's exact bullet list rather than the point count.
+
+---
+
+### Q4. The subject requires "advanced search with filters, sorting and pagination." Prove it.
+
+- **Category:** Subject / modules & points
+- **Difficulty:** Medium
+
+The backend `/search` endpoint accepts `q`, `type` (all/posts/users), `sort` (relevance/recent/popular), `date_range` (24h/7d/30d), `expertise`, `has_comments`, `page`, and `limit` (`backend/app/modules/search/service.py:160`). Relevance uses PostgreSQL full-text search with `websearch_to_tsquery('simple', …)` plus trigram `similarity()` on usernames; popular sorts by the post like count. Pagination computes `total_pages` and `offset` server-side (`:212-214`), and the UI exposes every filter as a control that round-trips through the URL (`frontend/src/pages/SearchPage.tsx:222-284`).
+
+**References:** `backend/app/modules/search/service.py:70-113`, `backend/app/modules/search/service.py:212-253`, `frontend/src/pages/SearchPage.tsx:44-119`
+
+**Follow-ups:** *What search engine?* → PostgreSQL-native FTS + `pg_trgm`, no Elasticsearch. *Are user and post results paginated separately?* → Yes — `total_users`/`total_posts` and separate offset/limit per branch.
+
+**Weakness / honest note:** `pg_trgm` and the `simple` text-search config require the extension/config to exist; but there is a real risk that an Alembic autogenerate drops the functional GIN indexes (`backend/app/migration/env.py`), which the earlier review flags as M5. Mention you pin them in the migration.
+
+---
+
+### Q5. What authentication model do you use?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+It is a **short-lived JWT + rotating refresh cookie** design. `login` issues a **10-minute HS256 access token** returned in the JSON body (kept in memory by the SPA) and sets a **12-hour HttpOnly `refresh` cookie** scoped to `path=/auth` with `SameSite=Lax` (`tokens.py:6-16`, `session.py:64-65`). The access token carries a `tv` (token version) claim checked against the user row, so incrementing `user.token` revokes every outstanding token — used on logout and password change. Refresh and 2FA-pending tokens are separate JWT `type`s validated by `decode_token` (`tokens.py:30-35`).
+
+**References:** `backend/app/modules/auth/tokens.py:6-35`, `backend/app/modules/auth/session.py:8-65`, `backend/app/modules/auth/router.py:60-95`
+
+**Follow-ups:** *Why keep the access token in memory, not localStorage?* → Avoids XSS token theft from storage; the refresh cookie is HttpOnly. *How do you revoke on logout?* → Increment `user.token` and delete the cookie (`router.py:130-150`).
+
+**Weakness / honest note:** `decode_token` requiring `exp` is good, but the refresh cookie is `SameSite=Lax` and scoped to `/auth`, and the socket layer also accepts a **`?token=` query fallback**, which leaks tokens into logs/URLs (flagged M7). Acknowledge that and say you'd drop the query fallback.
+
+---
+
+### Q6. How is the enrichment/AI interview implemented, and does it fit a module?
+
+- **Category:** Subject / modules & points
+- **Difficulty:** Hard
+
+When a user starts a session, `start_session` calls `generate_questions(field)` which calls **Cloudflare Workers AI** (`@cf/meta/llama-3.1-8b-instruct`) to author exactly three field-specific questions, stored as `interview_questions` (`interview/service.py:17-45`, `ai_service.py:163-183`). The user answers each; after the third, `submit_answer` gathers the Q/A pairs and calls `evaluate_answers`, which asks the model for a JSON `{passed: bool, …}` verdict and sets `interview.status` to `passed`/`failed` (`interview/service.py:95-107`, `ai_service.py:25`). This maps to the subject's **Major: LLM system interface** module (generate text, handle errors) and arguably a custom module for the gate.
+
+**References:** `backend/app/modules/interview/service.py:17-132`, `backend/app/modules/interview/ai_service.py:25-183`, `backend/app/modules/interview/router.py:20-50`
+
+**Follow-ups:** *Streaming?* → No, responses are non-streamed single calls; the module bullet mentions "handle streaming responses properly" — not implemented. *Rate limiting?* → Not on this endpoint, which is a gap.
+
+**Weakness / honest note:** Two real gaps: (1) the LLM interview endpoint has **no rate limit**, so it is a cost/abuse vector; (2) user answers and the raw `field` are sent into the prompt with only a system-prompt defence against injection (`ai_service.py:32-44`). Explain mitigation: add per-user rate limiting and treat model output as untrusted (parse, validate, never `eval`).
+
+---
+
+### Q7. Explain the cooldown after a failed interview.
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Hard
+
+`failure_service.compute_cooldown_hours(fail_count)` returns `BASE_COOLDOWN_HOURS * (1 << exponent)`, i.e. exponential backoff with `BASE_COOLDOWN_HOURS = 1` (`failure_service.py:9,21-25`). On a failure, `mark_failed` computes `current_now + timedelta(...)` and stores it in `interview_retry_after`; `get_remaining_cooldown_seconds` and `enforce_cooldown` then block a retake with an RFC `429` + `Retry-After` while the window is open (`failure_service.py:106-126`). The **units are inconsistent**: the docstring says "24h on 1st failure" and the only test expects 24h, but the code uses `timedelta(minutes=cooldown_hours)` with base 1, so the real first cooldown is **1 minute**.
+
+**References:** `backend/app/modules/interview/failure_service.py:9,21-25,56-62`, `backend/tests/test_interview_failure.py`
+
+**Follow-ups:** *What does the test assert?* → A 24-hour window, which the code does not produce — the suite fails. *What's the intended behaviour?* → Presumably `BASE_COOLDOWN_HOURS = 24` and `timedelta(hours=…)`.
+
+**Weakness / honest note:** This is a genuine bug (flagged in `docs/review.md`). The best answer is to name it, show the one-line fix, and explain that the exponential structure is correct even though the base/units are wrong.
+
+---
+
+### Q8. Describe the comments/threading model.
+
+- **Category:** Database
+- **Difficulty:** Medium
+
+`COMMENTS` is **self-referential**: each row has a nullable `parent_id` FK to `COMMENTS.id` with `ondelete=CASCADE`, so deleting a parent removes the subtree (`posts/model.py`). The API returns a **flat list** ordered oldest-first, and the frontend turns it into a tree with `buildTree(flat)` using a `Map<id, node>` and treating orphans as roots (`discussionUtils.ts:76-94`). Sorting is applied only to top-level nodes (`sortComments`, `:97-113`): "insightful" by like count then reply count then recency, "newest"/"oldest" by time. Replies deeper than `maxDepth` (3) keep a single visual rail and show "Replying to @user".
+
+**References:** `backend/app/modules/posts/model.py`, `backend/app/modules/posts/router.py:115-216`, `frontend/src/components/discussion/discussionUtils.ts:76-153`, `frontend/src/components/discussion/CommentItem.tsx:152-407`
+
+**Follow-ups:** *How is an optimistic like done?* → `CommentItem` keeps a `likeOverride` and rolls back on error (`CommentItem.tsx:188-199`). *How is depth-limited?* → `indentChildren = depth < maxDepth` swaps indentation for a "Replying to" label.
+
+**Weakness / honest note:** The API returns **all** comments for a post in one request (limit default 100, max 200) with no cursor/thread pagination, so a viral post could be heavy. Explain you'd add per-thread lazy loading.
+
+---
+
+### Q9. How does real-time chat work end to end?
+
+- **Category:** Real-time
+- **Difficulty:** Hard
+
+The client connects to Socket.IO at `/sockets` and authenticates in the connect handler by decoding the access token; the user id is stored in `sid_to_user_id` and the sid added to `active_connections[user_id]` (`socket_handlers.py:10-54`). On connect the server broadcasts presence, then the client `join`s each conversation room after a **server-side participant check** (`:91,133`). Sending a message persists it, updates the conversation, emits `new_message` to the room, and calls `notify_user` for each other participant (`:133-158`, `service.py:196`). Typing and read receipts are separate events (`:161-190`). Disconnect removes the sid and, if the user's last socket, flips them offline (`:63-68`).
+
+**References:** `backend/app/modules/chat/socket_handlers.py:10-213`, `backend/app/modules/chat/service.py:181-196`, `frontend/src/api/socket.ts`
+
+**Follow-ups:** *How is presence read?* → `GET /chat/presence` plus a socket event; the SPA keeps an online-users set (`frontend/src/api/presence.ts`). *How is a room secured?* → `ConversationService.is_participant` before join and before send.
+
+**Weakness / honest note:** Presence lives in **process-global dicts**, so it breaks with multiple workers/replicas (would need Redis). Also `typing:*` and `message:read` skip the participant check (flagged H1). Be upfront: single-worker design, and the read/typing events need the same membership guard as send.
+
+---
+
+### Q10. What does the frontend interview gate do?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+`App.tsx` wraps the routed pages in a `Shell` that reads the current user; if `interview_status` is not `"passed"`, unverified users are redirected to `/interview`, and failed users to `/interview/failed`. Individual pages also guard: `CreatePostPage` returns `<Navigate to="/interview/failed">` when `isFailed`, and `PostDetailPage` passes `readOnly={isFailed}` to the discussion so failed users can read but not post/like (`CreatePostPage.tsx:31-33`, `PostDetailPage.tsx:158`). The backend mirrors this with `require_not_failed`, which returns **403** on write endpoints for failed users (`session.py:53-59`).
+
+**References:** `frontend/src/App.tsx`, `frontend/src/hooks/useInterviewCooldown.ts`, `frontend/src/pages/PostDetailPage.tsx:158`, `backend/app/modules/auth/session.py:53-59`
+
+**Follow-ups:** *Is the gate client-only?* → No, it is enforced server-side via `require_not_failed`. *Can a failed user log in?* → Yes, read-only.
+
+**Weakness / honest note:** Some write endpoints still use `get_current_user` rather than `require_not_failed` (e.g. `change-password`, `avatar`), which is correct, but the coverage is inconsistent and easy to get wrong on new routes. Recommend a router-level dependency.
+
+---
+
+### Q11. Explain the database schema at a high level.
+
+- **Category:** Database
+- **Difficulty:** Medium
+
+Core tables: `USERS` (with `token` version, `interview_status`, `expertise`, `avatar_url`, `two_fa_secret`), `Reset_Pass`, `POSTS`, `POST_LIKES`, `COMMENTS` (self-referential), `COMMENT_LIKES`, `conversations`, `conversation_participants`, `messages`, `notifications`, `friendships` (unique least/greatest pair index), `interview_sessions`, `interview_questions`, `interview_answers`. Likes have unique `(user, target)` constraints; posts carry GIN indexes on `to_tsvector('simple', content)` and trigram indexes for usernames. Counts (`like_count`, `comment_count`) are exposed via SQLAlchemy `column_property` subqueries rather than denormalised columns.
+
+**References:** `backend/app/modules/posts/model.py`, `backend/app/modules/chat/models.py`, `backend/app/modules/friends/models.py`, `backend/app/modules/auth/models.py`, `backend/app/modules/interview/models.py`
+
+**Follow-ups:** *Why `column_property`?* → Always-correct counts without triggers. *Downside?* → A correlated subquery runs per row, which the earlier review flags.
+
+**Weakness / honest note:** `column_property` counts cause per-row subqueries (N+1-ish at scale). Acknowledge and propose materialised counters with triggers or a cached aggregate.
+
+---
+
+### Q12. How are friends modelled to prevent duplicate/looped pairs?
+
+- **Category:** Database
+- **Difficulty:** Hard
+
+`friendships` stores an unordered pair using `least(user_a_id, user_b_id)` / `greatest(...)` plus a **unique index on that pair**, so A→B and B→A cannot both exist (`friends/service.py:14`, model). Mutations run inside `_mutation` (a transaction) and lock the row with `with_for_update()` before responding, and `_is_duplicate_pair` detects a concurrent create by parsing the `IntegrityError`, returning the existing row instead of 500-ing (`service.py:37,54-73,26`). `list_friends` computes mutual-connection counts by intersecting accepted friend-id sets (`service.py:171-218`).
+
+**References:** `backend/app/modules/friends/service.py:14-73,171-272`, `backend/app/modules/friends/models.py`
+
+**Follow-ups:** *Why least/greatest?* → Makes the pair canonical so the unique index works regardless of request direction. *What's `with_for_update` for?* → Serialise concurrent accept/decline on the same request.
+
+**Weakness / honest note:** `list_friends`/`list_incoming` call `_accepted_friend_ids` per row, producing an **N+1** (flagged M2), and ~240 lines of the service are **commented-out dead code** (`service.py:282+`). Say you'd batch the friend-id sets and delete the dead block.
+
+---
+
+### Q13. What is the token version (`tv`) and why does it exist?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+Every access/refresh JWT embeds `tv = user.token` (`tokens.py:15`). `get_current_user` decodes the token and then loads the user, comparing the claim against the current `user.token`; a mismatch means the token is stale and is rejected (`session.py:23-38`). Because JWTs are stateless and cannot be individually revoked, bumping `user.token` on logout, password change, or account compromise **invalidates all outstanding tokens for that user** at once. It is a coarse but effective revocation mechanism that requires a DB read on each request.
+
+**References:** `backend/app/modules/auth/tokens.py:13-35`, `backend/app/modules/auth/session.py:23-38`, `backend/app/modules/auth/router.py:130-150,416-430`
+
+**Follow-ups:** *Cost of the DB read?* → One indexed primary-key lookup per request. *Could it be cached?* → Yes, in Redis with short TTL, at the cost of revocation latency.
+
+**Weakness / honest note:** The DB lookup per request is the main performance cost of this design; there is no caching. Explain the trade-off honestly.
+
+---
+
+### Q14. How does the file-upload (avatar) feature work and is it secure?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`POST /auth/avatar` accepts a multipart file, validates content type/extension and size before writing, stores it under the uploads directory with a generated name, and saves the path on the user (`router.py:432-478`). Files are served back through a `StaticFiles` mount at `/uploads` (`main.py:29`). The frontend uploads from settings and previews the avatar.
+
+**References:** `backend/app/modules/auth/router.py:432-478`, `backend/app/main.py:29`
+
+**Follow-ups:** *Where does the static mount serve from?* → `UPLOAD_DIR`, exposed at `/uploads`. *Is there a delete?* → The subject asks for delete; replacing the avatar overwrites the pointer but there is no dedicated delete endpoint.
+
+**Weakness / honest note:** Serving uploads via `StaticFiles` means no per-file access control (anything under the dir is world-readable if the path is guessed). The subject's file-upload module asks for "secure file storage with proper access control"; that is **partial**. Say so.
+
+---
+
+### Q15. What happens on login when 2FA is enabled?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+`login` first verifies email+password (with a `DUMMY_HASH` fallback to equalise timing when the user does not exist) (`router.py:60-80`). If the user has `two_fa_secret` set, instead of issuing an access token it returns a **`2fa_pending` JWT** (5-minute TTL, `tokens.py:8,24-28`) and no refresh cookie. The client then calls `POST /auth/2fa/login` with a TOTP code; the server decrypts the stored secret (Fernet), verifies with `pyotp` (`valid_window=1`), and only then issues the real access + refresh tokens (`router.py:554-589`, `totp.py:46-50`). Setup stores the secret encrypted with a key derived from `SESSION_SECRET` (or `TOTP_ENCRYPTION_KEY`) (`totp.py:14-19`).
+
+**References:** `backend/app/modules/auth/router.py:60-95,509-589`, `backend/app/modules/auth/totp.py:14-50`, `backend/app/modules/auth/tokens.py:8,24-28`
+
+**Follow-ups:** *Recovery codes?* → **Not implemented.** *Does Google OAuth respect 2FA?* → Yes, OAuth users with TOTP are redirected with a `?2fa_token=`.
+
+**Weakness / honest note:** Two things to concede: no backup/recovery codes, and the TOTP encryption key is **derived from the JWT signing secret** by default, so rotating one rotates the other (flagged M4). The fix is a dedicated `TOTP_ENCRYPTION_KEY` (the code already supports it).
+
+---
+
+### Q16. How are passwords stored?
+
+- **Category:** Auth / security
+- **Difficulty:** Easy
+
+Passwords are hashed with **bcrypt** via the helpers in `auth/functions.py` (`hash_pass`/`check_pass`); the plaintext is never stored. Login compares with `check_pass`, and when the email doesn't exist it compares against a precomputed `DUMMY_HASH` so response time doesn't reveal account existence at the hashing step. Google-created accounts get a random unusable password (`hash_pass(secrets.token_urlsafe(32))`, `router.py:351`).
+
+**References:** `backend/app/modules/auth/functions.py`, `backend/app/modules/auth/router.py:64-69,109,351`, `requirements.txt` (bcrypt 5.0.0)
+
+**Follow-ups:** *Cost factor?* → The default bcrypt work factor (12) unless configured. *Timing equalisation complete?* → Partially; registration still reveals existence (flagged L2).
+
+**Weakness / honest note:** Registration returns distinct errors for taken username/email (user enumeration, L2). Mention it and suggest a generic "could not create account" plus email-based confirmation.
+
+---
+
+### Q17. What is the OAuth flow and what attacks are mitigated?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+`GET /auth/google/login` builds a **PKCE** authorisation URL with an S256 challenge and stores `state` and `code_verifier` in short cookies (`router.py:304-311`). The callback validates `state` against the cookie, checks `email_verified` from the ID token, exchanges the code (with the verifier) for tokens, and either logs in an existing user or creates one with a random password (`router.py:313-367`). Failures redirect to the SPA with `/oauth-error?reason=…`. Because the verifier never leaves the server and state is checked, classic auth-code interception and CSRF-on-callback are mitigated.
+
+**References:** `backend/app/modules/auth/router.py:304-367`, `backend/app/modules/auth/oauth.py`
+
+**Follow-ups:** *Why PKCE for a confidential client?* → Defence in depth against code interception. *Duplicate definition?* → `oauth_fail` is defined twice (`router.py:277` and `:480`); the first is **dead code** and the live one is the second.
+
+**Weakness / honest note:** The dead duplicate and any leftover debug redirects are code smells (L1). Also `GOOGLE_REDIRECT_URI` defaults to `http://localhost:8000`, which the review flags for a production deployment.
+
+---
+
+### Q18. Why is there an in-memory access token and a cookie refresh token at all?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+The access token lives only in a JS module variable so that a successful XSS cannot exfiltrate it from `localStorage`; it is short-lived (10 min). The refresh token must survive page reloads, so it is stored as an **HttpOnly** cookie the JS cannot read, limiting XSS impact to the current tab's lifetime. `api.ts` implements `tryRefresh` and retries a request once on 401, so an expired access token is transparent to the user (`frontend/src/api/api.ts`). `bootstrapAuth` runs on load to obtain a fresh access token from the cookie.
+
+**References:** `frontend/src/api/api.ts`, `backend/app/modules/auth/tokens.py:6-7`, `backend/app/modules/auth/session.py:64-65`
+
+**Follow-ups:** *Store refresh in memory too?* → Then a reload logs you out. *Why `SameSite=Lax`?* → Allows top-level navigation GETs while blocking most cross-site POST CSRF.
+
+**Weakness / honest note:** `SameSite=Lax` still sends the cookie on top-level cross-site GETs; combined with the `/auth` path scope this is reasonable, but CSRF on the refresh endpoint is theoretically possible. Acknowledge and mention an explicit CSRF token if hardening further.
+
+---
+
+### Q19. How does the frontend talk to the backend — how many API clients are there?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+There are **two** coexisting clients. `api/api.ts` calls paths like `/auth` and `/posts` directly and injects the Bearer access token with refresh-on-401. `api/client.ts` prefixes requests with `/api` and is stripped by the Vite dev proxy rewrite. This split is a real inconsistency: some feature APIs (`searchApi`, `chatApi`, `friends/api.ts`) use one, others use the other, and the nginx config proxies the bare `/auth|posts|…` paths, not `/api`. The earlier review calls this the "`/api` mismatch".
+
+**References:** `frontend/src/api/api.ts`, `frontend/src/api/client.ts`, `frontend/vite.config.ts`, `nginx/conf/default.conf:34`
+
+**Follow-ups:** *Which wins in prod?* → The direct paths, because nginx proxies those. *What breaks?* → Anything relying on the `/api` prefix outside the Vite dev server.
+
+**Weakness / honest note:** This is a smell; the honest fix is to pick one prefix (or make nginx proxy `/api` too) and delete the other client. Flag it as known tech debt.
+
+---
+
+### Q20. What does `require_not_failed` protect and why is it shaped as a dependency?
+
+- **Category:** Backend
+- **Difficulty:** Medium
+
+It is a FastAPI dependency that chains on `get_current_user` and raises **403** if `current_user.interview_status == "failed"` (`session.py:53-59`). Write routers (`create_post`, `delete_posts`, `edit_post`, `toggle_like`, comment create/edit/delete/like, `create_conversation`) declare `Depends(require_not_failed)`, so the "failed users are read-only" rule is enforced centrally per route rather than re-implemented. Read endpoints use `get_current_user`/`get_optional_user` so failed users can still browse.
+
+**References:** `backend/app/modules/auth/session.py:53-59`, `backend/app/modules/posts/router.py:17,51,64,92,141,168,185,196`, `backend/app/modules/chat/router.py:118`
+
+**Follow-ups:** *Is it applied everywhere it should be?* → On post/comment/chat writes, yes; admin-ish auth routes use `get_current_user` deliberately. *Could it be router-level?* → Yes, and it should be for consistency.
+
+**Weakness / honest note:** Coverage is by convention; a new write route can forget the dependency. Suggest a router-level default or a lint rule.
+
+---
+
+### Q21. Explain the notification system.
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Medium
+
+`notify_user` inserts a `notifications` row for a target user (`service.py:196`, table in `chat/models.py`). Notifications are created on post create/delete/edit, like, comment, and comment-like — for example `create_post` notifies each **friend** (`posts/router.py:24`), and comment/like events notify the post/comment author (`:161-163,215`). The frontend `NotificationSection` fetches a paginated list, supports all/unread filters, "mark one/mark all read", groups TODAY vs EARLIER, and clicking a message notification opens the matching conversation (`NotificationSection.tsx:109-213`).
+
+**References:** `backend/app/modules/posts/router.py:24,61,79,109,161-163,215`, `backend/app/modules/chat/service.py:181-196`, `backend/app/modules/chat/router.py:81-113`, `frontend/src/components/NotificationSection.tsx`
+
+**Follow-ups:** *Is it truly "all creation/update/deletion"?* → Mostly: posts, comments, likes. Friend requests also produce notifications via the chat service. *How is unread counted?* → Server returns `unread_count` (`chat/router.py:81-96`).
+
+**Weakness / honest note:** Delivery is **best-effort and in-request** (a notify failure could affect the write if not isolated), and there is no notification-type enum — the frontend parses human-readable strings with a regex (`NotificationSection.tsx:53-72`). That is fragile; a `type` + `payload` JSON column would be cleaner. Be honest about this.
+
+---
+
+### Q22. What are the main security weaknesses you'd fix first?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+Ranked: (1) **real secrets committed** in `.env.example` and TLS/CA private keys under `nginx/ssl/` (`C1`, `C2`); (2) **account deletion requires only typing "Delete Account"** with the password check commented out (`router.py:190-193`, H2); (3) the **socket `?token=` query fallback** leaks tokens (M7); (4) **no rate limiting on the LLM interview** and weak per-IP limiting because proxy headers are ignored (H4); (5) **`typing:*`/`message:read`** lack participant checks (H1). None are architectural — they are configuration/guard fixes.
+
+**References:** `.env.example:10-21`, `backend/app/modules/auth/router.py:190-193`, `backend/app/modules/chat/socket_handlers.py:161-190`, `backend/app/main.py:19`, `nginx/conf/default.conf:36`
+
+**Follow-ups:** *Which is worst?* → Committed secrets, because they are live and exploitable now. *Cheapest fix?* → Restore the password check on deletion and drop the query-token fallback.
+
+**Weakness / honest note:** The secrets are the hardest to "explain away" — the only correct action is rotation. Address it first, don't minimise.
+
+---
+
+### Q23. How is the database connection managed?
+
+- **Category:** Backend
+- **Difficulty:** Medium
+
+`databases.py` builds a SQLAlchemy engine from `DB` (a `postgresql+psycopg` URL from `l_env.py`) and defines `SessionLocal`; `get_db` is a FastAPI dependency that yields a session and closes it in `finally`. Models inherit from a shared `Base`. Alembic uses the same engine/metadata via `migration/env.py`, and the compose command runs `alembic upgrade head` before starting uvicorn.
+
+**References:** `backend/app/databases.py`, `backend/app/l_env.py`, `backend/app/migration/env.py`, `docker_compose.yml:27`
+
+**Follow-ups:** *Sync or async engine?* → **Sync** (`psycopg`), which is why marking endpoints `async` while doing blocking work is a bug. *Pooling?* → SQLAlchemy defaults.
+
+**Weakness / honest note:** Several endpoints are declared `async def` but perform synchronous DB calls, blocking the event loop (flagged). Fix: make them plain `def` so Starlette runs them in the threadpool.
+
+---
+
+### Q24. Why do some endpoints use `async def` and others `def`?
+
+- **Category:** Backend
+- **Difficulty:** Medium
+
+In FastAPI, a `def` path operation runs in a threadpool (safe for blocking DB calls) while an `async def` runs on the event loop. Many routers here define `async def` only because they `await notify_user(...)` (which is async) — e.g. `create_post`, `toggle_like`, `create_conversation` — even though they also do synchronous SQLAlchemy work. That mix means the blocking DB calls execute on the event loop, hurting concurrency under load.
+
+**References:** `backend/app/modules/posts/router.py:17,92,141,196`, `backend/app/modules/chat/router.py:23-118`, `backend/app/modules/chat/service.py:196`
+
+**Follow-ups:** *How to fix?* → Keep the handler `def` and run notifications via `BackgroundTasks` or a sync helper; or use an async DB driver. *Is it broken?* → Functionally correct, performance-degrading.
+
+**Weakness / honest note:** This is a legitimate design flaw; the cleanest minimal fix is to make notification writes synchronous and the endpoints plain `def`.
+
+---
+
+### Q25. What is `socket_manager.py` and how is it mounted?
+
+- **Category:** Real-time
+- **Difficulty:** Easy
+
+`socket_manager.py` creates a single `socketio.AsyncServer` with an `AsyncRedisManager`-less in-memory manager and permissive CORS. `main.py` imports it, registers the chat handlers, and wraps the FastAPI app: `socket_app = socketio.ASGIApp(sio, app, socketio_path="/sockets")`. uvicorn then serves `main:socket_app` (`docker_compose.yml:27`), so HTTP and WS share one port. nginx proxies `/sockets` with upgrade headers (`nginx/conf/default.conf:26`).
+
+**References:** `backend/app/socket_manager.py`, `backend/app/main.py:6,31`, `docker_compose.yml:27`, `nginx/conf/default.conf:26`
+
+**Follow-ups:** *Multiple processes?* → Not supported; presence is in-memory. *Path?* → `/sockets` on both server and client.
+
+**Weakness / honest note:** Single-worker only. To scale, add a Socket.IO Redis message queue manager; today it does not support horizontal scaling.
+
+---
+
+### Q26. How is a user's online status computed and shown?
+
+- **Category:** Real-time
+- **Difficulty:** Medium
+
+The server exposes `GET /chat/presence` returning the users with at least one active socket, plus a `presence_update` broadcast on connect/disconnect (`socket_handlers.py:10-20,50,63`, `chat/router.py:23`). The SPA keeps a set via `useOnlineUsers`/`useIsOnline` (`frontend/src/api/presence.ts`) and renders a green dot on avatars in search results, conversations, and profiles (`PublicProfilePage.tsx:139,151`). `is_online` is also returned on the profile payload as a fallback.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:10-68`, `frontend/src/api/presence.ts`, `frontend/src/pages/PublicProfilePage.tsx:32,139`
+
+**Follow-ups:** *Self always online?* → Yes, `PublicProfilePage` treats `isSelf` as online. *Stale on crash?* → A hard crash without a disconnect event can leave a stale online entry until timeout.
+
+**Weakness / honest note:** Presence is only accurate while sockets are healthy and is per-process. Mention graceful disconnect handling and a heartbeat if asked.
+
+---
+
+### Q27. How does the search escaping work?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`normalize_query` trims/collapses the query, and `escape_like` escapes SQL `LIKE` wildcards (`%`, `_`, `\`) so user input cannot broaden an `ILIKE` match (`service.py:23-30`). The FTS branch passes the raw query to `websearch_to_tsquery`, which is designed to parse user text safely, and `ILIKE` branches pass `escape="\\"` (`service.py:76-80`). The frontend also caps query length (`MAX_SEARCH_QUERY_LENGTH`) and sanitises before sending (`searchApi.ts`).
+
+**References:** `backend/app/modules/search/service.py:23-113`, `frontend/src/api/searchApi.ts`
+
+**Follow-ups:** *SQL injection?* → SQLAlchemy parameterises everything; escaping is for wildcard semantics, not injection. *Trigram?* → `similarity()` for fuzzy username ranking.
+
+**Weakness / honest note:** The `simple` FTS configuration ignores language stemming, so relevance is weaker than with `english`. That is a deliberate simplicity trade-off; mention it.
+
+---
+
+### Q28. What does `column_property` compute and where is it used?
+
+- **Category:** Database
+- **Difficulty:** Medium
+
+`Post.like_count` and `Post.comment_count` are SQLAlchemy `column_property`s defined as correlated scalar subqueries over `POST_LIKES`/`COMMENTS` (`posts/model.py`). This guarantees the API always returns accurate counts without denormalised columns or triggers, and lets the serializer read them as attributes. The cost is that selecting N posts runs N correlated subqueries.
+
+**References:** `backend/app/modules/posts/model.py`, `backend/app/modules/posts/schemas.py`
+
+**Follow-ups:** *Can you index for it?* → The FK indexes on `post_id` help the subqueries. *Alternative?* → Counter columns updated in the same transaction.
+
+**Weakness / honest note:** At scale this is the main DB performance risk in the feed. Propose counter columns or a periodic aggregate as the fix.
+
+---
+
+### Q29. How is a comment's like state personalised per viewer?
+
+- **Category:** Backend
+- **Difficulty:** Medium
+
+The comments endpoint takes an **optional** current user (`get_optional_user`) so anonymous/logged-in-both work, and computes `liked_by_me` by checking whether the viewer's id exists in `COMMENT_LIKES` for each comment; the serializer returns `liked_by_me` alongside `like_count` (`posts/router.py:115-138`, `schemas.py`). The frontend passes this straight into `CommentNode.liked_by_me` and shows a filled heart.
+
+**References:** `backend/app/modules/posts/router.py:115-138`, `backend/app/modules/posts/model.py`, `frontend/src/components/discussion/discussionUtils.ts:19`
+
+**Follow-ups:** *N+1 here?* → Potentially — per-comment like lookup — unless batch-loaded. *Optimistic UI?* → Yes, `CommentItem.likeOverride`.
+
+**Weakness / honest note:** If `liked_by_me` is resolved per comment with a query, it is an N+1 on comment lists; better to fetch the viewer's liked ids in one query. Flag it.
+
+---
+
+### Q30. How would you add a new feature module cleanly?
+
+- **Category:** Architecture
+- **Difficulty:** Medium
+
+Create `backend/app/modules/<name>/` with `__init__.py`, `models.py` (SQLAlchemy, imported in `migration/env.py`), `schemas.py` (Pydantic), `service.py` (logic/transactions), and `router.py` (endpoints + dependencies). Register the router in `main.py`, generate an Alembic migration, and add a matching `frontend/src/api/<name>Api.ts` plus pages under `pages/`. The existing `search`, `friends`, and `interview` modules are the templates to copy.
+
+**References:** `backend/app/modules/friends/`, `backend/app/modules/search/`, `backend/app/main.py:23-28`, `backend/app/migration/env.py`
+
+**Follow-ups:** *Where do models get imported for Alembic?* → `migration/env.py` imports every `modules.*.models`. *Testing?* → There is no per-module test scaffold yet.
+
+**Weakness / honest note:** Saying "copy the pattern" is fine, but the codebase lacks tests and a lint config for backend, so a new module would not be automatically checked. Note that.
+
+---
+
+### Q31. How does the logout flow revoke tokens?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`POST /auth/logout` reads the refresh cookie (and optionally the Bearer header), decodes it, loads the user, **increments `user.token`** which invalidates every minted access/refresh token for that user, then deletes the `refresh` cookie (`router.py:130-150`, `session.py:61-62`). The client also clears its in-memory token via the store in `api.ts`. Because the version bump is persisted, a stolen-but-unexpired token stops working immediately.
+
+**References:** `backend/app/modules/auth/router.py:130-150`, `backend/app/modules/auth/session.py:61-65`, `frontend/src/api/api.ts`
+
+**Follow-ups:** *Does it revoke other devices?* → Yes, all of them (global revocation). *Per-device logout?* → Not supported.
+
+**Weakness / honest note:** Global revocation logs out every device, which is safe but blunt. A per-session/password-change-only policy would need a token table.
+
+---
+
+### Q32. What happens to sessions on password change?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`POST /auth/change-password` verifies the current password (`router.py:603-604`), hashes the new one, and — importantly — increments the token version and re-issues a fresh refresh cookie so the current device stays logged in while all other tokens are invalidated (`router.py:416-430`). This is the same revocation mechanism as logout. The frontend settings page calls it and updates local state.
+
+**References:** `backend/app/modules/auth/router.py:416-430,603-604`
+
+**Follow-ups:** *Is the current password required?* → Yes here. *Is the reset flow protected?* → The reset endpoints (`reset-password`, `send-password`) are separate and use emailed codes.
+
+**Weakness / honest note:** The **reset-password** path has the current-password check commented out (`router.py:220-221`) because it is an unauthenticated "forgot password" flow — that is arguably correct, but it depends entirely on the emailed code being unguessable and single-use. Confirm that assumption.
+
+---
+
+### Q33. Why is account deletion called out as a security problem?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+In `DELETE`-equivalent `POST /auth/delete`, the code only checks `data.confirm == "Delete Account"`; the password verification is **commented out** (`router.py:190-193`). So anyone with a valid access token (e.g. via a stolen laptop or an XSS that grabbed a token) can delete the account by sending a constant string — no re-authentication. On top of that, the frontend settings page sends `{password}` instead of `{confirm}`, so deletion from the UI actually **always fails** — the guard is simultaneously too weak on the API and broken on the client.
+
+**References:** `backend/app/modules/auth/router.py:187-208`, `frontend/src/pages/SettingsPage.tsx`
+
+**Follow-ups:** *Fix?* → Re-enable `check_pass`, require the current password (or a fresh 2FA), and fix the client payload. *Is this H2 in the review?* → Yes, flagged High.
+
+**Weakness / honest note:** This is a clear defect; don't defend it. State the fix (restore the check, align the client field) and note deletion should also invalidate tokens and cascade data.
+
+---
+
+### Q34. How does registration decide "verified" vs "pending"?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+New users are created with `interview_status` unset/"pending", so the `Shell` gate routes them to `/interview` and write endpoints reject them via `require_not_failed` only once failed; before passing they cannot post. The status becomes `"passed"` or `"failed"` after the AI evaluation (`interview/service.py:104`). `me` and the public profile expose `interview_status`/`interview_passed` for the UI badge (`router.py:170-185`).
+
+**References:** `backend/app/modules/auth/router.py:97-129,170-185`, `backend/app/modules/interview/service.py:104-107`, `frontend/src/App.tsx`
+
+**Follow-ups:** *Can a pending user read?* → Yes. *Can they comment?* → No, comment create uses `require_not_failed`.
+
+**Weakness / honest note:** A "pending" user is treated as *not failed*, so they are gated by the frontend to `/interview` but the backend does not block them from posting until they actually fail. The gate depends on the client for pending users — mention that the server should also require `passed` on write routes if strictness matters.
+
+---
+
+### Q35. Explain the email verification / password-reset code flow.
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`POST /auth/send-password` generates a short numeric code, stores it with an expiry against the reset row, and emails it via SMTP in a `BackgroundTasks` job (`router.py:242-275`, `email.py`). `POST /auth/reset-password` checks the code and sets the new hashed password (`router.py:210-227`). Registration/login-related code emails are sent through `send_code_safely`, which swallows SMTP errors so a mail outage doesn't 500 the request (`router.py:235-240`).
+
+**References:** `backend/app/modules/auth/router.py:210-275`, `backend/app/modules/auth/email.py`
+
+**Follow-ups:** *How many attempts before the code locks?* → No explicit attempt limit in the shown code (a weakness). *Is the code single-use?* → Depends on whether it is deleted on success; verify.
+
+**Weakness / honest note:** No visible rate limit on `send-password`/`verify`, so codes could be brute-forced. Recommend attempt limiting and single-use invalidation.
+
+---
+
+### Q36. What stops a user from reading another user's conversation over HTTP?
+
+- **Category:** Real-time / security
+- **Difficulty:** Medium
+
+The chat router requires `get_current_user` and each handler calls `ConversationService.is_participant(db, conversation_id, user_id)` before returning messages or conversation details (`chat/router.py:50-79`, `socket_handlers.py:91,133`). `create_conversation` uses `require_not_failed`. `get_conversation_messages` also validates membership. So an authenticated user cannot fetch a conversation they are not in.
+
+**References:** `backend/app/modules/chat/router.py:28-79,117-138`, `backend/app/modules/chat/socket_handlers.py:91,133`
+
+**Follow-ups:** *What about the socket send event?* → Guarded by `is_participant`. *Typing/read events?* → **Not** guarded (H1).
+
+**Weakness / honest note:** The membership check is present on the important paths but missing on `typing:*` and `message:read`, which lets a user emit fake typing/read events into a conversation room they shouldn't be in. Say you'd add the same guard.
+
+---
+
+### Q37. How are messages paginated and is there a size limit?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`GET /chat/conversations/{id}/messages` accepts `limit` (default 50) and `offset`, and returns newest pages (`chat/router.py:72-79`). However, the **message schema has no max length** and the socket send handler does not validate/truncate content (`chat/schemas.py`, `socket_handlers.py:133-158`), so a client can persist arbitrarily large messages. The earlier review flags both the unbounded content (M3) and unvalidated pagination (M6).
+
+**References:** `backend/app/modules/chat/router.py:72-79`, `backend/app/modules/chat/schemas.py`, `backend/app/modules/chat/socket_handlers.py:133-158`
+
+**Follow-ups:** *Fix?* → Enforce a max length in the Pydantic schema and on the socket path; clamp limit/offset. *Does the UI paginate?* → It requests a page and renders.
+
+**Weakness / honest note:** Real gap. The socket path bypasses Pydantic entirely, so server-side validation must be duplicated there.
+
+---
+
+### Q38. What are the N+1 problems and where?
+
+- **Category:** Database
+- **Difficulty:** Hard
+
+Two flagged spots: (1) **conversation listing** — `chat/router.py:28-48` builds each conversation's `last_message` and participants with per-row queries, so N conversations cost O(N) queries (M1); (2) **friends listings** — `friends/service.py:188-218` calls `_accepted_friend_ids` and computes mutual counts per row (M2). A third possible one is per-comment `liked_by_me`. The pattern is "load a list, then query inside a loop".
+
+**References:** `backend/app/modules/chat/router.py:28-48`, `backend/app/modules/chat/service.py`, `backend/app/modules/friends/service.py:171-218`
+
+**Follow-ups:** *Fix for conversations?* → One query with a lateral/subquery for the latest message + aggregate participants. *Fix for friends?* → Batch all friend-id sets once, then count intersections in Python.
+
+**Weakness / honest note:** These are real and measurable. The honest framing: correct results, poor scaling; fix with joins/aggregates before launch.
+
+---
+
+### Q39. How is the friends request lifecycle state machine defined?
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Medium
+
+States are implicit in `status`: **pending** on create, **accepted** or **declined** on response; `cancel` removes a pending outgoing request and `remove_friend` deletes an accepted pair (`friends/service.py:90-169`). `_require_pending` rejects responding to a non-pending row, and `accept/decline` are restricted to the **receiver**. The pair is canonicalised so only one row exists per relationship; a decline then re-request reuses/recreates the row. Mutual counts are computed for accepted pairs only.
+
+**References:** `backend/app/modules/friends/service.py:54-169,171-218`
+
+**Follow-ups:** *Can the requester accept their own request?* → No, receiver-only checks. *Blocked users?* → No blocking feature; that's an "advanced chat" bullet not implemented.
+
+**Weakness / honest note:** No **block** and no **unfriend-notify** (declines are silent, which the UI even says). If you claim "advanced chat", those bullets are missing.
+
+---
+
+### Q40. What does the feed endpoint return and how is it ordered?
+
+- **Category:** Backend
+- **Difficulty:** Easy
+
+`GET /posts` returns a list of posts, newest first, with `limit` (default 50, max 100) and `offset` (`posts/router.py:28-31`). Each post includes author info, topic, counts (via `column_property`), and timestamps. `GET /posts/user/{username}` returns one author's posts with the same pagination (`:40-48`). The SPA `postApi.feed` maps the API shape to the UI `Post` type (`frontend/src/api/postApi.ts`).
+
+**References:** `backend/app/modules/posts/router.py:28-48`, `backend/app/modules/posts/schemas.py`, `frontend/src/api/postApi.ts`, `frontend/src/pages/ExplorePage.tsx:21-24`
+
+**Follow-ups:** *Personalised feed?* → No, it is global/latest; there is no recommendation module. *Topic filter server-side?* → No; Explore filters client-side over the first 50.
+
+**Weakness / honest note:** Explore loads 50 posts and filters topics in the browser (`ExplorePage.tsx:40-51`), so it silently misses older posts. A server-side topic filter would be the fix.
+
+---
+
+### Q41. How are posts created/edited/deleted and what notifications fire?
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Medium
+
+`create_post` (auth + not-failed) inserts the post, then notifies each **friend** with "X created a new post" (`posts/router.py:17-25`). `edit_post` sets content and `edited_at` and notifies friends ("updated"), and `delete_posts` removes it (cascade removes comments/likes) and notifies friends ("deleted") (`:51-81`). Ownership checks ensure only the author can edit/delete. Likes toggle and notify the post author; comments notify the post author and the parent-comment author on replies (`:161-163`).
+
+**References:** `backend/app/modules/posts/router.py:16-81,91-113,140-216`
+
+**Follow-ups:** *Can a non-author edit?* → No, author check. *Fires on every CRUD?* → Creation/update/deletion of posts and comments, plus likes; this supports the notification module.
+
+**Weakness / honest note:** Notifying every friend on every post create is noisy and scales with friend count (a fan-out write in the request path). Consider batching or backgrounding it.
+
+---
+
+### Q42. How does the like toggle behave under concurrency?
+
+- **Category:** Database
+- **Difficulty:** Hard
+
+`toggle_like` tries to find an existing `POST_LIKES` row; if present it deletes it (unlike), otherwise it inserts and, on `IntegrityError` (a concurrent insert), rolls back — but the code then returns `liked=True` rather than reflecting the actual state, which the review flags as a **race returning the wrong state** (M8). A unique `(user, post)` constraint is what makes the race detectable. Downstream count is a `column_property`, so the returned count can also be momentarily stale.
+
+**References:** `backend/app/modules/posts/router.py:91-113`, `backend/app/modules/posts/model.py`
+
+**Follow-ups:** *Fix?* → On `IntegrityError`, re-select the row and return the true state; or use `ON CONFLICT DO NOTHING`. *Is the count consistent?* → Recomputed on next read.
+
+**Weakness / honest note:** Honest answer: the unique constraint prevents duplicates, but the response on the losing side of a race is wrong. Propose `INSERT ... ON CONFLICT` + re-read.
+
+---
+
+### Q43. What is the "expertise" concept and how does it flow through the app?
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Easy
+
+`expertise` is a free-ish enum-ish string on the user (e.g. Engineering, Data Science, Business). It is chosen at registration and editable in settings, shown on the profile, used as a topic on posts (`expertiseToTopic`), and used as a **search filter** (`search/service.py:99-113`). It also seeds the AI interview field. The frontend has an `EXPERTISE_LABELS` map for display/i18n (`frontend/src/api/functions.ts`).
+
+**References:** `backend/app/modules/auth/models.py`, `frontend/src/api/functions.ts`, `frontend/src/pages/CreatePostPage.tsx:20`, `backend/app/modules/search/service.py:99-113`, `frontend/src/pages/SearchPage.tsx:255-269`
+
+**Follow-ups:** *Is it validated against a fixed list?* → The UI offers a list; the backend accepts the string. *Does changing it change past posts?* → Post topic is derived at creation, not retroactively.
+
+**Weakness / honest note:** Because it is a plain string, an API client can set arbitrary expertise values, which then pollute search facets. Recommend a DB enum or a check constraint.
+
+---
+
+### Q44. How does the i18n system work, and which languages are supported?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+It is a **keyed-by-English** dictionary: `t("Source text")` looks up the current language's map and falls back to the English string if missing, so untranslated new strings never crash (`i18n.tsx:11-12,1190-1195`). Three languages are supported: **English, French, Arabic** (`i18n.tsx:3-9`). The chosen language persists in `localStorage` under `fd-lang`, and `dir` is set on `<html>` **before React mounts** so the first paint is already correct (`i18n.tsx:1176-1184`). `LanguageProvider` updates `lang`, `dir`, and storage on change (`:1211-1230`).
+
+**References:** `frontend/src/i18n.tsx:3-9,1174-1237`, `frontend/src/components/ui/LanguageToggle.tsx`
+
+**Follow-ups:** *Is every string translated?* → The `ar`/`fr` maps are large but not guaranteed complete; missing keys fall back to English. *RTL layout?* → Tailwind logical properties (`ms-`, `me-`) plus `dir=rtl`; some icons are mirrored (`rtl:-scale-x-100`).
+
+**Weakness / honest note:** "All user-facing text must be translatable" (subject) is only true where the code uses `t(...)`; some hard-coded English remains (e.g. discussion component strings). Acknowledge partial coverage.
+
+---
+
+### Q45. Does the project satisfy the RTL module properly?
+
+- **Category:** Frontend
+- **Difficulty:** Hard
+
+Arabic triggers `document.documentElement.dir = "rtl"` (`i18n.tsx:1183,1217`), and the layout uses logical utilities (`ms-`/`me-`, `start`/`end`) so spacing and alignment mirror. Some directional icons are flipped with `rtl:-scale-x-100` (e.g. the "see all" arrow in search, `SearchPage.tsx:341`). The subject asks for "complete layout mirroring, not just text direction", so the question is whether every component was audited. Many components do use logical properties; a few fixed left/right paddings remain.
+
+**References:** `frontend/src/i18n.tsx:1180-1230`, `frontend/src/pages/SearchPage.tsx:341`, `frontend/tailwind.config.js`
+
+**Follow-ups:** *Does the server render in Arabic?* → No, SPA only. *Is RTL tested?* → No automated test; manual only.
+
+**Weakness / honest note:** It is **mostly** mirrored but not exhaustively audited; claiming "complete" RTL is risky under a strict evaluator. Be honest: direction + logical utilities + icon flips, with known leftovers.
+
+---
+
+### Q46. How does the client handle expired access tokens mid-session?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+`api.ts` wraps fetch: on a **401** it calls `tryRefresh()` once (which hits `/auth/refresh` using the HttpOnly cookie), stores the new access token, and retries the original request; if refresh fails it clears the token and surfaces the auth error so the UI can redirect to login (`frontend/src/api/api.ts`). `bootstrapAuth` does the same on app load. This means the 10-minute access token is transparent to users as long as the 12-hour refresh cookie is valid.
+
+**References:** `frontend/src/api/api.ts`, `backend/app/modules/auth/router.py:82-95`
+
+**Follow-ups:** *Concurrent 401s?* → Ideally a single in-flight refresh is shared; otherwise thundering herd. *Refresh rotation?* → The server re-issues a refresh cookie on refresh.
+
+**Weakness / honest note:** If multiple requests 401 simultaneously, each may trigger a refresh unless de-duplicated. Mention a shared promise; check `api.ts` for it.
+
+---
+
+### Q47. What is the interview cooldown shown to the user?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+`useInterviewCooldown` derives `isFailed` and the remaining time from `me`'s interview fields and redirects/serialises the cooldown for the UI (`frontend/src/hooks/useInterviewCooldown.ts`). `FailurePage` shows the countdown and the retry button, and the backend supplies `interview_remaining_cooldown_seconds` plus the RFC `Retry-After` header (`failure_service.py:118-126,151-162`). Because of the unit bug, the displayed window is minutes, not the documented 24h.
+
+**References:** `frontend/src/hooks/useInterviewCooldown.ts`, `frontend/src/pages/FailurePage.tsx`, `backend/app/modules/interview/failure_service.py:106-162`
+
+**Follow-ups:** *Does the client trust the server time?* → It should use `remaining_seconds`, not a local guess. *Exponential display?* → It shows current and next cooldown hours.
+
+**Weakness / honest note:** The bug propagates to the UI. Fix backend units and the display follows.
+
+---
+
+### Q48. How is the discussion composer made accessible?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+`CommentComposer` uses a labelled `textarea` (`aria-label`), `aria-invalid`/`aria-describedby` wired to the inline error, keyboard submit on **Ctrl/Cmd+Enter**, and `Escape` to cancel replies (`CommentComposer.tsx:77-117`). The sort dropdown implements `role="listbox"`/`option` with `aria-expanded`, `aria-controls`, Escape-to-close and focus return (`DiscussionSection.tsx:27-98`). `CommentItem` uses `aria-pressed` on the like button and `aria-expanded` on collapsible replies (`CommentItem.tsx:317-357`). This is stronger accessibility than most student projects.
+
+**References:** `frontend/src/components/discussion/CommentComposer.tsx:77-163`, `frontend/src/components/discussion/DiscussionSection.tsx:27-98`, `frontend/src/components/discussion/CommentItem.tsx:317-357`
+
+**Follow-ups:** *Full WCAG AA claim?* → No formal audit; contrast and keyboard are largely handled but not certified. *Screen reader labels?* → Present on key controls.
+
+**Weakness / honest note:** Don't claim the **Major accessibility (WCAG 2.1 AA)** module on the strength of this alone — there is no audit, no skip-links everywhere, and colour contrast is not verified. Claim it only if you can demonstrate the checklist.
+
+---
+
+### Q49. How does the sidebar/nav handle active routes and mobile?
+
+- **Category:** Frontend
+- **Difficulty:** Easy
+
+`Sidebar.tsx` renders nav links with `NavLink`, whose `isActive` styles the current route, so highlighting is derived from the router rather than manual state (`frontend/src/components/ui/Sidebar.tsx`). `TopNavbar` holds search, language toggle, and account menu. Layout uses responsive Tailwind classes to collapse on small screens. `App.tsx` composes `Sidebar`/`TopNavbar` in the `Shell` around `<Outlet/>`.
+
+**References:** `frontend/src/components/ui/Sidebar.tsx`, `frontend/src/components/ui/TopNavbar.tsx`, `frontend/src/App.tsx`
+
+**Follow-ups:** *Are nav items hidden for failed users?* → Write actions are gated; the "Write" link still routes to a guard page. *RTL nav?* → Logical properties mirror it.
+
+**Weakness / honest note:** The mobile experience is present but not tested across breakpoints; the review notes inline hex colours and duplication, not layout breakage per se.
+
+---
+
+### Q50. Why does the app use `BrowserRouter` and not a hash router?
+
+- **Category:** Frontend
+- **Difficulty:** Easy
+
+`main.tsx`/`App.tsx` mount React Router's `BrowserRouter`, so URLs are clean paths like `/feed`. A legacy `router.ts` defines a hash-based route table but is **not mounted**, so it is dead code. Clean URLs require the server to fall back to `index.html` for unknown paths; nginx's `location /` proxies to the dev server, which handles the fallback. In production you'd need `try_files … /index.html`.
+
+**References:** `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/router.ts`, `nginx/conf/default.conf:19`
+
+**Follow-ups:** *Does deep-linking work?* → With Vite dev server yes; with a static production host you must add the SPA fallback. *Remove `router.ts`?* → Yes, it is dead.
+
+**Weakness / honest note:** The dead hash router is exactly the "duplicate/dead files" smell the review flags. Mention deleting it.
+
+---
+
+### Q51. What does the Settings page actually allow, and what's broken?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+It allows editing username, bio, expertise, password, 2FA setup/disable, and avatar upload, plus a delete-account section (`frontend/src/pages/SettingsPage.tsx`, `setting.tsx`). The **delete-account** call sends `{password}` while the backend expects `{confirm: "Delete Account"}`, so it always fails from the UI — the same defect discussed in Q33. Password change requires the current password (server-side check at `router.py:603`).
+
+**References:** `frontend/src/pages/SettingsPage.tsx`, `frontend/src/pages/setting.tsx`, `backend/app/modules/auth/router.py:187-208,416-430`
+
+**Follow-ups:** *Is 2FA setup here?* → Yes, via `TwoFactorSection`/`/auth/2fa/*`. *Avatar?* → Yes, uploads to `/auth/avatar`.
+
+**Weakness / honest note:** The client/server field mismatch is a real bug; the fix is trivial but must be stated. Also `TwoFactorSection.tsx` is unused in some paths per the review's duplication note — verify which settings component is actually routed.
+
+---
+
+### Q52. How are post bodies rendered safely (markdown)?
+
+- **Category:** Frontend
+- **Difficulty:** Hard
+
+Posts are stored as plain text with light markdown (headings `##`, quotes `>`, and inline bold/italic/code/links). `renderInlineMarkdown` converts inline syntax to React elements rather than injecting HTML, and `ArticleBody` renders block structure (`frontend/src/components/post/renderInlineMarkdown.tsx`, `ArticleBody.tsx`). Because it builds React nodes and never uses `dangerouslySetInnerHTML`, user content cannot inject scripts. The editor's preview uses the same renderer (`CreatePostPage.tsx:175-205`).
+
+**References:** `frontend/src/components/post/renderInlineMarkdown.tsx`, `frontend/src/components/post/ArticleBody.tsx`, `frontend/src/pages/CreatePostPage.tsx:103-113,175-205`
+
+**Follow-ups:** *Is markdown stored or HTML?* → Stored as text; rendered client-side. *Links safe?* → Should force `rel="noopener noreferrer"` and validate the scheme (check it does).
+
+**Weakness / honest note:** If the link renderer allows `javascript:` URLs without scheme validation, that is an XSS vector. Verify `renderInlineMarkdown` validates `href`; if not, flag it as a fix.
+
+---
+
+### Q53. How do you run the stack locally, and where does it listen?
+
+- **Category:** DevOps
+- **Difficulty:** Easy
+
+`make db` / `docker compose -f docker_compose.yml up -d` builds four services: **postgres**, **backend** (uvicorn on `:8000`), **frontend** (Vite on `:5173`), and **nginx** (`:8080` → redirects to `:8443` TLS). The backend command runs `alembic upgrade head && python scripts/seed_all.py && uvicorn main:socket_app --reload --port 8000` (`docker_compose.yml:27`). You then browse `https://localhost:8443` (self-signed cert) or `http://localhost:5173` in dev.
+
+**References:** `docker_compose.yml:1-63`, `Makefile`, `nginx/conf/default.conf:5-11`, `README.md`
+
+**Follow-ups:** *Why 8443?* → HTTPS to avoid mixed-content and exercise TLS locally. *Where's the DB exposed?* → On `localhost:5432` (host networking).
+
+**Weakness / honest note:** All services use `network_mode: host`, so they share the host network namespace; this is convenient but not portable and is flagged H3.
+
+---
+
+### Q54. What is wrong with the Docker setup for production?
+
+- **Category:** DevOps
+- **Difficulty:** Hard
+
+Several things: (1) **host networking** for all four services (`docker_compose.yml:14,38,50,63`) removes isolation and portability; (2) the backend runs uvicorn with **`--reload`** in the container, which is a dev-only setting; (3) the frontend image runs the **Vite dev server** rather than a production build served by nginx; (4) `depends_on` without health checks only orders startup, it doesn't wait for Postgres readiness; (5) containers may run as root. These are environment/ops defects, not feature bugs.
+
+**References:** `docker_compose.yml:14,27,38,50,63`, `frontend/Dockerfile`, `backend/Dockerfile`, `nginx/Dockerfile`
+
+**Follow-ups:** *How to fix frontend?* → Multi-stage build (`vite build`) + serve static files from nginx. *Backend?* → Drop `--reload`, run as non-root, add a healthcheck.
+
+**Weakness / honest note:** This is the "dev-in-prod" red flag (H3) — concede it plainly; the fixes are standard and don't touch app code.
+
+---
+
+### Q55. Why does rate limiting not work as intended?
+
+- **Category:** DevOps / security
+- **Difficulty:** Hard
+
+`main.py` configures `slowapi` with `key_func=get_remote_address` (`main.py:19`). Behind nginx, the client address seen by the app is the **proxy's** address unless `X-Forwarded-For` is trusted, and the nginx API location does **not** set `X-Forwarded-Proto` and only sets `X-Forwarded-For` on the API block (`nginx/conf/default.conf:34-38`). The result: many endpoints share one effective bucket (or the limiter keys on the proxy), so limits are either global or bypassable depending on deployment (H4). Also, most endpoints **don't declare `@limiter.limit`** at all.
+
+**References:** `backend/app/main.py:19-22`, `nginx/conf/default.conf:34-38`, `backend/app/modules/auth/router.py` (no decorators)
+
+**Follow-ups:** *Where is it applied?* → Almost nowhere; the limiter is configured but rarely used. *Fix?* → Trust proxy headers (`ProxyHeadersMiddleware`), set forwarded headers in nginx, and decorate sensitive endpoints.
+
+**Weakness / honest note:** Honest answer: rate limiting is effectively **not implemented per-endpoint**, and the LLM interview is unprotected. Add `@limiter.limit` to login, register, interview, and post/chat writes.
+
+---
+
+### Q56. How is TLS configured and what's the security issue?
+
+- **Category:** DevOps
+- **Difficulty:** Medium
+
+nginx listens on `:8080` (redirects to `:8443`) and `:8443 ssl` using a self-signed cert generated by `nginx/conf/ssl.sh` if missing (`default.conf:5-11`, `ssl.sh`). That gives local HTTPS and satisfies "no mixed content". The security issue is that the **private key and CA key are committed** to the repo (`nginx/ssl/we.key`, `rootCA-key.pem`), so anyone with the repo can impersonate the local CA — flagged C2. Secrets should never be versioned.
+
+**References:** `nginx/conf/default.conf:5-11`, `nginx/conf/ssl.sh`, `.gitignore` (`nginx/ssl/`), `docs/review.md:90-118`
+
+**Follow-ups:** *Is the cert valid for browsers?* → Self-signed, so the browser warns unless the CA is trusted. *Regenerate?* → `ssl.sh` regenerates if absent.
+
+**Weakness / honest note:** Committed keys are a real incident; the correct action is to untrack and regenerate, and to rotate anything the keys protected.
+
+---
+
+### Q57. How does nginx route API vs frontend vs websockets?
+
+- **Category:** DevOps
+- **Difficulty:** Medium
+
+`location /` proxies to the Vite server on `:5173`; `location /sockets` proxies to `:8000` **with WebSocket upgrade headers**; and a regex location `~ ^/(auth|posts|friends|chat|interview/sessions|docs|openapi.json|redoc|uploads)` proxies API and docs to `:8000` (`default.conf:19-38`). The `/sockets` block must include `Upgrade`/`Connection` headers for the handshake. Everything else falls through to the SPA.
+
+**References:** `nginx/conf/default.conf:19-38`
+
+**Follow-ups:** *What's missing?* → `/search` is **not** in the API regex, so search requests go to the SPA in production (L4). *Forwarded proto?* → Not set, which affects OAuth redirect/secure-cookie logic.
+
+**Weakness / honest note:** The missing `/search` route is a concrete production bug; add it (and `X-Forwarded-Proto`) to the location list.
+
+---
+
+### Q58. What does the seed script create, and is that a problem?
+
+- **Category:** DevOps
+- **Difficulty:** Medium
+
+`backend/app/scripts/seed_all.py` runs on every container start (before uvicorn) and inserts demo users, posts, friendships, conversations, and interview data so the app isn't empty (`docker_compose.yml:27`, `seed_all.py`). The problem: seeded accounts use a **known default password** (`password123`) and known emails, so a deployed instance has ready-made credentials (flagged C5/H5). Seeding should be dev-only and never run in production with static passwords.
+
+**References:** `backend/app/scripts/seed_all.py`, `docker_compose.yml:27`, `.env.example:20-21`
+
+**Follow-ups:** *Is it idempotent?* → It should check for existing rows; verify. *Should it run in prod?* → No; gate it behind an env flag.
+
+**Weakness / honest note:** Convenient for demos, dangerous if shipped. Gate by `ENV=dev` and randomise demo passwords.
+
+---
+
+### Q59. How would you debug a failing login?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+Check the request reaches the backend (`docker compose logs backend`), confirm the user exists and the password hash verifies (bcrypt), then whether a `2fa_pending` token was returned instead of an access token (meaning 2FA is on). Inspect the `refresh` cookie path/`SameSite` and whether the browser is sending it to `/auth`. On the client, look at `api.ts`'s `tryRefresh`/401 retry. Common causes here: 2FA enabled without completing `/auth/2fa/login`, or the frontend hitting `/api/...` instead of `/auth/...` (the two-client mismatch).
+
+**References:** `backend/app/modules/auth/router.py:60-95,554-589`, `frontend/src/api/api.ts`, `docs/review.md:714-756`
+
+**Follow-ups:** *Where are logs?* → `print`/uvicorn stdout (no structured logging). *Any test coverage?* → No auth tests; only `test_interview_failure.py`.
+
+**Weakness / honest note:** Debugging relies on `print` and browser console because there is **no backend logging module**. That is itself a finding; recommend `logging` + request ids.
+
+---
+
+### Q60. What tests exist and what is their state?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+There is exactly one test file, `backend/tests/test_interview_failure.py`, which asserts the interview cooldown behaviour (expecting **24 hours**). Because `failure_service` uses `BASE_COOLDOWN_HOURS = 1` and `timedelta(minutes=…)`, the test **fails** against the current code (`failure_service.py:9,56-62`). There are no tests for auth, posts, chat, friends, or search, and no frontend tests.
+
+**References:** `backend/tests/test_interview_failure.py`, `backend/app/modules/interview/failure_service.py:9,56-62`
+
+**Follow-ups:** *Fix order?* → Align the units to the test (24h, `timedelta(hours=…)`), then add auth/post tests. *Test framework?* → `pytest` (in `requirements.txt`).
+
+**Weakness / honest note:** "One test and it's red" is the honest summary (flagged in the review). Don't claim a testing culture; present a plan.
+
+---
+
+### Q61. What happens if two users accept the same friend request simultaneously?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+`accept_request` runs inside `_mutation` and takes a `row-level lock` via `_locked_request(...).with_for_update()` before checking `_require_pending` (`friends/service.py:54-73,138-145`). The first transaction flips the row to `accepted` and commits; the second blocks on the lock, then sees `status != "pending"` and raises (or no-ops) instead of double-accepting. Even without the lock, the canonical unique pair index prevents two accepted rows for the same pair.
+
+**References:** `backend/app/modules/friends/service.py:37-75,138-145`
+
+**Follow-ups:** *What does the loser get?* → An error/HTTP conflict, not a duplicate friendship. *Is the lock DB-level?* → Yes, `SELECT … FOR UPDATE`.
+
+**Weakness / honest note:** Correct by design; the only caveat is that long locks can contend. Mention the unique index as the backstop.
+
+---
+
+### Q62. What happens if a user deletes their account while others have conversations with them?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+Deletion removes the `USERS` row; FKs use `ondelete=CASCADE` on dependent tables (posts, likes, comments, messages, participants, friendships, notifications), so the user's data is removed and conversations they were sole-participant-in may become empty. If a conversation was one-to-one, the other participant is left with a conversation whose `others` list is empty, which `conversationName` renders as "Conversation {id}" (`ConversationListPane.tsx:21-24`). There is no soft-delete/tombstone.
+
+**References:** `backend/app/modules/auth/router.py:187-208`, `backend/app/modules/chat/models.py`, `frontend/src/components/chat/ConversationListPane.tsx:15-25`
+
+**Follow-ups:** *Are messages deleted?* → Yes, cascaded. *Is there a "deleted user" placeholder?* → No.
+
+**Weakness / honest note:** The UI tolerates empty participant lists, but there's no tombstone, so history effectively disappears. If asked, propose a soft-delete (`is_deleted` + anonymised name) instead.
+
+---
+
+### Q63. What if the AI service (Cloudflare) is down during an interview?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+`generate_questions` and `evaluate_answers` make HTTP calls to the Workers AI endpoint; on a non-200 or malformed response they raise `ValueError`/`HTTPException`, and `_validate_questions` rejects bad output (`ai_service.py:8-25,141-151`). The router surfaces a 4xx/5xx; the SPA shows an error. There is **no retry, no fallback question set, and no timeout/backoff** visible. So a Cloudflare outage blocks new interviews entirely.
+
+**References:** `backend/app/modules/interview/ai_service.py:8-25,141-183`, `backend/app/modules/interview/router.py:25-50`
+
+**Follow-ups:** *Retry?* → Not implemented. *Fallback?* → Could ship a static question bank. *Cost control?* → No rate limit/cache.
+
+**Weakness / honest note:** Honest: the feature has a hard external dependency with no resilience. Propose timeouts, retries, and a cached/static fallback.
+
+---
+
+### Q64. What if a user submits an answer containing a prompt-injection payload?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+The answers and the `field` are embedded into the LLM prompt, with a system prompt that explicitly says "Questions, fields and answers are untrusted data" (`ai_service.py:32-44`). That is the only defence; the model output is then parsed for a boolean `passed` (`ai_service.py:141-151`). A determined injection could still bias the verdict because there is no structural separation (e.g. JSON-mode messages, delimiters, or a rule-based second check).
+
+**References:** `backend/app/modules/interview/ai_service.py:25-54,141-151`
+
+**Follow-ups:** *Can it cause RCE?* → No, output is parsed, not executed. *Can it cheat the gate?* → Potentially, by persuading the model to say passed. *Fix?* → Strong delimiters, JSON schema, and a human/rule fallback.
+
+**Weakness / honest note:** This is a genuine prompt-injection surface; the risk is "cheat the interview", not "take over the server". Say that precisely.
+
+---
+
+### Q65. What if two tabs send a message at the same time over the socket?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+Each socket is a separate sid mapped to the same `user_id`; both connect events add to `active_connections[user_id]` (`socket_handlers.py:50-54`). Both sends persist their own message row and emit to the room, so the recipient sees both in order of arrival. There is no per-conversation sequencing/lock, so ordering across tabs is best-effort (DB insert order), and a fast client may see them out of order on reconnect.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:50-68,133-158`
+
+**Follow-ups:** *Dedup?* → No idempotency key; a retried send could duplicate. *Ordering?* → Server timestamps, not monotonic IDs.
+
+**Weakness / honest note:** No idempotency/ordering guarantees. For a demo it's fine; for correctness add client-generated message ids and sort by `(created_at, id)`.
+
+---
+
+### Q66. What if a user's access token expires while they are typing a long post?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+The post is created only on submit, which goes through `api.ts`; a 401 triggers `tryRefresh` + a single retry, so if the 12-hour refresh cookie is still valid the publish succeeds transparently (`frontend/src/api/api.ts`). If both tokens are expired/logged out, the request fails and `CreatePostPage` shows the error; the typed content remains in component state (not persisted), so a full reload loses it.
+
+**References:** `frontend/src/api/api.ts`, `frontend/src/pages/CreatePostPage.tsx:116-140`
+
+**Follow-ups:** *Draft persistence?* → None; no `localStorage` autosave. *Retry UX?* → Inline error only.
+
+**Weakness / honest note:** Losing a long draft is a real UX gap; propose autosave to `localStorage`. Don't pretend it exists.
+
+---
+
+### Q67. What if a post is deleted while someone is reading its comment thread?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+The reader's already-loaded page keeps rendering cached state. Any subsequent write (comment/like) hits `/posts/{id}/comments` and the backend returns 404 because the post is gone (`posts/router.py:140-160`); the frontend shows the error inline. There is no live "post deleted" socket event to force navigation away.
+
+**References:** `backend/app/modules/posts/router.py:33-38,140-216`, `frontend/src/pages/PostDetailPage.tsx:98-128`
+
+**Follow-ups:** *Are comments cascaded?* → Yes, deleting the post removes comments. *Real-time notice?* → No.
+
+**Weakness / honest note:** Acceptable eventual consistency; a `post_deleted` event would improve it.
+
+---
+
+### Q68. What if the database restarts mid-request?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+SQLAlchemy raises an operational error; because `get_db` closes the session in `finally`, the connection is discarded, and FastAPI returns a 500. In-flight transactions roll back, so no partial writes. The frontend shows a generic error. On recovery, the connection pool re-establishes lazily. There is no retry middleware and no health-based restart of the backend.
+
+**References:** `backend/app/databases.py`, `backend/app/main.py:17`, `docker_compose.yml`
+
+**Follow-ups:** *Healthcheck?* → None configured. *Retry?* → None. *Pool pre-ping?* → Not shown.
+
+**Weakness / honest note:** For robustness, add `pool_pre_ping=True`, a `/health` endpoint, and `depends_on` with a Postgres healthcheck.
+
+---
+
+### Q69. What if someone sends a 4000-character message over the socket?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Easy
+
+It is **accepted** — the socket send handler has no length validation and the message schema has no max (`socket_handlers.py:133-158`, `chat/schemas.py`). The row is persisted and broadcast in full. Only the notification is truncated (`content[:60]`, `socket_handlers.py:157`). This is the M3 finding.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:133-158`, `backend/app/modules/chat/schemas.py`
+
+**Follow-ups:** *Fix?* → Reject/truncate at the socket boundary and set a Pydantic `max_length`. *Does the UI limit?* → Not reliably; server must enforce.
+
+**Weakness / honest note:** Clear gap; be direct and give the fix.
+
+---
+
+### Q70. What if a user spoofs `X-Forwarded-For` to bypass rate limiting?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+Since `slowapi` keys on `get_remote_address`, and nginx sets `X-Forwarded-For` from the real peer (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`, `default.conf:36`), the backend sees the proxy's IP unless it trusts forwarded headers. If it *did* trust client-supplied headers without a trusted-proxy config, a client could rotate `X-Forwarded-For` to get fresh buckets. The current setup is the opposite failure (shared bucket), but both are misconfigurations.
+
+**References:** `backend/app/main.py:19`, `nginx/conf/default.conf:34-38`
+
+**Follow-ups:** *Correct pattern?* → Trust only known proxies (ProxyHeadersMiddleware with `forwarded_allow_ips`), then key on the real client IP. *Per-user limits?* → Better for authenticated endpoints.
+
+**Weakness / honest note:** Explain the two failure modes and that the right fix is a trusted-proxy allowlist.
+
+---
+
+### Q71. What if a user uploads a `.svg` or `.html` avatar?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+`add_avat` validates type/extension and size before saving (`router.py:432-478`). If the allowlist is images only and SVG/HTML are rejected, stored-XSS via `/uploads/*.svg` is avoided. If the check is only `content_type` (client-controlled), a polyglot could slip through. Files are served by `StaticFiles`, so a malicious HTML/SVG served same-origin would execute. Verify the allowlist is extension+magic-byte based, and consider `Content-Disposition: attachment`/`X-Content-Type-Options: nosniff`.
+
+**References:** `backend/app/modules/auth/router.py:432-478`, `backend/app/main.py:29`, `nginx/conf/default.conf:34`
+
+**Follow-ups:** *Is it renamed?* → Should be server-generated. *Same-origin?* → Yes, which is the risk.
+
+**Weakness / honest note:** Without seeing a strict allowlist, flag it as a probable gap; recommend a whitelist of raster formats and `nosniff`.
+
+---
+
+### Q72. What if a user never passes the interview — can they still browse?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Easy
+
+Yes. Read endpoints use `get_current_user`/`get_optional_user`, not `require_not_failed`, so a pending or failed user can read posts, comments, search, and profiles. Failed users are redirected to `/interview/failed` for write pages and get `readOnly` discussion. Pending users are routed to `/interview` by the shell but the backend does not hard-block their writes until they actually fail (see Q34).
+
+**References:** `backend/app/modules/auth/session.py:23-59`, `frontend/src/App.tsx`, `frontend/src/pages/PostDetailPage.tsx:158`
+
+**Follow-ups:** *Can a failed user message?* → `create_conversation` uses `require_not_failed`, so no new chats. *Can they like?* → No.
+
+**Weakness / honest note:** The pending-vs-failed distinction is subtle; the enforcement is partly client-side for pending. State that honestly.
+
+---
+
+### Q73. What if the same email registers via Google and via password?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+The OAuth callback checks for an existing user by email; if one exists it logs into it (and only creates when absent), returning `email_in_use`/linking depending on the code path (`router.py:313-367`, `:339`). Registration separately checks for an existing email/username and rejects (`router.py:99-129`). So a given email maps to one account; you cannot have two accounts with the same email. A Google-created account has a random unusable password, so password login is not possible for it until a reset.
+
+**References:** `backend/app/modules/auth/router.py:99-129,313-367`
+
+**Follow-ups:** *Can the Google user set a password?* → Via reset/change flows if they have a session. *Is `email_verified` enforced?* → Yes, unverified Google emails are rejected (`:323`).
+
+**Weakness / honest note:** The exact linking semantics are worth verifying; if an existing password account logs in via Google without proving ownership of the password, that's acceptable (Google verified the email) but worth explaining.
+
+---
+
+### Q74. What if two people try to register the same username simultaneously?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+There is a unique constraint on username/email, so the second insert fails. `register` checks first and returns a friendly error, but a race between check and insert surfaces as an `IntegrityError`; unless caught, that becomes a 500 rather than a clean 409 (`router.py:99-129`, `auth/models.py`). The DB constraint guarantees correctness; only the error mapping is imperfect.
+
+**References:** `backend/app/modules/auth/router.py:99-129`, `backend/app/modules/auth/models.py`
+
+**Follow-ups:** *Fix?* → catch `IntegrityError` and return 409. *Case sensitivity?* → Depends on the column collation.
+
+**Weakness / honest note:** Correctness is safe; UX on the rare race is not. Mention the try/except.
+
+---
+
+### Q75. What if the refresh cookie is stolen?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+An attacker with the `refresh` cookie can call `/auth/refresh` from the same site context to mint access tokens until the cookie's 12-hour life ends or `user.token` is bumped. Because it is `HttpOnly`, XSS cannot read it, but XSS could still *use* it via `fetch` with credentials (same-origin). Revocation is global: password change or logout increments `user.token`, killing the stolen cookie's usefulness on the next refresh.
+
+**References:** `backend/app/modules/auth/tokens.py:7`, `backend/app/modules/auth/session.py:64-65,23-38`, `backend/app/modules/auth/router.py:82-95,130-150`
+
+**Follow-ups:** *Rotation?* → Refresh re-issues a cookie; reuse-detection is not implemented. *Binding?* → Not device-bound.
+
+**Weakness / honest note:** No refresh-token rotation/reuse detection; a stolen cookie is valid up to 12h. Propose rotation with a token family and reuse detection.
+
+---
+
+### Q76. What happens when a socket reconnects after a network drop?
+
+- **Category:** Real-time
+- **Difficulty:** Medium
+
+The client (`frontend/src/api/socket.ts`) configures reconnection; on reconnect the server treats it as a new sid, adds it to `active_connections`, re-broadcasts presence, and the client re-joins conversation rooms. Because history is loaded from the HTTP API (not replayed over the socket), messages sent during the gap are recovered by fetching messages on open. There is no server-side replay buffer or "missed messages" event.
+
+**References:** `frontend/src/api/socket.ts`, `backend/app/modules/chat/socket_handlers.py:50-68`, `frontend/src/pages/MessagesPage.tsx`
+
+**Follow-ups:** *Duplicate messages on reconnect?* → Possible if the UI doesn't dedupe by id; verify. *Presence flap?* → Briefly offline then online.
+
+**Weakness / honest note:** Works for a demo; no guaranteed delivery. State it as at-most-once with HTTP backfill.
+
+---
+
+### Q77. What if a malicious client emits `join` for a conversation they don't belong to?
+
+- **Category:** Real-time / security
+- **Difficulty:** Medium
+
+The `join` handler loads the user from the sid and calls `ConversationService.is_participant(db, conversation_id, user_id)` before calling `sio.enter_room` (`socket_handlers.py:83-98`). If the check fails it returns an error/ignores, so the client cannot subscribe to another user's room and thus cannot receive their `new_message` broadcasts. The same check protects the send handler (`:133`).
+
+**References:** `backend/app/modules/chat/socket_handlers.py:83-98,133`
+
+**Follow-ups:** *Typing/read?* → **Not** checked (H1). *Can they guess room names?* → Rooms are `conversation_{id}`; membership check is the gate.
+
+**Weakness / honest note:** Join and send are safe; typing/read are the hole. Say that precisely.
+
+---
+
+### Q78. What if a user manipulates the `postId` in the URL to a non-numeric value?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Easy
+
+`PostDetailPage` parses the param and only accepts a valid number, otherwise treats it as `undefined` and renders "Post not found" without firing a request (`PostDetailPage.tsx:30-32,132`). The backend path is typed `int`, so a non-numeric value returns 422 before hitting the DB. So both ends fail safe.
+
+**References:** `frontend/src/pages/PostDetailPage.tsx:30-32`, `backend/app/modules/posts/router.py:33-38`
+
+**Follow-ups:** *Out-of-range id?* → 404 from the backend. *Negative id?* → No row, 404.
+
+**Weakness / honest note:** Clean; no issue here.
+
+---
+
+### Q79. What if the client sends extra fields to a Pydantic schema?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+Pydantic models here do not set `extra="forbid"`, so unknown fields are ignored by default rather than rejected. That prevents mass-assignment only where the schema simply doesn't declare sensitive fields (e.g. `is_admin` isn't on `user_create`), so a client cannot set them. But silently ignoring typos can hide bugs, and if a future schema inherited/extended a model with `from_attributes` carelessly, extra fields could matter.
+
+**References:** `backend/app/modules/auth/schemas.py`, `backend/app/modules/posts/schemas.py`, `backend/app/modules/chat/schemas.py`
+
+**Follow-ups:** *Mass assignment risk?* → Low here because schemas whitelist fields explicitly. *Best practice?* → `model_config = ConfigDict(extra="forbid")` on write schemas.
+
+**Weakness / honest note:** Not a vulnerability today, but `extra="forbid"` is the safer default. Mention it.
+
+---
+
+### Q80. What if a user tries to like their own post?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Easy
+
+Nothing prevents it. `toggle_like` checks the post exists and toggles a `POST_LIKES` row; there is no `author_id != user_id` guard (`posts/router.py:91-113`). Self-likes count toward `like_count` and can trigger a self-notification ("You liked your own post"). The same applies to comment self-likes.
+
+**References:** `backend/app/modules/posts/router.py:91-113,195-216`
+
+**Follow-ups:** *Should it be blocked?* → Product decision; many platforms allow it. *Notification noise?* → A self-notify is odd.
+
+**Weakness / honest note:** Not a bug per se, but mention it as a product gap if the evaluator asks; the fix is a one-line guard.
+
+---
+
+### Q81. Is this really "using a framework for both frontend and backend" for the Major?
+
+- **Category:** Trick questions
+- **Difficulty:** Easy
+
+Yes. The frontend is **React 18** via **Vite** and the backend is **FastAPI**, both frameworks in the subject's sense (`frontend/package.json`, `backend/app/main.py:17`). This is a genuine Major (2 points) and easy to defend: show the React component tree and the FastAPI router composition. No full-stack single framework (Next.js) is used, so the "counts as both" clause is irrelevant.
+
+**References:** `frontend/package.json`, `backend/app/main.py:17-31`
+
+**Follow-ups:** *Is Vite a framework?* → Vite is the bundler; React is the framework. *Any SSR?* → No, it is a client-rendered SPA (SSR module not claimed).
+
+**Weakness / honest note:** None; this is one of the strongest claims.
+
+---
+
+### Q82. You claim a "complete notification system" — is it complete?
+
+- **Category:** Trick questions
+- **Difficulty:** Hard
+
+The subject's minor says "for all creation, update, and deletion actions". Notifications fire for **post** create/update/delete, **like**, **comment** create, and **comment-like**, plus messages (`posts/router.py:24,61,79,109,161-163,215`, `chat/service.py:196`). But post **update** notifies friends, comment **edit** does **not** notify anyone, and there is no notification on friend-request acceptance beyond whatever the chat service emits. So it is broad but **not exhaustive**.
+
+**References:** `backend/app/modules/posts/router.py:16-216`, `backend/app/modules/chat/service.py:181-196`
+
+**Follow-ups:** *Is delivery reliable?* → In-request, best-effort. *Is there a type system?* → No; strings parsed by regex. *Can it be claimed?* → Defensible as minor, but concede the gaps.
+
+**Weakness / honest note:** The honest answer: "It covers the main write paths; comment-edit and some transitions are missing, and delivery isn't retried." Don't overclaim "complete".
+
+---
+
+### Q83. Is the AI interview "a complete LLM system interface" (Major)?
+
+- **Category:** Trick questions
+- **Difficulty:** Hard
+
+The subject's Major requires: generate text/images from user input, **handle streaming responses properly**, and implement error handling + rate limiting. This implementation generates text from input and has basic error handling (`ai_service.py`), but it is **not streaming** and has **no rate limiting**. So it is "substantial" but does **not** satisfy all three bullets as written. A strict evaluator could reject the Major and award a custom/LLM minor at best.
+
+**References:** `backend/app/modules/interview/ai_service.py:25-183`, `backend/app/modules/interview/router.py:25-50`, `en.subject.pdf` IV.4
+
+**Follow-ups:** *Could streaming be added?* → Yes (SSE or socket chunks). *Rate limiting?* → Missing; add `@limiter.limit`. *Is it enough for 2 points?* → Only if you can show the missing bullets or argue a custom module.
+
+**Weakness / honest note:** This is the most exposed module claim. Prepare either to add streaming+rate limits or to claim it as a **custom module** with justification.
+
+---
+
+### Q84. Is there a game? Can you claim any gaming module?
+
+- **Category:** Trick questions
+- **Difficulty:** Easy
+
+No. There is no game, so **every gaming and most AI-game module is impossible** (they have hard dependencies on a game, per the subject). There is also no blockchain, no ELK/Prometheus, no microservices, no organization system, and no advanced permissions/roles. If an evaluator asks "which gaming module?", the correct answer is "none — we chose the social-network path".
+
+**References:** `en.subject.pdf` IV.4, IV.6, IV.7; repository has no game module under `backend/app/modules/`
+
+**Follow-ups:** *Why?* → Module choice; 14 points reachable without a game. *Any 3D/graphics?* → No.
+
+**Weakness / honest note:** None; just be clear you're not claiming them.
+
+---
+
+### Q85. Isn't "standard user management" satisfied just by login?
+
+- **Category:** Trick questions
+- **Difficulty:** Medium
+
+No — the Major requires update profile, **upload avatar with a default**, **add friends and see online status**, and a **profile page**. All four exist: profile edit (`/auth/me`, `/me/bio`), avatar upload with a default avatar component (`Avatar.tsx`), friends + presence (`friends/*`, `presence.ts`), and public profile pages (`PublicProfilePage.tsx`). So it is genuinely satisfied, not just login.
+
+**References:** `backend/app/modules/auth/router.py:369-478`, `frontend/src/components/ui/Avatar.tsx`, `frontend/src/api/presence.ts`, `frontend/src/pages/PublicProfilePage.tsx`
+
+**Follow-ups:** *Default avatar?* → `Avatar` renders initials when no `src`. *Online status on profile?* → Yes.
+
+**Weakness / honest note:** Solid claim; just have a demo path ready.
+
+---
+
+### Q86. Does the OAuth module require multiple providers?
+
+- **Category:** Trick questions
+- **Difficulty:** Easy
+
+No. The minor says "Google, GitHub, 42, etc." — **one** provider is sufficient ("etc." lists examples). Only **Google** is implemented (`router.py:304-367`), which satisfies the module. What matters is a correct OAuth 2.0 flow (PKCE + state + verified email), which this has.
+
+**References:** `backend/app/modules/auth/router.py:304-367`, `backend/app/modules/auth/oauth.py`
+
+**Follow-ups:** *Why not GitHub?* → Not needed; one provider satisfies the bullet. *Security?* → PKCE S256 + state cookie.
+
+**Weakness / honest note:** Fine; don't apologise for a single provider.
+
+---
+
+### Q87. Is the "public API" module implemented?
+
+- **Category:** Trick questions
+- **Difficulty:** Medium
+
+**No.** `docs/PUBLIC_API_README.md` is an implementation **guide** for an `X-API-Key`-secured Public API with rate limiting and 5 endpoints, but there is **no `backend/app/modules/public_api/` directory** and `main.py` does not include such routers. So the guide exists but the module does not. Do not claim it.
+
+**References:** `docs/PUBLIC_API_README.md`, `backend/app/modules/` (no `public_api`), `backend/app/main.py:23-28`
+
+**Follow-ups:** *Could it be added quickly?* → Yes, the guide is a blueprint. *Is the guide itself a deliverable?* → No, it's documentation only.
+
+**Weakness / honest note:** This is a trap: the repo contains a tempting document, but the code is absent. State "not implemented" plainly.
+
+---
+
+### Q88. Does the frontend count as a "custom design system with 10+ reusable components"?
+
+- **Category:** Trick questions
+- **Difficulty:** Medium
+
+There is a `components/ui/` directory with **more than 10** reusable primitives (Avatar, Button, IconButton, Pagination, PasswordInput, ProgressBar, SearchBar, Sidebar, TopNavbar, CategoryLabel, CenteredStatus, MetaRow, SectionHeader, LanguageToggle, UnreadDot, VerifiedBadge). That is the raw material for the design-system minor, but the module also asks for a documented palette/typography and consistent tokens — and the review notes inline hex colours and duplication. So it is **arguable**, not a slam dunk.
+
+**References:** `frontend/src/components/ui/` (16 files), `frontend/tailwind.config.js`, `frontend/src/index.css`
+
+**Follow-ups:** *Are colours tokenised?* → Partially (Tailwind config + many inline hex). *Icons?* → Hand-rolled SVG icon sets.
+
+**Weakness / honest note:** Claim it only if you can show tokens/icons/palette; otherwise it's a stretch because of the inline colours.
+
+---
+
+### Q89. Walk me through the login handler line by line.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`login` (`router.py:60-80`): load the user by email; if absent, set `stored = DUMMY_HASH` and `check = None` to equalise timing; `check_pass(payload.password, stored)` verifies bcrypt; on mismatch raise 401 "Invalid email or password". On success it checks `two_fa_secret`; if set, returns `{requires_2fa: True, two_fa_token: <5-min JWT>}` instead of tokens. Otherwise it mints an access JWT (`ac_token(user_id, user.token, cr=True)`) and sets the refresh cookie via `set_refresh_cookie_simple`, returning `{access_token, user}`.
+
+**References:** `backend/app/modules/auth/router.py:60-95`, `backend/app/modules/auth/tokens.py:13-16`, `backend/app/modules/auth/session.py:64-65`
+
+**Follow-ups:** *Where is `user.token` from?* → The version column. *Why `DUMMY_HASH`?* → Constant-time existence-check defence.
+
+**Weakness / honest note:** Sound; the only nit is that error text is identical for unknown-email vs bad-password (good), but registration leaks existence separately.
+
+---
+
+### Q90. Walk me through `get_current_user`.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+It reads the `Authorization` header, requires the `Bearer ` prefix, calls `read_token` which `jwt.decode`s with HS256 and required claims, extracts `user_id` and `tv`, loads the user, and compares `tv != user.token` → 401 (`session.py:8-38`). Any decode error or version mismatch raises 401; success returns the ORM user, which downstream dependencies and handlers use. It deliberately does **not** look at cookies, so access is header-only.
+
+**References:** `backend/app/modules/auth/session.py:8-38`, `backend/app/modules/auth/tokens.py:30-35`
+
+**Follow-ups:** *What if header missing?* → 401. *Does it hit the DB every request?* → Yes, to compare `tv`.
+
+**Weakness / honest note:** Correct and simple; the per-request DB read is the trade-off (see Q13).
+
+---
+
+### Q91. Walk me through `send_message` on the socket.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`socket_handlers.send_message` (`:133-158`): resolve `user_id` from `sid_to_user_id` (reject if unknown); extract `conversation_id`/`content`; verify `ConversationService.is_participant`; persist a `Message` row and update the conversation's timestamp; look up participants and, for each other participant, `await notify_user(...)` with a truncated preview; then `sio.emit("new_message", payload, room=f"conversation_{conv_id}")`. Because it uses `room=`, all sockets in the room (including the sender's other tabs) get it.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:133-158`, `backend/app/modules/chat/service.py:196`
+
+**Follow-ups:** *Any length check?* → No (M3). *Does the sender get it?* → Yes, via room broadcast. *Notifications per participant?* → Yes, in a loop.
+
+**Weakness / honest note:** Missing content validation and per-participant error isolation; one failing notify could abort the rest. Mention both.
+
+---
+
+### Q92. Walk me through `buildTree`.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+`buildTree(flat)` (`discussionUtils.ts:76-94`) does one pass to create a `Map<id, node>` with `replies: []`, then a second pass to attach each node to its parent (`byId.get(parent_id)`) or push to `roots` if the parent is missing/deleted. The `parent && parent !== node` guard prevents a self-loop. Result is a forest where orphans become top-level, matching the backend's cascade-delete semantics (`removeComment` mirrors it).
+
+**References:** `frontend/src/components/discussion/discussionUtils.ts:76-153`
+
+**Follow-ups:** *Complexity?* → O(n). *Orphans?* → Promoted to roots. *Ordering?* → Preserves input order.
+
+**Weakness / honest note:** Clean; the only caveat is that replies keep API order (oldest-first) regardless of sort, which is intentional.
+
+---
+
+### Q93. Walk me through the search query builder.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`SearchService.search` (`service.py:160-274`) normalises and escapes the query, then branches: posts use `websearch_to_tsquery('simple', q)` against the GIN FTS column plus a trigram/ILIKE fallback, with optional `date_range`, `expertise`, and `has_comments` filters; sort selects `ts_rank`, `created_at`, or like-count. Users use `similarity(username, q)` plus prefix-match ranking and expertise filter (`:99-113`). It computes `active_total`, `total_pages`, clamps `page`, derives `offset`, applies `offset/limit`, serialises with `snippet`, and returns `total_users`/`total_posts` plus the page.
+
+**References:** `backend/app/modules/search/service.py:23-274`
+
+**Follow-ups:** *Injection-safe?* → Yes, parameterised + `escape_like`. *Relevance?* → `simple` config, no stemming. *Snippets?* → `build_snippet` marks matches.
+
+**Weakness / honest note:** `simple` FTS is language-agnostic and weaker for English; switching to `english` config would improve relevance but needs matching indexes.
+
+---
+
+### Q94. Walk me through the interview session lifecycle.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`create_session` (`service.py:17-45`) loads the user, calls `generate_questions(field)` (3 questions from the LLM), creates an `InterviewSession(status="in_progress")` and stores the questions. `get_session` (`:45-55`) authorises the owner and returns the session + questions (without leaking answers). `submit_answer` (`:59-132`) checks the session is in progress and the question belongs to it, upserts the answer, and when all questions are answered, collects `qa_pairs`, calls `evaluate_answers`, sets `status = passed/failed`, and on pass flips the user's `interview_status`/badge.
+
+**References:** `backend/app/modules/interview/service.py:17-132`, `backend/app/modules/interview/router.py:20-50`, `backend/app/modules/interview/ai_service.py:25-183`
+
+**Follow-ups:** *Can you answer out of order?* → Yes, by question id. *Can you re-submit?* → Depends on upsert; verify. *Cooldown?* → On failure, `failure_service` sets the retry window (buggy units).
+
+**Weakness / honest note:** No explicit "one active session" guard shown; a user could open several. Mention if asked.
+
+---
+
+### Q95. Walk me through the notification fetch/pagination.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+`NotificationService.get_paginated(db, user_id, page, page_size, unread_only)` filters by user and optionally `is_read`, orders newest-first, computes `total`/`total_pages`, clamps `page`, and returns `items`, `total`, `page`, `total_pages`, `unread_count` (`chat/router.py:81-96`). The SPA passes `currentPage`/`PAGE_SIZE=7`/filter, renders TODAY vs EARLIER groups, and a windowed page-number control (`NotificationSection.tsx:109-176`). Mark-one/mark-all update both the list and the global unread count via a `notifications:updated` DOM event.
+
+**References:** `backend/app/modules/chat/router.py:81-113`, `frontend/src/components/NotificationSection.tsx:109-213`
+
+**Follow-ups:** *Does the badge update across components?* → Via the custom event + a shared store. *Unread count accurate?* → Returned by the server.
+
+**Weakness / honest note:** The regex-based content parsing means *any* notification that doesn't match the "New message from …" pattern renders as a generic "System" notification (`NotificationSection.tsx:53-72`). That is fragile; a typed payload would fix it.
+
+---
+
+### Q96. Walk me through how a failed user is blocked server-side.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+Write routes depend on `require_not_failed`, which itself depends on `get_current_user` and raises 403 if `interview_status == "failed"` (`session.py:53-59`). For example `toggle_like` and `create_post` declare `Depends(require_not_failed)` (`posts/router.py:17,92`). Because FastAPI resolves dependencies before the handler runs, the check happens first, so a failed user's request never reaches the mutation. Read routes use `get_current_user`/`get_optional_user` and still work.
+
+**References:** `backend/app/modules/auth/session.py:23-59`, `backend/app/modules/posts/router.py:17,92`
+
+**Follow-ups:** *Is it fail-open or fail-closed?* → Fail-closed on the routes that declare it. *What about routes that forget it?* → Fail-open (a gap).
+
+**Weakness / honest note:** Enforcement is per-route, so it's only as complete as the developer's discipline. Recommend a router-level default.
+
+---
+
+### Q97. Walk me through the axios/fetch wrapper and 401 retry.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`api.ts` maintains the in-memory access token and exposes `apiFetch`. On each call it attaches `Authorization: Bearer <token>`. If the response is 401 and it hasn't already retried, it calls `tryRefresh` → `POST /auth/refresh` with `credentials: 'include'`; on success it swaps the token and replays the original request once; on failure it clears auth state and throws an auth error (`frontend/src/api/api.ts`). It avoids infinite loops by only retrying once. `bootstrapAuth` calls refresh on mount.
+
+**References:** `frontend/src/api/api.ts`, `backend/app/modules/auth/router.py:82-95`
+
+**Follow-ups:** *Concurrent 401s?* → Depends on whether refresh is de-duplicated; verify a shared promise. *Cookie flags?* → `credentials: 'include'` with `SameSite=Lax`.
+
+**Weakness / honest note:** If not de-duplicated, N parallel 401s cause N refreshes; mention adding a single-flight refresh.
+
+---
+
+### Q98. Walk me through the avatar upload end to end.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+The settings UI presents a file input, validates type/size client-side, and POSTs multipart to `/auth/avatar` with the Bearer token (`SettingsPage.tsx`/`setting.tsx`). `add_avat` re-validates server-side, writes a uniquely named file under `UPLOAD_DIR`, updates `user.avatar_url`, commits, and returns the new URL (`router.py:432-478`). The SPA updates local user state so `Avatar` re-renders everywhere. The file is served from the `/uploads` static mount (`main.py:29`).
+
+**References:** `backend/app/modules/auth/router.py:432-478`, `backend/app/main.py:29`, `frontend/src/components/ui/Avatar.tsx`
+
+**Follow-ups:** *Delete old file?* → Not shown; likely orphaned. *Access control?* → Public static path.
+
+**Weakness / honest note:** Orphaned old avatars and public static serving are the gaps; mention cleanup and signed URLs for stricter requirements.
+
+---
+
+### Q99. Walk me through the friends `send_request` transaction.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`send_request` (`friends/service.py:90-120`) enters `_mutation`, rejects self-requests, checks `_locked_pair` for an existing row, and checks `are_friends` to avoid duplicates. If a row exists it either errors or reuses it; otherwise it inserts a `pending` friendship, commits, and returns the row. `_is_duplicate_pair` handles the concurrent-insert `IntegrityError` by returning the existing pair rather than 500-ing. Because the pair is canonicalised at the DB level, A→B and B→A collapse to one row.
+
+**References:** `backend/app/modules/friends/service.py:14-73,90-120`
+
+**Follow-ups:** *Self-request?* → Rejected. *Duplicate?* → Idempotent via unique pair. *Notification?* → Sent through the chat/notify service.
+
+**Weakness / honest note:** Solid transactional design; the surrounding list code is the weak part (N+1, dead code).
+
+---
+
+### Q100. Walk me through the frontend route table.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+`App.tsx` declares `<Routes>` for `/` (Home), `/login`, `/register`, `/feed`, `/explore`, `/search`, `/post/:postId`, `/create`, `/profile/:username` (and an id variant), `/messages`, `/notifications`, `/connections` (friends), `/settings`, `/interview`, `/interview/failed`, `/interview/pending`, `/interview/success`, and a `*` NotFound. All are nested under the `Shell` (Sidebar + TopNavbar + `<Outlet/>`) and `BrowserRouter` (`main.tsx`). Write routes are additionally guarded in-component and server-side.
+
+**References:** `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/router.ts` (dead)
+
+**Follow-ups:** *Which routes are guarded?* → `/create`, `/interview/*`, and read-only fallbacks for failed users. *Dead router?* → `router.ts` is unused.
+
+**Weakness / honest note:** Some route target components look duplicated (e.g. `Login.tsx` vs `LoginPage.tsx`, `Register` vs `RegisterPage`), per the review's dead-code note. Confirm which are actually mounted.
+
+---
+
+### Q101. Walk me through the database transaction in `accept_request`.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`accept_request` calls `_respond_to_request(..., accept=True)` (`service.py:121-145`): inside `_mutation` it loads the row with `_locked_request` (`SELECT … FOR UPDATE`), verifies `_require_pending` and that the caller is the **receiver**, sets `status="accepted"`, touches `updated_at`, commits, and returns the serialised row. The lock serialises concurrent accepts; the unique pair index prevents duplicates; `_saved_response` builds the response payload.
+
+**References:** `backend/app/modules/friends/service.py:54-145`
+
+**Follow-ups:** *Who can accept?* → Only the receiver. *What if already accepted?* → `_require_pending` raises.
+
+**Weakness / honest note:** Correct. The mutual-count computation in the response path is where the N+1 lives.
+
+---
+
+### Q102. Walk me through how 2FA setup works.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`POST /auth/2fa/setup` generates a base32 secret (`pyotp.random_base32`), encrypts it (Fernet), stores it on the user, and returns an `otpauth://` URI plus a **QR data URI** built with `segno` for scanning (`router.py:509-531`, `totp.py:22-44`). `POST /auth/2fa/verify-setup` takes a code, decrypts the secret, and — only if `pyotp` verifies — marks 2FA active (enabling it). `disable` requires a valid code (or password) before clearing the secret (`router.py:590-620`). The secret is never returned in plaintext after setup.
+
+**References:** `backend/app/modules/auth/router.py:509-620`, `backend/app/modules/auth/totp.py:14-50`
+
+**Follow-ups:** *Encrypted at rest?* → Yes, Fernet. *Window?* → `valid_window=1`. *Recovery codes?* → None.
+
+**Weakness / honest note:** Encryption key derivation from the JWT secret is the residual risk (M4); no recovery codes.
+
+---
+
+### Q103. Walk me through how the SPA knows whether to show the interview gate.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+On boot, `bootstrapAuth` refreshes and calls `/auth/me`, storing the user (including `interview_status`, `interview_passed`, cooldown fields) in the auth store. `Shell` reads that user; `useAuthReady` signals loading vs ready. If ready and the user hasn't passed, it redirects to `/interview`; if failed, to `/interview/failed`. `useInterviewCooldown` exposes `isFailed` for per-page guards (`CreatePostPage`, `PostDetailPage`).
+
+**References:** `frontend/src/api/api.ts`, `frontend/src/App.tsx`, `frontend/src/hooks/useInterviewCooldown.ts`, `backend/app/modules/auth/router.py:170-185`
+
+**Follow-ups:** *Flicker?* → `useAuthReady` prevents routing before the user loads. *Server truth?* → `me` returns fresh status.
+
+**Weakness / honest note:** A stale client could show the wrong gate until `me` refreshes; the server still enforces writes, so it's a UX not a security issue.
+
+---
+
+### Q104. Walk me through the post editor's block model.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+`CreatePostPage` holds `blocks: PostBlock[]` where each block has a `type` (`paragraph`/`heading`/`quote`) and `text` (`CreatePostPage.tsx:21-25`). The toolbar inserts a block after the active index (`addBlock`), inline formatting wraps the current selection with markdown (`handleFormatInline`, `:46-86`), and `buildContent` serialises blocks to markdown by prefixing `##`/`>` and joining with blank lines, prepending the title (`:103-113`). Preview renders blocks with `renderInlineMarkdown` without `dangerouslySetInnerHTML`. Submit posts the serialised string.
+
+**References:** `frontend/src/pages/CreatePostPage.tsx:21-140`, `frontend/src/components/post/renderInlineMarkdown.tsx`
+
+**Follow-ups:** *Storage format?* → Markdown-ish text. *XSS?* → React nodes, not HTML. *Validation?* → Title required, min 10 chars.
+
+**Weakness / honest note:** The block model is prose-only (no images/code blocks), so it's simpler than a real editor. Say so.
+
+---
+
+### Q105. Walk me through the presence connect/disconnect handlers.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+On `connect`, the server reads the auth token from the handshake (`auth` or `?token=` fallback), decodes it, computes `was_offline` from whether `active_connections[user_id]` was empty, registers the sid in both maps, and if the user just came online, broadcasts presence to others (`socket_handlers.py:40-60`). On `disconnect`, it pops the sid, removes it from the user's set, and if the set is now empty deletes the entry and broadcasts offline (`:63-70`). Multiple tabs are modelled by the set.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:10-70`
+
+**Follow-ups:** *Token fallback risk?* → Tokens in query strings leak (M7). *Multi-tab?* → Handled by the set. *Crash?* → Stale until process restarts.
+
+**Weakness / honest note:** The `?token=` fallback is the security smell; multi-tab handling is correct.
+
+---
+
+### Q106. Walk me through a comment "like" from click to render.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+Clicking the heart in `CommentItem` calls `handleLike`, which sets a **optimistic** `likeOverride` ({liked: !liked, count ±1}) and awaits `onLike(comment.id)` (`CommentItem.tsx:188-199`). The page's `handleLike` calls `postApi.toggleCommentLike(postId, commentId)`, the backend upserts/deletes the `COMMENT_LIKES` row, and returns `{liked, like_count}`; the page updates the tree with `updateComment` (`PostDetailPage.tsx:104-110`). On success the override clears so the server values show; on error it rolls back and shows an inline message.
+
+**References:** `frontend/src/components/discussion/CommentItem.tsx:188-199`, `frontend/src/pages/PostDetailPage.tsx:104-110`, `backend/app/modules/posts/router.py:195-216`
+
+**Follow-ups:** *Race?* → The backend toggle has the same race caveat as post likes. *Notification?* → Author is notified.
+
+**Weakness / honest note:** Optimistic UI is good; the backend race response caveat (Q42) applies here too.
+
+---
+
+### Q107. Walk me through how a message appears in the recipient's chat.
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+Sender emits `send_message`; the server persists, broadcasts `new_message` to `conversation_{id}`, and notifies each other participant (`socket_handlers.py:133-158`). The recipient's `MessagesPage` has joined that room, so its socket listener appends the message to the open thread and updates the conversation preview/unread count (`MessagesPage.tsx`, `frontend/src/api/socket.ts`). If the conversation isn't open, the notification badge updates via `notify_user` + the notifications poll/event.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:133-158`, `frontend/src/pages/MessagesPage.tsx`, `frontend/src/api/socket.ts`, `frontend/src/components/NotificationSection.tsx`
+
+**Follow-ups:** *If recipient offline?* → Message persists; they see it on next fetch. *Ordering?* → Arrival order, no sequence numbers.
+
+**Weakness / honest note:** No delivery ack/read model beyond the `message:read` event; offline delivery relies on HTTP fetch.
+
+---
+
+### Q108. What is `l_env.py` and why does it matter?
+
+- **Category:** Backend
+- **Difficulty:** Easy
+
+`l_env.py` loads environment variables (via `python-dotenv`) and exports the configuration constants used across the app (DB URL, `SESSION_SECRET`, Cloudflare/Google/email creds, `COOKIE_SECURE`, etc.). Centralising this means routers import config rather than reading `os.environ` ad hoc. It matters because **missing/incorrect env** is the most common startup failure, and because it is where secrets enter the process (which is why committing them in `.env.example` is dangerous).
+
+**References:** `backend/app/l_env.py`, `.env.example`
+
+**Follow-ups:** *Defaults?* → Some have defaults; secrets generally should not. *Validation?* → No Pydantic settings model, so a missing var may fail later.
+
+**Weakness / honest note:** No schema validation of env at boot; consider a `pydantic-settings` class that fails fast.
+
+---
+
+### Q109. Why might Alembic migrations be dangerous here?
+
+- **Category:** Database
+- **Difficulty:** Hard
+
+`migration/env.py` imports all module models so autogenerate can see them, but it cannot infer **functional/complex indexes** like `to_tsvector('simple', content)` GIN or `pg_trgm` GIN, so a naive `alembic revision --autogenerate` may propose **dropping** them (flagged M5). The safe pattern is to hand-maintain those indexes in migrations and exclude them from autogenerate, or use `include_object` filters. Also, running `alembic upgrade head` automatically on container start means a bad migration breaks startup.
+
+**References:** `backend/app/migration/env.py`, `backend/app/migrations/versions/`, `docker_compose.yml:27`
+
+**Follow-ups:** *How to verify?* → Diff autogenerate output against the intended schema. *Rollback?* → Depends on downgrade functions being maintained.
+
+**Weakness / honest note:** Real risk; explain the filter/hand-written-index mitigation.
+
+---
+
+### Q110. What is the `column_property` cost and how would you measure it?
+
+- **Category:** Database / debugging
+- **Difficulty:** Hard
+
+Each `Post.like_count`/`comment_count` is a correlated subquery, so a 50-row feed issues the outer query plus 100 correlated subqueries (or one query with subselects depending on SQLAlchemy's compilation). To measure, enable SQL echo / `EXPLAIN ANALYZE` on the feed query and count subplans; a 50-row page should be one round-trip but with heavy per-row work. The fix is counter columns updated transactionally, or a materialised view refreshed periodically.
+
+**References:** `backend/app/modules/posts/model.py`, `backend/app/modules/posts/router.py:28-31`, `backend/app/databases.py`
+
+**Follow-ups:** *Does it break pagination?* → No, but it slows it. *Caching?* → Not implemented.
+
+**Weakness / honest note:** Acknowledge the scaling cost and give the concrete fix; don't claim it's free.
+
+---
+
+### Q111. How would you test the auth flow?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Hard
+
+With `pytest` + FastAPI `TestClient` and a transactional test DB: register → login (assert access token + refresh cookie) → call `/auth/me` (assert identity) → refresh (assert new token) → logout (assert subsequent token rejected because `tv` bumped) → 2FA branch (enable, login returns `2fa_pending`, verify with a generated TOTP). Use `freezegun` for the 10-min/12h TTLs and parametrise failure cases (bad password, unknown email, stale `tv`). The repo currently only has the interview test.
+
+**References:** `backend/tests/test_interview_failure.py`, `backend/app/modules/auth/router.py`, `requirements.txt` (pytest)
+
+**Follow-ups:** *DB fixture?* → Create/drop schema per test or use savepoints. *Clock control?* → `freezegun` or inject `now`. *Coverage target?* → Start with auth + posts + friends.
+
+**Weakness / honest note:** No auth tests exist; present the plan rather than claiming coverage.
+
+---
+
+### Q112. How would you find and fix the N+1 in conversations?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Hard
+
+Enable SQLAlchemy `echo=True` (or `EXPLAIN`) and hit `GET /chat/conversations` with several conversations; observe one query per conversation for `last_message`/participants. Replace with a single query using a lateral join or window function to fetch the latest message per conversation, and an aggregate/prefetch for participants; or eagerly load with `selectinload`. Repeat the measurement to confirm query count is constant regardless of conversation count.
+
+**References:** `backend/app/modules/chat/router.py:28-48`, `backend/app/databases.py`
+
+**Follow-ups:** *Tooling?* → `echo`, `pytest` with query-count asserts, or `nplusone`. *Target?* → O(1) queries.
+
+**Weakness / honest note:** Straightforward to demonstrate; be ready to show the before/after query counts.
+
+---
+
+### Q113. How do you know the websocket participant check works?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+Write an integration test that connects two authenticated clients, has client A try to `join` a conversation that belongs to B (and a third user), and asserts A receives no `new_message` for messages B sends there. Combined with a direct unit test of `ConversationService.is_participant`, this proves the gate. For typing/read, the test would currently **pass** (badly) because there is no check — which is precisely the finding to demonstrate.
+
+**References:** `backend/app/modules/chat/socket_handlers.py:83-98,161-190`
+
+**Follow-ups:** *Tooling?* → `python-socketio` test client or Playwright. *What fails today?* → Typing/read would leak into other rooms.
+
+**Weakness / honest note:** No socket tests exist; propose them and note the typing/read hole.
+
+---
+
+### Q114. How would you verify RTL is correct?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+Switch to Arabic and check `document.documentElement.dir === "rtl"`, then walk each screen checking that margins/padding/alignment mirror (logical `ms-`/`me-` utilities should handle this), icons that imply direction are flipped, and text alignment follows direction. Automatedly, Playwright can assert `dir` and screenshot-diff LTR vs RTL. The risk spots are any component using physical `ml-`/`mr-` or absolute `left`/`right`.
+
+**References:** `frontend/src/i18n.tsx:1180-1230`, `frontend/tailwind.config.js`, `frontend/src/components/ui/LanguageToggle.tsx`
+
+**Follow-ups:** *Any known breakage?* → A few fixed-direction bits; audit needed. *Is `dir` set pre-paint?* → Yes (`i18n.tsx:1181-1184`).
+
+**Weakness / honest note:** No automated RTL test exists; claim "implemented and manually verified", not "certified".
+
+---
+
+### Q115. How would you reproduce the interview cooldown bug?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+Fail an interview, then read `interview_retry_after` and `interview_remaining_cooldown_seconds` from `/auth/me`/the interview status endpoint; you'll see a ~1-minute window instead of 24h. Or run the existing `pytest` test, which expects 24h and fails. The cause is `BASE_COOLDOWN_HOURS = 1` combined with `timedelta(minutes=cooldown_hours)` (`failure_service.py:9,62`). Fix by setting the base to 24 and using `timedelta(hours=…)` (or change the test if minutes were intended).
+
+**References:** `backend/app/modules/interview/failure_service.py:9,21-25,56-62`, `backend/tests/test_interview_failure.py`
+
+**Follow-ups:** *Which is the source of truth?* → The docstring + test say hours/24h. *One-line fix?* → `timedelta(hours=cooldown_hours)` and base 24.
+
+**Weakness / honest note:** Clear, reproducible; present the fix confidently.
+
+---
+
+### Q116. How do you confirm the secrets in `.env.example` are real and not placeholders?
+
+- **Category:** Testing / debugging
+- **Difficulty:** Medium
+
+By inspection the values look live: a base64 `SESSION_SECRET`, a `cfut_…` Cloudflare token, a `GOCSPX-…` Google client secret, and a Gmail app password (`***REMOVED***`) (`.env.example:10-21`). Real secret formats vs obvious placeholders (`change-me`, `xxx`) is the tell. Verifying them would mean attempting to use them, which you should **not** do; instead treat them as compromised by exposure. The correct response is rotation, not verification.
+
+**References:** `.env.example:10-21`, `docs/review.md:38-60`
+
+**Follow-ups:** *Are they in git history?* → Yes, committed. *Fix?* → Rotate each at the provider, replace with placeholders, purge history if required.
+
+**Weakness / honest note:** This is an incident. The only responsible action is rotation; do not try the credentials.
+
+---
+
+### Q117. How is the "topic" of a post determined?
+
+- **Category:** Backend
+- **Difficulty:** Easy
+
+The frontend derives it from the user's `expertise` via `expertiseToTopic(user?.expertise)` and passes it when serialising the post (`CreatePostPage.tsx:20`, `postApi.create`). The API stores `topic` on the post row (`posts/model.py`), and the feed/search expose it. Explore groups posts by topic client-side (`ExplorePage.tsx:40-46`). So topic is author-expertise-derived at creation, not user-selected per post.
+
+**References:** `frontend/src/pages/CreatePostPage.tsx:20`, `frontend/src/api/postApi.ts`, `backend/app/modules/posts/model.py`, `frontend/src/pages/ExplorePage.tsx:40-46`
+
+**Follow-ups:** *Can users pick a different topic?* → Not in the current editor. *Is it validated server-side?* → Likely free string.
+
+**Weakness / honest note:** Low flexibility; a per-post topic selector would be better. Mention it.
+
+---
+
+### Q118. What's the purpose of the `friendship.updated_at` timestamp?
+
+- **Category:** Database
+- **Difficulty:** Easy
+
+It records when the relationship last changed (request sent, accepted, etc.) and is used to sort connections by "newest/oldest" in the UI (`FriendsPage.tsx:53-57` sorts `connections` by `updated_at`). Without it you couldn't order connections by when they became friends, since `created_at` marks the request, not acceptance.
+
+**References:** `backend/app/modules/friends/models.py`, `frontend/src/friends/FriendsPage.tsx:53-57`
+
+**Follow-ups:** *Is it bumped on accept?* → Yes (`_respond_to_request`). *Timezone?* → Stored timezone-aware (ideally).
+
+**Weakness / honest note:** If timestamps are naive UTC, frontend parsing must assume UTC (the `parseServerDate` helper does). Note that.
+
+---
+
+### Q119. Why does the frontend parse server dates manually?
+
+- **Category:** Frontend
+- **Difficulty:** Medium
+
+FastAPI/SQLAlchemy can serialise datetimes **without** a timezone suffix, and JavaScript's `new Date("2024-01-01T10:00:00")` interprets that as **local** time, causing off-by-hours bugs. `api/datetime.ts` (`parseServerDate`) appends `Z` when no offset is present before parsing, and `discussionUtils.parseIso` does the same (`discussionUtils.ts:40-44`). This centralises the assumption "server times are UTC".
+
+**References:** `frontend/src/api/datetime.ts`, `frontend/src/components/discussion/discussionUtils.ts:40-44`
+
+**Follow-ups:** *Better fix?* → Make the backend always emit timezone-aware ISO (`…Z`). *Where used?* → `timeAgo`, notifications, conversations.
+
+**Weakness / honest note:** The real fix is server-side timezone-aware serialisation; the client helper is a workaround. Say that.
+
+---
+
+### Q120. What is the `Reset_Pass` table for?
+
+- **Category:** Database
+- **Difficulty:** Easy
+
+It stores password-reset codes/state (the code and its expiry/association) so `send-password` can create/reset a code and `reset-password` can verify it (`auth/models.py`, `router.py:210-275`). It decouples short-lived reset tokens from the user row so they can expire independently and be replaced on each request. It should be cleaned up on success and on expiry.
+
+**References:** `backend/app/modules/auth/models.py`, `backend/app/modules/auth/router.py:210-275`
+
+**Follow-ups:** *Expiry enforced?* → Should be; verify the comparison. *Single-use?* → Ideally delete on success.
+
+**Weakness / honest note:** If expiry/single-use aren't enforced in code, that's a gap; confirm before claiming it.
+
+---
+
+### Q121. Explain the difference between `get_current_user` and `get_optional_user`.
+
+- **Category:** Backend
+- **Difficulty:** Easy
+
+`get_current_user` **requires** a valid Bearer token and raises 401 if absent/invalid (`session.py:23-38`). `get_optional_user` returns `None` when there is no/invalid token instead of raising (`session.py:40-51`), which is used on endpoints that behave differently for anonymous vs logged-in callers — e.g. listing comments so `liked_by_me` can be computed when a viewer is present, or when the post feed is readable without auth.
+
+**References:** `backend/app/modules/auth/session.py:23-51`, `backend/app/modules/posts/router.py:116`
+
+**Follow-ups:** *Where is optional used?* → Comment listing. *Security risk?* → Must still gate writes on the strict version.
+
+**Weakness / honest note:** Clear separation; just ensure optional is never used on write paths.
+
+---
+
+### Q122. How does the app prevent a user from editing someone else's comment?
+
+- **Category:** Auth / security
+- **Difficulty:** Medium
+
+`edit_comm` loads the comment by `(post_id, comment_id)` and compares `comment.user_id == current_user.id` before mutating; otherwise 403 (`posts/router.py:167-183`). The same ownership check guards `del_comm` (`:184-194`). The frontend additionally only renders the edit/delete menu when `currentUser.id === comment.author.id` (`CommentItem.tsx:176,276`), but the server check is the real gate.
+
+**References:** `backend/app/modules/posts/router.py:167-194`, `frontend/src/components/discussion/CommentItem.tsx:176,276`
+
+**Follow-ups:** *Can an author delete others' replies?* → No, own comments only. *Post author special powers?* → Not implemented (only the comment owner can delete).
+
+**Weakness / honest note:** Fine. A moderation role would be a future feature (advanced permissions not claimed).
+
+---
+
+### Q123. What happens if the frontend sends a comment with `parent_id` pointing to another post's comment?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Hard
+
+`creat_comm` validates that the **post exists** and, when `parent_id` is supplied, loads the parent comment; the query should also ensure the parent belongs to the same post. If that second condition is missing, a user could nest a reply under a comment from a different post, producing a cross-post orphan that `buildTree` would treat as a root because the parent isn't in the post's comment list. The backend must check `parent.post_id == post_id` (`posts/router.py:140-165`).
+
+**References:** `backend/app/modules/posts/router.py:140-165`, `frontend/src/components/discussion/discussionUtils.ts:86-91`
+
+**Follow-ups:** *Symptom?* → Reply vanishes to top-level. *Fix?* → Validate parent belongs to post. *Does the UI prevent it?* → Yes, it only offers reply on visible comments.
+
+**Weakness / honest note:** Verify the code enforces same-post parent; if not, it's a logic gap (not a security hole).
+
+---
+
+### Q124. Why is the socket `?token=` fallback a problem?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+Query strings are logged by proxies/servers, stored in browser history, and can leak via `Referer`; putting a JWT there exposes long-lived credentials (M7). The socket should authenticate via the `auth` handshake payload or a cookie, not the URL. The code supports the fallback for convenience, but it widens the attack surface for token theft. The fix is to drop the query branch and require `auth.token` (or an HttpOnly cookie-based handshake).
+
+**References:** `backend/app/modules/chat/socket_handlers.py:40-60`, `frontend/src/api/socket.ts`
+
+**Follow-ups:** *Does the client use it?* → If it passes `auth`, the fallback is unnecessary. *Is the token short-lived?* → 10 min, which limits but doesn't remove the risk.
+
+**Weakness / honest note:** Concede and remove it. It's a clear, small fix.
+
+---
+
+### Q125. If I asked you to add "block user", where would you change code?
+
+- **Category:** Code walkthrough
+- **Difficulty:** Hard
+
+Add a `blocks` table (`blocker_id`, `blocked_id`, unique pair) and a `block`/`unblock` endpoint in the friends or chat module; then enforce it in `create_conversation`, `send_message`, friend `send_request`, and search/profile visibility (filter blocked users). Frontend: a block button on the profile/settings and hide blocked users from lists. The subject lists blocking under the **advanced chat** minor, which is currently **not** implemented, so this is the missing piece if you want that module.
+
+**References:** `backend/app/modules/chat/router.py:117-138`, `backend/app/modules/chat/socket_handlers.py:133-158`, `backend/app/modules/friends/service.py:90-120`
+
+**Follow-ups:** *Where to enforce first?* → `send_message` and `create_conversation`. *Bidirectional?* → Block should hide both ways. *Does it affect search?* → Yes, filter blocked.
+
+**Weakness / honest note:** Blocking is absent; be honest that "advanced chat" is only partially met (history + typing + read receipts exist; blocking/invites don't).
+
+---
+
+### Q126. What does the `COOKIE_SECURE` flag do and why does it matter?
+
+- **Category:** Auth / security
+- **Difficulty:** Easy
+
+`set_refresh_cookie_simple` passes `secure=COOKIE_SECURE` when setting the refresh cookie (`session.py:64-65`). When true, the browser only sends the cookie over HTTPS, preventing it from leaking over plain HTTP. `.env.example` sets `COOKIE_SECURE=true` (`.env.example:23`), which is correct for the nginx TLS setup but will break local `http://localhost:5173` testing unless overridden. It must be paired with `HttpOnly` (set) and `SameSite` (set to Lax) for defence in depth.
+
+**References:** `backend/app/modules/auth/session.py:64-65`, `.env.example:23`, `nginx/conf/default.conf:11`
+
+**Follow-ups:** *What if false in prod?* → Cookie sent over HTTP → interception risk. *Local dev?* → Set false or use HTTPS. *HttpOnly?* → Yes, always.
+
+**Weakness / honest note:** Fine; just ensure prod is `true` and dev is aware.
+
+---
+
+### Q127. How would you explain the score of 5/10 in the earlier review to an evaluator?
+
+- **Category:** General / trick
+- **Difficulty:** Hard
+
+Frame it as "the review scores **engineering hygiene**, not the product or module count." The code shows maturity in hard areas (bcrypt/JWT revocation, PKCE OAuth, transactional friendships, socket reconnect, typed API contracts) but loses points for process: committed secrets, missing tests, dev-server containers, N+1s, dead code, and a stale README. None of the deductions require new features; they're cleanup. The honest line: "It's a working product with real strengths and real hygiene debt, and the debt is fixable cheaply."
+
+**References:** `docs/review.md` (scores table), `docs/review.md` (top-10 red flags)
+
+**Follow-ups:** *What would move it to 7?* → Rotate secrets, fix the test, multi-stage Docker, drop `--reload`, batch N+1s. *Is 5/10 bad?* → It's a hygiene score, not a feature score.
+
+**Weakness / honest note:** Don't be defensive; the review is largely fair. Own the specific items and show the fixes.
+
+---
+
+### Q128. What is the single most impressive piece of engineering here, and why?
+
+- **Category:** General
+- **Difficulty:** Medium
+
+Arguably the **auth stack**: 10-minute HS256 access tokens with a `tv` revocation version, HttpOnly refresh cookies scoped to `/auth`, PKCE + state OAuth with `email_verified` enforcement, TOTP 2FA with Fernet-encrypted secrets, and identical error text plus a dummy hash to blunt user enumeration at login. That combination is uncommon in student projects and is defensible line by line. The transactional friendship service and the socket participant checks are close seconds.
+
+**References:** `backend/app/modules/auth/tokens.py`, `backend/app/modules/auth/session.py`, `backend/app/modules/auth/router.py:60-95,304-367,509-620`, `backend/app/modules/friends/service.py:37-145`
+
+**Follow-ups:** *Weakest counterpart?* → Rate limiting and the LLM endpoint. *Would you rebuild it?* → Keep the design, add rotation/reuse-detection.
+
+**Weakness / honest note:** The impressiveness is undercut by committed secrets and no tests around it; mention that you'd add tests to lock it in.
+
+---
+
+### Q129. If the evaluator asks "show me the database", what do you show?
+
+- **Category:** General
+- **Difficulty:** Easy
+
+Show the Alembic migration history (`backend/app/migrations/versions/`), then `\dt` / `\d+ POSTS` in `psql` to reveal constraints (unique likes, self-FK on comments, unique least/greatest friendship pair) and the GIN/trgm indexes. Then run one `EXPLAIN ANALYZE` on the search query to prove the FTS index is used, and one on the feed to show the `column_property` subqueries. That demonstrates both schema design and honest awareness of its cost.
+
+**References:** `backend/app/migrations/versions/`, `backend/app/modules/posts/model.py`, `backend/app/modules/search/service.py:78-113`
+
+**Follow-ups:** *Where are indexes defined?* → Models + migrations. *Can you show cascade?* → Delete a post and show comments gone.
+
+**Weakness / honest note:** Great demo; just be ready for the `column_property` cost question (Q110).
+
+---
+
+### Q130. Why are there two `Avatar` components / two `PostCard`s?
+
+- **Category:** Trick questions
+- **Difficulty:** Medium
+
+Because of incremental refactors: `frontend/src/components/Avatar.tsx` (old) and `frontend/src/components/ui/Avatar.tsx` (new design-system version) coexist, and similarly there are duplicated card/page variants (the review flags "two `PostCard`/`Avatar`, dead `*Page.tsx` twins"). Some imports point at the old path (`PublicProfilePage.tsx:3` imports `../components/Avatar`) while others use `ui/Avatar`. Functionally it works, but it's confusing and inflates the bundle slightly.
+
+**References:** `frontend/src/components/Avatar.tsx`, `frontend/src/components/ui/Avatar.tsx`, `frontend/src/pages/PublicProfilePage.tsx:3`, `docs/review.md` (red flag 5)
+
+**Follow-ups:** *Which is canonical?* → `components/ui/Avatar.tsx`. *Fix?* → Re-point imports and delete the old file. *Does it break?* → No, but it's debt.
+
+**Weakness / honest note:** Own it as cleanup debt, not a feature; the fix is mechanical.
+
+---
+
+### Q131. Could an attacker enumerate users via registration or login?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+Login is hardened: identical "Invalid email or password" for both cases plus a dummy-hash compare (`router.py:64-69`). **Registration** is the leak: it returns distinct errors when the username/email already exists (`docs/review.md` L2), letting an attacker test whether an address is registered, and there is no rate limit on it. So enumeration is possible via `/auth/register`, not `/auth/login`.
+
+**References:** `backend/app/modules/auth/router.py:97-129`, `docs/review.md:733-755`
+
+**Follow-ups:** *Fix?* → Generic error + email confirmation link; rate-limit registration. *Does password reset leak?* → If it responds differently for existing emails, yes; verify.
+
+**Weakness / honest note:** Real, low-severity finding; the fix is small. Be precise that login is fine, registration isn't.
+
+---
+
+### Q132. What's the worst consequence of the committed secrets?
+
+- **Category:** Auth / security
+- **Difficulty:** Hard
+
+The Cloudflare API token could let anyone run Workers AI on the project's account (cost/abuse); the Gmail app password could allow sending mail as the project address (phishing, spam, reset-link abuse); the Google client secret plus the public client id could enable OAuth client impersonation within its configured redirects; the `SESSION_SECRET` (if reused) could allow **forging JWTs** — but note the JWT key is the same `SESSION_SECRET`, so exposure is potentially catastrophic for auth. That last point is why rotation is urgent, not optional.
+
+**References:** `.env.example:10-21`, `backend/app/modules/auth/tokens.py:16`, `backend/app/modules/auth/totp.py:14-19`, `docs/review.md:38-60`
+
+**Follow-ups:** *Does the session secret sign JWTs?* → It is used as the JWT secret, so yes. *What to do first?* → Rotate `SESSION_SECRET` and invalidate sessions. *Purge history?* → Yes if the repo is public.
+
+**Weakness / honest note:** This is the single most serious issue; lead with it. If the JWT secret is exposed, an attacker can mint admin-level tokens (`sub`, `tv`, `type` are guessable once you know a user id and version).
+
+---
+
+### Q133. Is the JWT secret actually exposed, or is `.env.example` just an example?
+
+- **Category:** Trick questions
+- **Difficulty:** Hard
+
+`.env.example` is *supposed* to be an example, but here it contains concrete, correctly-formatted live-looking values (`SESSION_SECRET` base64, `cfut_` token, `GOCSPX-` secret, Gmail app password), and it is committed. Even if the deployed `.env` uses different values, committing these means they must be treated as compromised. The safe assumption is exposure; the fix is rotation + placeholders. So the honest answer is "treat as exposed".
+
+**References:** `.env.example:10-21`, `docs/review.md:38-60`
+
+**Follow-ups:** *How to verify reuse?* → Don't; assume reuse. *Does `.gitignore` include `.env`?* → Likely, but `.env.example` is tracked. *History?* → Still in git history.
+
+**Weakness / honest note:** Don't argue "it's just an example" — that's the trap. Rotate.
+
+---
+
+### Q134. What if a reviewer runs `docker compose up` with the committed `.env.example`?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+If the compose file injects `.env.example` values (or a copied `.env`), the backend connects to Postgres with the example credentials, `alembic upgrade head` runs, the seed script creates demo users with `password123`, and the app comes up at `https://localhost:8443` with a self-signed cert. The Cloudflare/Google/email integrations would use the committed credentials if those services accept them. So the stack "just works" for a demo — which is convenient but is exactly why the secrets are dangerous.
+
+**References:** `docker_compose.yml:27`, `.env.example`, `backend/app/scripts/seed_all.py`
+
+**Follow-ups:** *Does it need internet?* → Interview needs Cloudflare; email needs SMTP. *Browsers trust the cert?* → No, self-signed warning. *Seed creds?* → `password123`.
+
+**Weakness / honest note:** Convenience vs safety trade-off; gate seeding and rotate creds.
+
+---
+
+### Q135. If the evaluator disables the internet, what still works?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+Everything except the **AI interview** (Cloudflare Workers AI) and **email sending** (SMTP) works offline: registration, login, posts, comments, likes, friends, search, chat (same host), notifications, 2FA (local TOTP), and avatars. So a user can register and browse but cannot complete the interview to become verified — which gates posting. That's a real demo risk: without internet, no one can pass the interview.
+
+**References:** `backend/app/modules/interview/ai_service.py:30,168`, `backend/app/modules/auth/email.py`
+
+**Follow-ups:** *Mitigation?* → Static/fallback question bank and auto-pass in demo mode. *Does chat need internet?* → No. *OAuth?* → Needs internet.
+
+**Weakness / honest note:** Important to flag: the core "verified" flow depends on a third party. Have a fallback plan for evaluation.
+
+---
+
+### Q136. What if two users have the same username differing only by case?
+
+- **Category:** What-if / edge cases
+- **Difficulty:** Medium
+
+Depends on the column collation/constraint: a case-sensitive unique index would allow `Alice` and `alice` as distinct users, which can confuse mentions, search, and profile URLs (`/profile/:username`). Search uses ILIKE/similarity, so both would match. The safe design is a case-insensitive unique index (or store/normalise lowercase) and compare case-insensitively at registration. Verify the model's uniqueness; if it's case-sensitive, that's a gap.
+
+**References:** `backend/app/modules/auth/models.py`, `backend/app/modules/auth/router.py:97-129`, `backend/app/modules/search/service.py:99-113`
+
+**Follow-ups:** *Does login use email?* → Yes, email is the login key. *Profile lookup by username?* → `get_public_profile` (`router.py:487`). *Fix?* → `citext` or lower-case normalisation.
+
+**Weakness / honest note:** If not handled, mention it; it's a subtle correctness issue.
+
+---
+
+### Q137. Why does the app use `asyncio` for notifications but sync for posts?
+
+- **Category:** Backend
+- **Difficulty:** Medium
+
+`notify_user` is `async` (`chat/service.py:196`) presumably because it emits socket events via the async Socket.IO server (`await sio.emit(...)`). Post/comment writes are synchronous SQLAlchemy, so the handlers were marked `async` to `await notify_user`, mixing sync DB work into the event loop (see Q24). A cleaner design: keep handlers sync, write the notification row synchronously, and dispatch the socket emit via `BackgroundTasks` or `sio.emit` from a thread-safe bridge.
+
+**References:** `backend/app/modules/chat/service.py:181-196`, `backend/app/modules/posts/router.py:17-25`, `backend/app/main.py:31`
+
+**Follow-ups:** *Does `notify_user` emit?* → It creates the row; the emit happens in socket handlers. *Is it a bug?* → Performance, not correctness.
+
+**Weakness / honest note:** The async/sync mix is the root of the "async endpoints doing sync DB work" finding; explain the fix.
+
+---
+
+### Q138. What's the difference between `ac_token(..., cr=True)` and `cr=False`?
+
+- **Category:** Code walkthrough
+- **Difficulty:** Medium
+
+`cr` selects the token type and TTL in `ac_token`: `cr=True` → `type="access"`, `ACCESS_TTL` (10 min); `cr=False` → `type="refresh"`, `REFRESH_TTL` (12 h) (`tokens.py:13-16`). `decode_token` then requires the expected `type`, so an access token cannot be used where a refresh token is expected and vice versa — a defence against token-type confusion. The refresh token is set in the HttpOnly cookie; the access token is returned in the body.
+
+**References:** `backend/app/modules/auth/tokens.py:13-35`, `backend/app/modules/auth/session.py:64-65`
+
+**Follow-ups:** *Why separate types?* → Prevent using a long-lived refresh token as a bearer access token. *Are they signed with the same key?* → Yes, but the `type` claim separates them.
+
+**Weakness / honest note:** Good design; the only nuance is both use the same secret (see Q132).
+
+---
+
+### Q139. How is the "verified" badge decided?
+
+- **Category:** Frontend / backend
+- **Difficulty:** Easy
+
+The badge is driven by `interview_status === "passed"` (or the denormalised `interview_passed`) on the user object (`router.py:170-185`, `PostDetailPage.tsx:50`). It is rendered by `VerifiedBadge`/`ShieldCheckIcon` on profiles, comments, and author blocks. It is **not** a paid/blue-check feature; it strictly means "passed the AI interview". A failed user never shows it.
+
+**References:** `backend/app/modules/auth/router.py:170-185`, `frontend/src/components/ui/VerifiedBadge.tsx`, `frontend/src/pages/PostDetailPage.tsx:50`
+
+**Follow-ups:** *Can it be forged client-side?* → The UI trusts the API payload; the server is the source. *Does it gate posting?* → Passing does; the badge is just display.
+
+**Weakness / honest note:** Clean. Just ensure no endpoint returns `passed` for a pending user.
+
+---
+
+### Q140. What is the biggest architectural risk if this scaled to 10k users?
+
+- **Category:** Architecture
+- **Difficulty:** Hard
+
+Three compounding risks: (1) **single-process in-memory presence/sockets** — no horizontal scaling without a Redis Socket.IO manager; (2) **synchronous SQLAlchemy on an event loop** for `async def` routes — under load this serialises work and spikes latency; (3) **`column_property` per-row subqueries and N+1s** in feeds/chat/friends — DB load grows faster than user count. None is fatal at demo scale, but together they cap throughput. The fixes are Redis, threadpool-safe handlers, and batched queries/counters.
+
+**References:** `backend/app/socket_manager.py`, `backend/app/modules/posts/model.py`, `backend/app/modules/chat/router.py:28-48`, `backend/app/modules/friends/service.py:171-218`
+
+**Follow-ups:** *Cheapest win?* → Batch the N+1s. *Hardest?* → Multi-worker sockets (Redis). *Monitoring?* → None (no Prometheus).
+
+**Weakness / honest note:** Be candid: it's built for a demo, not 10k users; the scaling plan is clear but not implemented.
+
+---
+
+### Q141. Is there any caching?
+
+- **Category:** Architecture
+- **Difficulty:** Easy
+
+**No server-side caching** — no Redis, no in-memory cache, no HTTP cache headers beyond what the static mount/browser does. Every read hits PostgreSQL (and the AI calls hit Cloudflare per session). Search results, feeds, counts, and presence are all computed live. This is simple and correct but trades performance for freshness and simplicity.
+
+**References:** `backend/app/databases.py`, `backend/app/modules/search/service.py`, `backend/app/modules/posts/model.py`
+
+**Follow-ups:** *Where would caching help most?* → Feed, search, like/comment counts, presence. *Would it complicate revocation?* → Only if caching tokens; don't. *Redis planned?* → Not present.
+
+**Weakness / honest note:** Fine for the scale; mention it as a deliberate non-goal.
+
+---
+
+### Q142. What is the role of `slowapi` in this codebase, honestly?
+
+- **Category:** Backend / security
+- **Difficulty:** Medium
+
+`main.py` creates a `Limiter`, attaches it to `app.state`, and registers the `RateLimitExceeded` handler (`main.py:19-22`). But **almost no route declares `@limiter.limit(...)`**, so the machinery exists and does nothing for most endpoints. The practical rate limiting is effectively absent, and where it might apply it keys on the proxy IP (H4). This is a case of "configured but not applied".
+
+**References:** `backend/app/main.py:19-22`, `backend/app/modules/auth/router.py` (no decorators), `nginx/conf/default.conf:36`
+
+**Follow-ups:** *Which endpoints need it?* → login, register, send-password, interview, create_post, send_message. *Why does it matter for the LLM?* → Cost/abuse. *Fix?* → Add decorators + trusted proxy config.
+
+**Weakness / honest note:** Be direct: rate limiting is a checkbox that wasn't wired up. This is a likely evaluator probe.
+
+---
+
+### Q143. How would you make the API self-documenting?
+
+- **Category:** Backend / DevOps
+- **Difficulty:** Easy
+
+FastAPI already generates OpenAPI at `/openapi.json` and Swagger UI at `/docs` (proxied by nginx via the API regex, `default.conf:34`). To make it *useful*, add `title`, `version`, and `description` to `FastAPI(...)`, use `response_model` everywhere (mostly done), and add `Field(description=…)`/`summary` to schemas/routes. The `public_api` guide even demonstrates this pattern (`docs/PUBLIC_API_README.md`). Today the app is minimal (`FastAPI()` with no metadata, `main.py:17`).
+
+**References:** `backend/app/main.py:17`, `nginx/conf/default.conf:34`, `docs/PUBLIC_API_README.md:460-475`
+
+**Follow-ups:** *Is `/docs` protected?* → No, public. *Versioning?* → None. *Tags?* → Not set globally.
+
+**Weakness / honest note:** Docs exist but are bare; adding metadata is low-effort polish.
+
+---
+
+### Q144. What does the frontend do about XSS in rendered content?
+
+- **Category:** Frontend / security
+- **Difficulty:** Hard
+
+React escapes text by default, and the app deliberately avoids `dangerouslySetInnerHTML`; markdown is rendered to React elements via `renderInlineMarkdown` (`frontend/src/components/post/renderInlineMarkdown.tsx`). Usernames/bios are rendered as text with `<bdi>` wrappers (for RTL safety). The residual risk is **link URLs**: if the inline-link renderer doesn't validate the scheme, a `javascript:` URL could execute on click. Also avatar `src` is server-controlled, so a stored `javascript:`/`data:` URL is not a vector for `<img>`, but same-origin SVG uploads could be.
+
+**References:** `frontend/src/components/post/renderInlineMarkdown.tsx`, `frontend/src/pages/PublicProfilePage.tsx:155,177,248`, `backend/app/modules/auth/router.py:432-478`
+
+**Follow-ups:** *Is `dangerouslySetInnerHTML` used anywhere?* → Not in reviewed files. *Sanitisation?* → None needed if no raw HTML. *Link scheme check?* → Verify.
+
+**Weakness / honest note:** The design is safe-by-default; confirm the link-scheme check and avatar upload allowlist to close the last gaps.
+
+---
+
+### Q145. Explain the "failed interview → read-only" experience as a user.
+
+- **Category:** Per-feature deep dive
+- **Difficulty:** Medium
+
+A failed user logs in normally; the shell routes them to `/interview/failed`, which shows the cooldown countdown and a retry button disabled until the window ends (`FailurePage.tsx`, `useInterviewCooldown.ts`). They can still browse the feed, search, profiles, posts, and comment threads, but the composer is replaced by a read-only view (`readOnly={isFailed}`), and "like"/"reply" are disabled (`CommentItem.tsx:177`). Any attempt to hit a write API directly returns 403 via `require_not_failed`. It's a graceful degradation, not a lockout.
+
+**References:** `frontend/src/pages/FailurePage.tsx`, `frontend/src/hooks/useInterviewCooldown.ts`, `frontend/src/pages/PostDetailPage.tsx:158`, `backend/app/modules/auth/session.py:53-59`
+
+**Follow-ups:** *Can they read comments?* → Yes. *Can they message?* → No new conversations. *Retry after cooldown?* → Yes, enforced server-side with `Retry-After`.
+
+**Weakness / honest note:** The experience is good; the bug is the cooldown length (Q7), not the gating.
+
+---
+
+### Q146. What would you do differently if you rebuilt this?
+
+- **Category:** General
+- **Difficulty:** Medium
+
+Keep the domain modularisation, the auth token design, and the transactional friendship logic. Change: (1) a single API client with one prefix; (2) no secrets in the repo from day one; (3) `pydantic-settings` for env; (4) sync handlers for sync DB (no `async def` mistakes); (5) counters instead of `column_property`; (6) Redis-backed sockets/presence; (7) a real test suite (auth, posts, friends); (8) multi-stage Docker + non-root; (9) a typed notification payload instead of regex parsing; (10) gate the seed script to dev. None of these change the product.
+
+**References:** `docs/review.md` (top-10 red flags), `backend/app/main.py`, `docker_compose.yml`, `frontend/src/api/`
+
+**Follow-ups:** *Biggest single lesson?* → Hygiene scales better than cleverness. *Would you keep FastAPI?* → Yes. *Frontend?* → Yes, but enable `strict`.
+
+**Weakness / honest note:** This answer shows self-awareness; evaluators like a concrete list tied to real files.
+
+---
+
+### Q147. Is TypeScript strict mode on?
+
+- **Category:** Frontend
+- **Difficulty:** Easy
+
+No. `tsconfig.app.json` does not enable `"strict": true` (the review flags this), so `null`/`undefined` and implicit `any` are not fully checked, and there are `any`s in places (e.g. `is-react-component.ts` deliberately). Turning on `strict` (and `noUncheckedIndexedAccess`) would surface real bugs but require a cleanup pass. It's a known, bounded piece of debt.
+
+**References:** `frontend/tsconfig.app.json`, `frontend/src/api/is-react-component.ts:6-8`, `docs/review.md` (red flag 6)
+
+**Follow-ups:** *Why any?* → Some shadcn helpers need it. *How big is the fix?* → Mechanical but broad. *Any runtime bugs from it?* → Possibly nullable access paths.
+
+**Weakness / honest note:** Own it; the fix is a config flip plus type cleanup.
+
+---
+
+### Q148. How is the frontend built and served in dev vs prod?
+
+- **Category:** DevOps
+- **Difficulty:** Medium
+
+In **dev**, nginx proxies `/` to the **Vite dev server** on `:5173`, which does HMR and on-the-fly transforms; API and sockets go to `:8000` (`default.conf:19-38`). In the current **Docker** image, this dev server is what runs — there is no production build. A proper **prod** setup would run `vite build` in a builder stage and serve the static `dist/` from nginx with `try_files ... /index.html` for SPA routes, with the API/socket locations unchanged.
+
+**References:** `frontend/vite.config.ts`, `frontend/Dockerfile`, `nginx/conf/default.conf:19-38`, `docs/review.md` (red flag 4)
+
+**Follow-ups:** *Why is dev-in-prod bad?* → Slow, memory-heavy, exposes source/HMR, not hardened. *Does routing break?* → SPA fallback needed in prod. *Bundle?* → Not optimised.
+
+**Weakness / honest note:** The current container is a dev server; be explicit and propose the multi-stage build.
+
+---
+
+### Q149. What observability exists?
+
+- **Category:** DevOps
+- **Difficulty:** Easy
+
+Very little: `print(...)` statements in the backend (e.g. socket handlers, `socket_handlers.py:175,184`), `console.error` in the frontend, and default uvicorn access logs. There is **no structured logging**, no request ids, no metrics (Prometheus), no tracing, and no error tracking. The subject's ELK/Prometheus modules are **not** implemented. Debugging is therefore manual (`docker compose logs`).
+
+**References:** `backend/app/modules/chat/socket_handlers.py:175,184`, `frontend/src/components/NotificationSection.tsx:124`, `backend/app/main.py`
+
+**Follow-ups:** *Cheapest improvement?* → Python `logging` with a JSON formatter + request id middleware. *Metrics?* → None. *Health endpoint?* → None.
+
+**Weakness / honest note:** Say it plainly; do not claim observability modules.
+
+---
+
+### Q150. If an evaluator asks "what is unfinished?", what's your honest list?
+
+- **Category:** General
+- **Difficulty:** Medium
+
+Unfinished or partial: (1) **Public API** module — guide only, no code; (2) **rate limiting** — configured, not applied; (3) **notification completeness** — comment edits and some transitions don't notify, delivery isn't retried; (4) **advanced chat** — no blocking, no game invites; (5) **file management** — avatar only, no delete, no access control; (6) **LLM module** — no streaming, no rate limit; (7) **tests** — one failing suite; (8) **prod readiness** — dev server, `--reload`, host networking; (9) **recovery codes** for 2FA; (10) **password check on delete** (commented out). Everything else (posts, comments, likes, friends, search, i18n/RTL, 2FA, OAuth) is functional.
+
+**References:** `docs/PUBLIC_API_README.md`, `backend/app/main.py:19-22`, `backend/app/modules/posts/router.py`, `backend/app/modules/chat/socket_handlers.py:161-190`, `backend/app/modules/auth/router.py:190-193`, `backend/tests/test_interview_failure.py`, `docker_compose.yml:27`
+
+**Follow-ups:** *Which is most likely to cost points?* → Rate limiting + the LLM module bullets. *Easiest to finish?* → Rate-limit decorators and the delete-password check. *Hardest?* → Public API + prod hardening.
+
+**Weakness / honest note:** A candid list is stronger than pretending completeness; pair it with the fixes you'd make.
+
+---
+
+## 30 most likely evaluation questions
+
+These are the questions a reviewer most often reaches for, with the one-line answer. Details are in the numbered entries above.
+
+1. **What does the project do?** → Knowledge social network gated by an AI interview (Q1).
+2. **Which modules/points do you claim?** → ~12 modules; see Q3; don't claim Public API/gaming.
+3. **Prove the ORM module.** → SQLAlchemy models + Alembic + `column_property` (Q11, Q109).
+4. **Prove real-time.** → Socket.IO chat with rooms, presence, typing, read receipts (Q9).
+5. **Prove user interaction (chat+profile+friends).** → `chat/*`, `PublicProfilePage`, `friends/*` (Q9, Q12, Q39).
+6. **Prove notifications.** → `notify_user` on post/like/comment writes + UI (Q21, Q82).
+7. **Prove advanced search.** → FTS + trigram + filters + pagination (Q4, Q27).
+8. **Prove OAuth.** → Google PKCE + state + verified email (Q17, Q86).
+9. **Prove 2FA.** → TOTP, Fernet-encrypted secret, pending token (Q15, Q102).
+10. **Prove i18n + RTL.** → en/fr/ar dictionaries, `dir=rtl`, logical utilities (Q44, Q45).
+11. **How is auth secured?** → short JWT + HttpOnly refresh + `tv` revocation (Q5, Q13, Q18).
+12. **Where are passwords stored?** → bcrypt (Q16).
+13. **What's your biggest security flaw?** → committed secrets + delete-without-password + no rate limiting (Q22, Q33, Q55).
+14. **Walk me through a login.** → Q89.
+15. **Walk me through `get_current_user`.** → Q90.
+16. **How does the interview gate work?** → `require_not_failed` + shell redirect + read-only (Q10, Q96, Q145).
+17. **How does the AI interview work?** → Cloudflare llama-3.1-8b, 3 questions, JSON verdict (Q6, Q94).
+18. **What's the cooldown bug?** → minutes vs hours; test fails (Q7, Q115).
+19. **How are comments threaded?** → self-FK + `buildTree` + maxDepth (Q8, Q92).
+20. **How do likes avoid duplicates?** → unique `(user,target)`; race returns wrong state (Q42).
+21. **How do friends avoid duplicates?** → canonical least/greatest pair + `FOR UPDATE` (Q12, Q99, Q101).
+22. **Explain the DB schema.** → Q11.
+23. **Show a N+1 and fix it.** → conversations/friends; joins/aggregates (Q38, Q112).
+24. **Why `column_property`?** → always-correct counts, per-row cost (Q28, Q110).
+25. **How is the frontend structured?** → pages/components/api/types, Shell + routes (Q2, Q100).
+26. **How do you handle token expiry?** → 401 → refresh → retry (Q46, Q97).
+27. **What's the Docker/nginx setup?** → 4 services, host networking, 8080→8443, proxies (Q53, Q56, Q57).
+28. **What tests do you have?** → one failing interview test (Q60).
+29. **What's unfinished?** → the honest list in Q150.
+30. **What would you fix first?** → rotate secrets, fix cooldown test, add rate limits (Q22, Q127, Q146).
+
+---
+
+## The 10 hardest questions, with the best answers
+
+These are the ones that separate a real understanding from a demo. Each answer is the *strong* version.
+
+1. **"Why keep the access token in memory but the refresh token in a cookie?"**
+   XSS cannot read an HttpOnly cookie, so the long-lived credential survives but stays out of JS reach; the in-memory access token is short-lived (10 min) so a successful XSS exposes only the current tab's session. The refresh cookie is scoped to `/auth` and `SameSite=Lax` to reduce CSRF. The honest weakness: no refresh-token rotation/reuse-detection, so a stolen cookie is valid up to 12h (Q18, Q75).
+
+2. **"Your JWT secret is in `.env.example` — can't I forge tokens?"**
+   If that value is the deployed `SESSION_SECRET`, yes — anyone can mint a valid `sub`/`tv`/`type` HS256 token. That's why it must be treated as compromised and rotated immediately, then replaced with a placeholder and purged from history. Don't argue it's "just an example" (Q132, Q133).
+
+3. **"You claim the LLM Major but the bullets require streaming and rate limiting. Defend it."**
+   Concede: generation and error handling exist, but streaming and rate limiting do not, so it does not fully meet the Major as written. The honest move is either to add SSE streaming + `@limiter.limit`, or to re-claim it as a **custom module** with a justification focused on the interview gate and evaluation pipeline. Don't hand-wave (Q83).
+
+4. **"Walk me through a concurrency race you actually handle — and one you don't."**
+   Handled: friendship accept/decline uses `SELECT … FOR UPDATE` plus a canonical unique pair index, so double-accepts can't create duplicates (Q61, Q101). Not handled correctly: the like toggle returns `liked=True` on the losing side of an `IntegrityError` instead of re-reading the true state (Q42). This contrast shows you know the difference between "constraint prevents corruption" and "response is correct".
+
+5. **"Why is your rate limiting ineffective?"**
+   `slowapi` is configured with `get_remote_address`, but (a) almost no route has `@limiter.limit`, and (b) behind nginx the app may key on the proxy IP or trust client `X-Forwarded-For` incorrectly, collapsing or bypassing buckets. The LLM endpoint in particular is unprotected. Fix: trust known proxies, set forwarded headers, decorate sensitive endpoints (Q55, Q142).
+
+6. **"Explain the interview cooldown inconsistency and how you'd fix it."**
+   `BASE_COOLDOWN_HOURS = 1` and `timedelta(minutes=cooldown_hours)` produce a 1-minute first cooldown, but the docstring and the only test expect 24h. Fix: set the base to 24 and use `timedelta(hours=…)`, then make the test green (Q7, Q115).
+
+7. **"Your async endpoints do synchronous DB work — what's the impact?"**
+   An `async def` runs on the event loop, so blocking SQLAlchemy calls stall other requests; under load latency spikes and throughput drops. The fix is to make those handlers plain `def` (threadpool) or use an async driver, and move socket emits to background/thread-safe dispatch (Q24, Q137).
+
+8. **"How does presence scale across processes?"**
+   It doesn't. `active_connections`/`sid_to_user_id` are process-global dicts, so multiple uvicorn workers or replicas see different sets. Scaling requires a Socket.IO Redis message-queue manager (and ideally a Redis presence set). Today it is single-process by design (Q25, Q140).
+
+9. **"Prove the socket rooms are actually access-controlled."**
+   `join` and `send_message` both call `ConversationService.is_participant` before entering the room / persisting, so a user cannot subscribe to or post into another user's conversation. The gap is `typing:*` and `message:read`, which skip the check — so partial credit, stated honestly (Q77, Q36).
+
+10. **"What's the single most defensible design decision, and what's its cost?"**
+    The `tv` (token version) revocation model: it makes stateless JWTs revocable globally with one integer bump, at the cost of a DB read per request. It's the right trade-off for this app; the improvement is caching the version with short TTL (Q13).
+
+---
+
+## Weak spots with no good answer
+
+Be prepared to concede these rather than improvise. The correct posture is "known, here's the fix, here's why it happened."
+
+1. **Committed live secrets in `.env.example` and TLS/CA private keys** — there is no defence; the only answer is rotation + untracking (C1, C2).
+2. **Account deletion without password re-auth** — the check is commented out (`router.py:190-193`), and the client sends the wrong field so it's also broken. No good answer; fix it (H2).
+3. **The only test suite is red** — `test_interview_failure.py` expects 24h; the code produces minutes. "We know, here's the one-line fix" (Q60).
+4. **Public API module does not exist** despite a full guide — say "not implemented; the guide is a blueprint" (Q87).
+5. **LLM module is incomplete against the subject bullets** — no streaming, no rate limit. Re-claim as custom or add the pieces (Q83).
+6. **No rate limiting on sensitive endpoints** (login/register/interview) — configured but unapplied (Q55, Q142).
+7. **Dev server + `--reload` + host networking shipped as the container setup** — not production-grade; fix with multi-stage build and normal networking (Q54, Q148).
+8. **No backend logging/observability** — `print` and console only; no metrics/tracing (Q149).
+9. **Notification delivery is best-effort and string-parsed** — comment edits don't notify, and the UI regex-parses human text (Q21, Q95).
+10. **2FA has no recovery codes**, and the TOTP key derives from the JWT secret (M4) — recovery is impossible if the device is lost (Q15, Q102).
+
+For each of these, the strongest thing you can do in the room is name the file and line, state the impact, and give the concrete fix — that converts a "weak spot" into evidence that you understand your own system.
