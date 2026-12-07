@@ -12,7 +12,7 @@ case "$status" in
         ;;
 esac
 
-docker compose -f docker_compose.yml exec -T backend python -c '
+docker compose -f docker-compose.yml exec -T backend python -c '
 import sys
 from datetime import datetime, timezone
 
