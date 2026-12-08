@@ -32,6 +32,13 @@ SECRET_KEY = os.getenv("SESSION_SECRET")
 if not SECRET_KEY:
     raise RuntimeError("SESSION_SECRET is not set -- check backend/.env")
 
+TOTP_ENCRYPTION_KEY = os.getenv("TOTP_ENCRYPTION_KEY", "").strip()
+if not TOTP_ENCRYPTION_KEY:
+    raise RuntimeError(
+        "TOTP_ENCRYPTION_KEY is not set -- generate one with: "
+        "python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
+    )
+
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").strip().lower() not in ("0", "false", "no", "off")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")

@@ -4,9 +4,19 @@ import { apiError } from '../api/functions'
 import { api, setAccessToken, setCurrentUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
+import TwoFactorSection from '../components/setting/TwoFactorSection'
 import DangerZone from '../components/setting/DangerZone'
 
-type User = { id: number; username: string; email: string; avatar_url: string | null; expertise: string | null; bio: string | null }
+type User = {
+  id: number
+  username: string
+  email: string
+  avatar_url: string | null
+  expertise: string | null
+  bio: string | null
+  totp_enabled?: boolean
+  has_password?: boolean
+}
 
 export default function Setting() {
   const { t } = useI18n()
@@ -225,6 +235,14 @@ export default function Setting() {
               changeBio={changeBio}
               changePassword={changePassword}
               uploadAvatar={uploadAvatar}
+            />
+
+            <TwoFactorSection
+              enabled={Boolean(user.totp_enabled)}
+              hasPassword={user.has_password ?? true}
+              onStatusChange={(enabled) =>
+                setUser((prev) => (prev ? { ...prev, totp_enabled: enabled } : prev))
+              }
             />
 
             <DangerZone

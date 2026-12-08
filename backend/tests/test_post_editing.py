@@ -9,7 +9,7 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from fastapi import HTTPException  # noqa: E402
+from fastapi import HTTPException, Request  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
@@ -19,6 +19,18 @@ from modules.auth.models import user as User  # noqa: E402
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
 from modules.posts.router import edit_post  # noqa: E402
 from modules.posts.schemas import post_content  # noqa: E402
+
+
+def _make_request(path: str = "/posts/1") -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": "PATCH",
+            "path": path,
+            "headers": [],
+            "client": ("127.0.0.1", 12345),
+        }
+    )
 
 
 class PostEditingTests(unittest.TestCase):
@@ -76,6 +88,7 @@ class PostEditingTests(unittest.TestCase):
         ):
             updated = asyncio.run(
                 edit_post(
+                    request=_make_request(f"/posts/{self.post.id}"),
                     payload=post_content(content="Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2"),
                     post_id=self.post.id,
                     current_user=self.owner,
@@ -97,6 +110,7 @@ class PostEditingTests(unittest.TestCase):
         ):
             updated = asyncio.run(
                 edit_post(
+                    request=_make_request(f"/posts/{self.post.id}"),
                     payload=post_content(content="  Original Title\n\nOriginal paragraph body.  "),
                     post_id=self.post.id,
                     current_user=self.owner,
@@ -112,6 +126,7 @@ class PostEditingTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             asyncio.run(
                 edit_post(
+                    request=_make_request(f"/posts/{self.post.id}"),
                     payload=post_content(content="Hacked content that is long enough"),
                     post_id=self.post.id,
                     current_user=self.other,
@@ -124,6 +139,7 @@ class PostEditingTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             asyncio.run(
                 edit_post(
+                    request=_make_request("/posts/99999"),
                     payload=post_content(content="Valid content for missing post"),
                     post_id=99999,
                     current_user=self.owner,

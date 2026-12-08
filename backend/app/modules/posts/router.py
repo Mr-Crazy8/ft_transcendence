@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from rate_limit import limiter
 from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
@@ -14,7 +15,8 @@ from modules.friends.service import list_friends
 router = APIRouter(prefix="/posts", tags=["posts"])
 
 @router.post("", response_model=post_response, status_code=201)
-async def create_post(payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+async def create_post(request: Request, payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = Post(content=payload.content.strip(), author_id=current_user.id)
     db.add(post)
@@ -48,7 +50,8 @@ def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Qu
     return db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.delete("/{post_id}", status_code=204)
-async def delete_posts(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("20/minute")
+async def delete_posts(request: Request, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = db.get(Post, post_id)
     if post is None:
@@ -61,7 +64,8 @@ async def delete_posts(post_id: int, current_user: user = Depends(require_not_fa
         await notify_user(db, friend.other_user.id, f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
-async def edit_post(payload: post_content, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("20/minute")
+async def edit_post(request: Request, payload: post_content, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -92,7 +96,8 @@ def like_status(post_id: int, current_user: user = Depends(get_current_user), db
     return {"liked": like is not None, "like_count": count}
 
 @router.post("/{post_id}/like", response_model=like_response)
-async def toggle_like(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("60/minute")
+async def toggle_like(request: Request, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post no found")
@@ -141,7 +146,8 @@ def list_comm(post_id: int, current_user: user | None = Depends(get_optional_use
 
 
 @router.post("/{post_id}/comments", response_model=comment_res, status_code=201)
-async def creat_comm(payload: comment_create, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def creat_comm(request: Request, payload: comment_create, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post no found")
@@ -168,7 +174,8 @@ async def creat_comm(payload: comment_create, post_id: int, current_user: user =
 
 
 @router.patch("/{post_id}/comments/{comment_id}", response_model=comment_res)
-def edit_comm(post_id: int, comment_id: int, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+def edit_comm(request: Request, post_id: int, comment_id: int, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
@@ -185,7 +192,8 @@ def edit_comm(post_id: int, comment_id: int, payload: comment_update, current_us
 
 
 @router.delete("/{post_id}/comments/{comment_id}", status_code=204)
-def del_comm(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+def del_comm(request: Request, post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
@@ -196,7 +204,8 @@ def del_comm(post_id: int, comment_id: int, current_user: user = Depends(require
 
 
 @router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)
-async def toggle_comment_like(post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+@limiter.limit("60/minute")
+async def toggle_comment_like(request: Request, post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")

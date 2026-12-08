@@ -58,6 +58,8 @@ class user(Base):
     bio: Mapped[str | None] = mapped_column(String(300), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
+    totp_failed_attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"), nullable=False)
+    totp_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     interview_status: Mapped[str] = mapped_column(String(20),default=InterviewStatus.PASSED.value,server_default=text("'passed'"),index=True,nullable=False)
     interview_fail_count: Mapped[int] = mapped_column(default=0,server_default=text("0"),nullable=False)
     interview_retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

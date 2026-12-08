@@ -29,17 +29,19 @@ from modules.auth.tokens import ac_token, decode_token, make_2fa_token
 from modules.auth.totp import (
     build_otpauth_uri,
     build_qr_data_uri,
+    check_totp_lockout,
     decrypt_totp_secret,
     encrypt_totp_secret,
     generate_totp_secret,
+    record_totp_failure,
+    reset_totp_failures,
     verify_totp_code,
 )
 from modules.auth.oauth import build_aut_url, challenge_for, ex_code_for_token, fetch_user, new_verifier
 from l_env import FRONTEND_URL, COOKIE_SECURE
 from pathlib import Path
 from uuid import uuid4
-from slowapi import Limiter
-from slowapi.util import get_remote_address
+from rate_limit import limiter
 from modules.interview.models import InterviewSession
 
 
@@ -54,7 +56,6 @@ ALLOWED_EX = {".png", ".jpg", ".jpeg"}
 MAX_FILE_SIZE = 5 * 1024 * 1024 # 5MB
 
 MAGIC = {".png": b"\x89PNG", ".jpg": b"\xff\xd8\xff", ".jpeg":b"\xff\xd8\xff"}
-limiter= Limiter(key_func=get_remote_address)
 DUMMY_HASH = hash_pass(secrets.token_urlsafe(16))
 REGISTRATION_FAILED = "Registration failed. Please try again."
 
@@ -81,7 +82,8 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
     return {"access_token":access, "token_type":"bearer"}
 
 @router.post("/refresh")
-def refresh(response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
     if not refresh:
         raise HTTPException(status_code=401, detail="No refresh token")
     payload = decode_token(refresh, "refresh")
@@ -186,8 +188,9 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
 
 
 # why not .delete ???
-@router.post("/delete", status_code=200) 
-def delete(data: deletes, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.post("/delete", status_code=200)
+@limiter.limit("3/minute")
+def delete(request: Request, data: deletes, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
     # if not check_pass(data.password, current_user.password):
     #     raise HTTPException(status_code=401, detail="Current password is incorrect")
@@ -369,7 +372,8 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
 
 
 @router.patch("/me", status_code=200)
-def update_my_username(data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def update_my_username(request: Request, data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     search = db.execute(select(user).where(user.username == data.username)).scalar_one_or_none()
     if search and search.id != current_user.id:
         raise HTTPException(status_code=409, detail="Username already taken")
@@ -416,7 +420,8 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
     }
 
 @router.post("/change-password", status_code=200)
-def chenge_pass(data: change_pass, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def chenge_pass(request: Request, data: change_pass, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=401, detail="Invalid Password")
     current_user.password = hash_pass(data.n_password)
@@ -432,7 +437,8 @@ def chenge_pass(data: change_pass, response: Response, current_user: user = Depe
 
 
 @router.post("/avatar")
-def add_avat(file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def add_avat(request: Request, file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
     extention = Path(file.filename or "").suffix.lower()
 
@@ -537,10 +543,12 @@ def verify_2fa_setup(
     if not current_user.totp_secret:
         raise HTTPException(status_code=400, detail="Two-factor setup has not been started")
 
+    check_totp_lockout(current_user)
     secret = decrypt_totp_secret(current_user.totp_secret)
     if not secret or not verify_totp_code(secret, payload.code):
-        raise HTTPException(status_code=401, detail="Invalid verification code")
+        record_totp_failure(db, current_user)
 
+    reset_totp_failures(current_user)
     current_user.totp_enabled = True
     db.commit()
     return {"totp_enabled": True}
@@ -564,9 +572,13 @@ def login_2fa(
     if db_user is None or db_user.token != tv or not db_user.totp_enabled or not db_user.totp_secret:
         raise HTTPException(status_code=401, detail="Invalid 2FA session")
 
+    check_totp_lockout(db_user)
     secret = decrypt_totp_secret(db_user.totp_secret)
     if not secret or not verify_totp_code(secret, payload.code):
-        raise HTTPException(status_code=401, detail="Invalid verification code")
+        record_totp_failure(db, db_user)
+
+    reset_totp_failures(db_user)
+    db.commit()
 
     access = ac_token(db_user.id, db_user.token, cr=True)
     refresh = ac_token(db_user.id, db_user.token, cr=False)
@@ -594,14 +606,17 @@ def disable_2fa(
     if not current_user.totp_enabled or not current_user.totp_secret:
         raise HTTPException(status_code=400, detail="Two-factor authentication is not enabled")
 
+    check_totp_lockout(current_user)
+
     if current_user.google_id is None:
         if not payload.password or not check_pass(payload.password, current_user.password):
             raise HTTPException(status_code=401, detail="Current password is incorrect")
 
     secret = decrypt_totp_secret(current_user.totp_secret)
     if not secret or not verify_totp_code(secret, payload.code):
-        raise HTTPException(status_code=401, detail="Invalid verification code")
+        record_totp_failure(db, current_user)
 
+    reset_totp_failures(current_user)
     current_user.totp_enabled = False
     current_user.totp_secret = None
     current_user.token += 1
