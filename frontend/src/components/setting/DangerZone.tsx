@@ -7,7 +7,7 @@ const dangerInputBase =
 type Props = {
   deleteConf: string
   deleteMsg: { type: 'ok' | 'err'; text: string } | null
-  busy: null | 'username' | 'password' | 'delete' | 'avatar'
+  busy: null | 'username' | 'password' | 'delete' | 'avatar' | 'bio'
   setDeleteConf: (value: string) => void
   deleteAccount: (e: FormEvent) => void
 }
@@ -40,7 +40,6 @@ export default function DangerZone({
           // minLength={8}
           pattern="Delete Account"
           autoComplete="off"
-          wrapperClassName="flex-1 min-w-0 w-full"
           className={`flex-1 ${dangerInputBase}`}
         />
         <button

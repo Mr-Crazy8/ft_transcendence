@@ -1,7 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../api/functions'
-import { api, setAccessToken, setCurrentUser } from '../api/api'
+import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import TwoFactorSection from '../components/setting/TwoFactorSection'
@@ -186,7 +186,7 @@ export default function Setting() {
         return
       }
       setUser((prev) => (prev ? { ...prev, avatar_url: body.avatar_url } : prev))
-      setCurrentUser({ ...user!, avatar_url: body.avatar_url, expertise: user!.expertise })
+      setCurrentUser({ ...user!, avatar_url: body.avatar_url, expertise: user!.expertise } as AuthUser)
       setAvatarMsg({ type: 'ok', text: t('Avatar Updated.') })
     } catch {
       setAvatarMsg({ type: 'err', text: t('Server down.') })
