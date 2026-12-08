@@ -9,8 +9,8 @@ import Login from './pages/Login'
 import Register from './pages/Resgister'
 import ResetPass from './pages/Reset'
 import Setting from './pages/setting'
-// import Privacy from './pages/Privacy'
-// import Terms from './pages/Terms'
+import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
 import FeedPage from './pages/FeedPage'
 import PostDetailPage from './pages/PostDetailPage'
 import CreatePostPage from './pages/CreatePostPage'
@@ -113,8 +113,8 @@ export default function App() {
       <Route path="/login"              element={<Login             />}/>
       <Route path="/register"           element={<Register          />}/>
       <Route path="/reset_pass"         element={<ResetPass         />}/>
-      {/* <Route path="/privacy" element={<Privacy />} /> */}
-      {/* <Route path="/terms" element={<Terms />} /> */}
+      <Route path="/privacy"           element={<Privacy           />}/>
+      <Route path="/terms"             element={<Terms             />}/>
       <Route path="/oauth-error"        element={<OAuthError        />}/>
       <Route path="/interview/failed"   element={<FailurePage       />}/>
       <Route element={<OnboardingShell />}>

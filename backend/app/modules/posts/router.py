@@ -109,6 +109,8 @@ async def toggle_like(request: Request, post_id: int, current_user: user = Depen
             db.commit()
         except IntegrityError:
             db.rollback()
+            liked = False
+
     else:
         db.delete(like)
         db.commit()
@@ -217,6 +219,8 @@ async def toggle_comment_like(request: Request, post_id: int, comment_id: int, c
             db.commit()
         except IntegrityError:
             db.rollback()
+            liked = False
+
     else:
         db.delete(like)
         db.commit()
