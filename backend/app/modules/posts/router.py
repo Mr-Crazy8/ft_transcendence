@@ -61,18 +61,21 @@ async def delete_posts(post_id: int, current_user: user = Depends(require_not_fa
         await notify_user(db, friend.other_user.id, f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
-async def edit_post(payload: post_content, post_id: int,  current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
-    # pass
-    # if i own the post i could change it
-
+async def edit_post(payload: post_content, post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
 
     if post.author_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You can't edit this post (isn't your's)")
+        raise HTTPException(status_code=403, detail="You can't edit this post (isn't yours)")
 
-    post.content = payload.content.strip()
+    new_content = payload.content.strip()
+    if new_content == post.content:
+        db.refresh(post, attribute_names=["author", "edited_at"])
+        return post
+
+    post.content = new_content
+    post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
     for friend in list_friends(db, current_user.id):

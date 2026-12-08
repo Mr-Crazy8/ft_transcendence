@@ -14,6 +14,7 @@ import Setting from './pages/setting'
 import FeedPage from './pages/FeedPage'
 import PostDetailPage from './pages/PostDetailPage'
 import CreatePostPage from './pages/CreatePostPage'
+import EditPostPage from './pages/EditPostPage'
 import ExplorePage from './pages/ExplorePage'
 import MessagesPage from './pages/MessagesPage'
 import NotificationsPage from './pages/NotificationsPage'
@@ -125,6 +126,7 @@ export default function App() {
         <Route path="/settings" element={<Setting />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/post/:postId" element={<PostDetailPage />} />
+        <Route path="/post/:postId/edit" element={<EditPostPage />} />
         <Route path="/create" element={<CreatePostPage />} />
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/messages" element={<MessagesPage />} />
