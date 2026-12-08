@@ -40,13 +40,16 @@ from modules.auth.totp import (
 from modules.auth.oauth import build_aut_url, challenge_for, ex_code_for_token, fetch_user, new_verifier
 from l_env import FRONTEND_URL, COOKIE_SECURE
 from pathlib import Path
+from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
 from rate_limit import limiter
 from modules.interview.models import InterviewSession
+from io import BytesIO
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+MAX_PIXELS = 25_000_000
 # main.py mounts this same folder at /uploads
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
@@ -435,54 +438,65 @@ def chenge_pass(request: Request, data: change_pass, response: Response, current
     return {"access_token": new_access, "token_type": "bearer"}
 
 
+def normalize_image(raw: bytes) -> tuple[bytes, str]:
+    try:
+        with Image.open(BytesIO(raw)) as img:
+            fmt = img.format
+            if fmt not in ("PNG", "JPEG"):
+                raise ValueError("unsupported format")
+            if img.width * img.height > MAX_PIXELS:
+                raise ValueError("image too large")
+
+            img = ImageOps.exif_transpose(img)
+            mode = "RGBA" if fmt == "PNG" else "RGB"
+            img = img.convert(mode)
+            clean = Image.frombytes(mode, img.size, img.tobytes())
+    except (UnidentifiedImageError, ValueError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid image file") from exc
+
+    out = BytesIO()
+    if fmt == "PNG":
+        clean.save(out, format="PNG")
+        return out.getvalue(), ".png"
+    clean.save(out, format="JPEG", quality=90)
+    return out.getvalue(), ".jpg"
 
 @router.post("/avatar")
 @limiter.limit("10/minute")
 def add_avat(request: Request, file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
     extention = Path(file.filename or "").suffix.lower()
-
     if extention not in ALLOWED_EX:
         raise HTTPException(status_code=400, detail="File type isn't allowed")
 
     head = file.file.read(8); file.file.seek(0)
     if not head.startswith(MAGIC[extention]):
-        raise HTTPException(status_code=400, detail="File isn't allowd")
-        
-    unique_filename = f"{uuid4().hex}{extention}"
+        raise HTTPException(status_code=400, detail="File isn't allowed")
+
+    raw = file.file.read(MAX_FILE_SIZE + 1)
+    if len(raw) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File exceeds 5 MB")
+
+    data, ext = normalize_image(raw)
+
+    unique_filename = f"{uuid4().hex}{ext}"
     file_path = UPLOAD_AVATAR / unique_filename
+    file_path.write_bytes(data)
 
-    try:
-        size = 0
-        
-        with file_path.open("wb") as buffer:
-            while chunk := file.file.read(1024 * 1024):
-                size += len(chunk)
-
-                if size > MAX_FILE_SIZE:
-                    raise HTTPException(status_code=413, detail="File exceed 5 MB")
-                
-                buffer.write(chunk)
-    except Exception:
-        file_path.unlink(missing_ok=True)
-        raise
-    if current_user.avatar_url:
-        old_file = UPLOAD_AVATAR / Path(current_user.avatar_url).name
-        old_file.unlink(missing_ok=True)
-
+    old_avatar = current_user.avatar_url
     current_user.avatar_url = f"/uploads/avatars/{unique_filename}"
-    # db.commit()
-    # db.refresh(current_user)
     try:
         db.commit()
         db.refresh(current_user)
     except Exception:
         db.rollback()
         file_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="File aren't commited")
+        raise HTTPException(status_code=500, detail="Could not save avatar")
 
+    if old_avatar:
+        (UPLOAD_AVATAR / Path(old_avatar).name).unlink(missing_ok=True)
 
-    return {"avatar_url": current_user.avatar_url, "size": size}
+    return {"avatar_url": current_user.avatar_url, "size": len(data)}
 
 
 @router.get("/users/{username}")
