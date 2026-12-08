@@ -15,7 +15,7 @@ TOTP_LOCKOUT_SECONDS = 15 * 60
 
 
 def _get_fernet() -> Fernet:
-    key = os.getenv("TOTP_ENCRYPTION_KEY", TOTP_ENCRYPTION_KEY).strip()
+    key = TOTP_ENCRYPTION_KEY
     if not key:
         raise RuntimeError("TOTP_ENCRYPTION_KEY is not configured")
     try:
