@@ -14,7 +14,7 @@ from modules.auth.schemas import (
     TwoFALoginPayload,
     TwoFADisablePayload,
 )
-from modules.auth.models import user, ResetPassword
+from modules.auth.models import user, ResetPassword, AccountDeletionCode
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -23,7 +23,8 @@ from modules.interview.failure_service import serialize_user_interview_fields
 from modules.auth.functions import Checker, hash_pass, check_pass
 from datetime import timezone, datetime, timedelta
 import secrets
-from modules.auth.email import mail_sender
+from modules.auth.email import mail_sender, send_delete_code_email
+from modules.chat.socket_handlers import revoke_user_sockets
 from fastapi.responses import RedirectResponse
 from modules.auth.tokens import ac_token, decode_token, make_2fa_token
 from modules.auth.totp import (
@@ -190,16 +191,112 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
     }
 
 
-# why not .delete ???
+DELETE_CODE_EXPIRY_MINUTES = 10
+DELETE_CODE_COOLDOWN_SECONDS = 60
+DELETE_CODE_MAX_ATTEMPTS = 5
+
+
+def send_delete_code_safely(email: str, code: str) -> None:
+    try:
+        send_delete_code_email(email, code)
+    except Exception as e:
+        print(f"[WARN] delete verification mail send failed for {email}: {e}")
+
+
+@router.post("/delete/send-code", status_code=200)
+@limiter.limit("3/minute")
+def send_delete_code(
+    request: Request,
+    background: BackgroundTasks,
+    current_user: user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.totp_enabled and current_user.totp_secret:
+        raise HTTPException(
+            status_code=400,
+            detail="Two-factor authentication is enabled. Use your 6-digit authenticator code instead.",
+        )
+
+    now = datetime.now(timezone.utc)
+    row = db.execute(
+        select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
+    ).scalar_one_or_none()
+    if row is not None:
+        old_exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        sent_at = old_exp - timedelta(minutes=DELETE_CODE_EXPIRY_MINUTES)
+        elapsed = (now - sent_at).total_seconds()
+        if elapsed < DELETE_CODE_COOLDOWN_SECONDS:
+            retry_after = max(1, int(DELETE_CODE_COOLDOWN_SECONDS - elapsed))
+            raise HTTPException(
+                status_code=429,
+                detail="Please wait before requesting another verification code.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    hashed = hash_pass(code)
+    expires_at = now + timedelta(minutes=DELETE_CODE_EXPIRY_MINUTES)
+
+    if row is not None:
+        row.hashed = hashed
+        row.expires_at = expires_at
+        row.attempts = 0
+    else:
+        db.add(
+            AccountDeletionCode(
+                user_id=current_user.id,
+                hashed=hashed,
+                expires_at=expires_at,
+                attempts=0,
+            )
+        )
+
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Couldn't generate verification code")
+
+    background.add_task(send_delete_code_safely, current_user.email, code)
+    return {"sent": True, "expires_in": DELETE_CODE_EXPIRY_MINUTES * 60}
+
+
 @router.post("/delete", status_code=200)
 @limiter.limit("3/minute")
-def delete(request: Request, data: deletes, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    # pass
-    # if not check_pass(data.password, current_user.password):
-    #     raise HTTPException(status_code=401, detail="Current password is incorrect")
+async def delete(
+    request: Request,
+    data: deletes,
+    response: Response,
+    current_user: user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     if data.confirm != "Delete Account":
         raise HTTPException(status_code=400, detail='Type "Delete Account" and confirm')
 
+    if current_user.totp_enabled and current_user.totp_secret:
+        check_totp_lockout(current_user)
+        secret = decrypt_totp_secret(current_user.totp_secret)
+        if not secret or not verify_totp_code(secret, data.code):
+            record_totp_failure(db, current_user)
+        reset_totp_failures(current_user)
+    else:
+        row = db.execute(
+            select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
+        ).scalar_one_or_none()
+        if row is None or row.attempts >= DELETE_CODE_MAX_ATTEMPTS:
+            raise HTTPException(status_code=401, detail="Invalid or expired verification code")
+        expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < datetime.now(timezone.utc):
+            db.delete(row)
+            db.commit()
+            raise HTTPException(status_code=401, detail="Verification code has expired. Request a new code.")
+        if not check_pass(data.code, row.hashed):
+            row.attempts += 1
+            db.commit()
+            raise HTTPException(status_code=401, detail="Invalid verification code")
+        db.delete(row)
+
+    deleted_user_id = current_user.id
     avatar_file = UPLOAD_AVATAR / Path(current_user.avatar_url).name if current_user.avatar_url else None
     try:
         db.delete(current_user)
@@ -212,6 +309,7 @@ def delete(request: Request, data: deletes, response: Response, current_user: us
             avatar_file.unlink(missing_ok=True)
         except OSError as e:
             print(f"[WARN] could not delete avatar {avatar_file}: {e}")
+    await revoke_user_sockets(deleted_user_id)
     delete_session(response)
     return True
 

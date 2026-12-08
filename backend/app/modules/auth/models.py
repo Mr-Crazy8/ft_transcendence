@@ -78,4 +78,13 @@ class ResetPassword(Base):
     expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(default=0)
 
+
+class AccountDeletionCode(Base):
+    __tablename__ = "Account_Deletion_Codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
+    hashed: Mapped[str] = mapped_column(String(255))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    attempts: Mapped[int] = mapped_column(default=0)
+
 # class R
