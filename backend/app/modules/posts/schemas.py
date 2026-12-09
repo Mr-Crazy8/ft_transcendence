@@ -19,6 +19,7 @@ class author_public(BaseModel):
     username: str
     expertise: str | None = None
     model_config = {"from_attributes": True}
+    verified: bool = False
 
 
 class post_response(BaseModel):
@@ -69,6 +70,7 @@ class comment_author(BaseModel):
     expertise: str | None = None
     interview_status: str | None = None
     model_config = {"from_attributes": True}
+    verified: bool = False
 
 
 class comment_res(BaseModel):

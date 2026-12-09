@@ -40,7 +40,8 @@ from pathlib import Path
 from uuid import uuid4
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from modules.interview.models import InterviewSession
+# from modules.interview.models import InterviewSession
+from modules.interview.verification import has_passed_interview
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -157,13 +158,13 @@ def public_user(user_id: int, current_user: user=Depends(get_current_user), db: 
     return {"id": person.id, "username":person.username}
 
 
-def _has_passed_interview(db: Session, user_id: int) -> bool:
-    return (
-        db.query(InterviewSession.id).filter(
-            InterviewSession.user_id == user_id,
-            InterviewSession.status == "passed",
-            ).first() is not None
-    )
+# def _has_passed_interview(db: Session, user_id: int) -> bool:
+#     return (
+#         db.query(InterviewSession.id).filter(
+#             InterviewSession.user_id == user_id,
+#             InterviewSession.status == "passed",
+#             ).first() is not None
+#     )
 
 
 
@@ -179,7 +180,7 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         **serialize_user_interview_fields(current_user),
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 
@@ -387,7 +388,7 @@ def update_my_username(data: update_username, current_user: user = Depends(get_c
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 
@@ -410,7 +411,7 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 @router.post("/change-password", status_code=200)

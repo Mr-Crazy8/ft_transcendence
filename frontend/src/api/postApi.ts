@@ -9,7 +9,7 @@ export interface ApiPost {
     content: string;
     created_at: string;
     edited_at: string | null;
-    author: { id: number; username: string; expertise?: string | null };
+    author: { id: number; username: string; expertise?: string | null; verified?: boolean };
     like_count: number;
     comment_count: number;
 }
@@ -21,6 +21,7 @@ export interface ApiCommentAuthor {
     avatar_url?: string | null
     expertise?: string | null
     interview_status?: string | null
+    verified?: boolean
 }
 
 export interface ApiComment {
@@ -106,7 +107,7 @@ export function apiPostToPost(api: ApiPost): Post {
             name: api.author.username,
             initials: getInitials(api.author.username),
             role: "Member",
-            verified: false,
+            verified: Boolean(api.author.verified),
         },
         body: contentToBlocks(excerptSource),
         likes: api.like_count,
@@ -121,7 +122,7 @@ export function apiAuthorToAuthor(api: ApiCommentAuthor): Author {
         username: api.username,
         initials: getInitials(api.username),
         title: api.expertise ?? undefined,
-        verified: api.interview_status === "passed",
+        verified: Boolean(api.verified),
         avatarUrl: api.avatar_url ?? null,
     }
 }

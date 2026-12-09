@@ -10,8 +10,20 @@ from modules.auth.models import user
 from datetime import datetime, timezone
 from modules.chat.service import notify_user
 from modules.friends.service import list_friends
+from modules.interview.verification import has_passed_interview
 
 router = APIRouter(prefix="/posts", tags=["posts"])
+
+def serialize_post(db: Session, post: Post) -> post_response:
+    response = post_response.model_validate(post)
+    response = author.verified = has_passed_interview(db, post.author_id)
+    return response
+
+def serialize_comment(db: Session, comment: Comment) -> comment_res:
+    response = comment_res.model_validate(comment)
+    response.author.verified = has_passed_interview(db, comment.author_id)
+    return response
+    
 
 @router.post("", response_model=post_response, status_code=201)
 async def create_post(payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
@@ -22,30 +34,32 @@ async def create_post(payload: post_content, current_user: user = Depends(requir
     db.refresh(post, attribute_names=["author"])
     for friend in list_friends(db, current_user.id):
         await notify_user(db, friend.other_user.id, f"{current_user.username} created a new post")
-    return post
+    return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
 def list_posts(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    posts = db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
+    return [serialize_post(db, p) for p in posts]
     # pass
     # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
-    return db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.get("/{post_id}", response_model=post_response)
 def get_post(post_id: int, db: Session = Depends(get_db)):
     post = db.execute(select(Post).where(Post.id == post_id).options(joinedload(Post.author))).scalar_one_or_none()
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
-    return post
+    response = post_response.model_validate(post)
+    response.author.verified = has_passed_interview(db, post.author_id)
+    return serialize_post(fd, post)
 
 @router.get("/user/{username}", response_model=list[post_response])
 def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0)):
-    # pass
     author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User no found")
-
+    posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
+    return [serialize_post(db, p) for p in posts]
     # return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
-    return db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
 
 @router.delete("/{post_id}", status_code=204)
 async def delete_posts(post_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
@@ -77,7 +91,7 @@ async def edit_post(payload: post_content, post_id: int,  current_user: user = D
     db.refresh(post, attribute_names=["author", "edited_at"])
     for friend in list_friends(db, current_user.id):
         await notify_user(db, friend.other_user.id, f"{current_user.username} updated a post")
-    return post
+    return serialize_post(db, post)
 
 
 @router.get("/{post_id}/like", response_model=like_response)
@@ -134,7 +148,7 @@ def list_comm(post_id: int, current_user: user | None = Depends(get_optional_use
         ).all())
     for c in comments:
         c.liked_by_me = c.id in liked_ids  # plain attribute read by comment_res
-    return comments
+    return [serialize_comment(db, c) for c in comments]
 
 
 @router.post("/{post_id}/comments", response_model=comment_res, status_code=201)
@@ -161,7 +175,7 @@ async def creat_comm(payload: comment_create, post_id: int, current_user: user =
             await notify_user(db, parent.author_id, f"{current_user.username} replied to your comment")
     elif post.author_id != current_user.id:
         await notify_user(db, post.author_id, f"{current_user.username} commented on your post")
-    return comment
+    return serialize_comment(db, comment)
 
 
 @router.patch("/{post_id}/comments/{comment_id}", response_model=comment_res)
@@ -178,7 +192,7 @@ def edit_comm(post_id: int, comment_id: int, payload: comment_update, current_us
     comment.liked_by_me = db.execute(
         select(CommentLike.id).where(CommentLike.comment_id == comment.id, CommentLike.user_id == current_user.id)
     ).first() is not None
-    return comment
+    return serialize_comment(db, comment)
 
 
 @router.delete("/{post_id}/comments/{comment_id}", status_code=204)
