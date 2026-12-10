@@ -43,8 +43,11 @@ from l_env import FRONTEND_URL, COOKIE_SECURE
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+# from modules.interview.models import InterviewSession
+from modules.interview.verification import has_passed_interview
 from rate_limit import limiter
-from modules.interview.models import InterviewSession
 from io import BytesIO
 
 
@@ -109,7 +112,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
     seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
     if seeing:
-        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
+        raise HTTPException(status_code=409, detail="Email or username Already in Use.")
 
     new_user = user(
         email=data.email,
@@ -165,13 +168,13 @@ def public_user(user_id: int, current_user: user=Depends(get_current_user), db: 
     return {"id": person.id, "username":person.username}
 
 
-def _has_passed_interview(db: Session, user_id: int) -> bool:
-    return (
-        db.query(InterviewSession.id).filter(
-            InterviewSession.user_id == user_id,
-            InterviewSession.status == "passed",
-            ).first() is not None
-    )
+# def _has_passed_interview(db: Session, user_id: int) -> bool:
+#     return (
+#         db.query(InterviewSession.id).filter(
+#             InterviewSession.user_id == user_id,
+#             InterviewSession.status == "passed",
+#             ).first() is not None
+#     )
 
 
 
@@ -187,7 +190,7 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         **serialize_user_interview_fields(current_user),
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 
@@ -494,7 +497,7 @@ def update_my_username(request: Request, data: update_username, current_user: us
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 
@@ -517,7 +520,7 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": _has_passed_interview(db, current_user.id),
+        "interview_passed": has_passed_interview(db, current_user.id),
     }
 
 @router.post("/change-password", status_code=200)

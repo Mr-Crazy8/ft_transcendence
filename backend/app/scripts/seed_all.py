@@ -44,6 +44,7 @@ from modules.chat.models import (  # noqa: E402
     Notification,
 )
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
+from modules.interview.models import InterviewSession
 
 
 NOW_UTC = datetime.now(timezone.utc)
@@ -101,7 +102,32 @@ def seed_users(db, default_password: str) -> dict[str, User]:
         db.flush()
         users_by_name[username] = new_user
         created += 1
+    for username, email, expertise, _ in specs:
+        person = users_by_name[username]
+        if person.username != username or person.email != email:
+            continue
 
+        passed_session_id = db.scalar(
+            select(InterviewSession.id)
+            .where(
+                InterviewSession.user_id == person.id,
+                InterviewSession.status == "passed",
+            )
+            .limit(1)
+        )
+
+        if passed_session_id is None:
+            db.add(
+                InterviewSession(
+                    user_id=person.id,
+                    field=expertise,
+                    status="passed",
+                    started_at=NOW_UTC,
+                    finished_at=NOW_UTC,
+                )
+            )
+
+        person.interview_status = "passed"        
     db.commit()
     print(f"[users] total={len(users_by_name)} created={created}")
     return users_by_name

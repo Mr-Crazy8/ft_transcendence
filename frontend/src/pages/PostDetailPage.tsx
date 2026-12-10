@@ -49,7 +49,7 @@ export default function PostDetailPage() {
                       username: authUser.username,
                       initials: getInitials(authUser.username),
                       title: authUser.expertise ?? undefined,
-                      verified: authUser.interview_status === "passed" || authUser.interview_passed,
+                      verified: Boolean(authUser.interview_passed),
                       avatarUrl: authUser.avatar_url,
                   }
                 : null,

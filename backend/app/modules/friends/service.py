@@ -9,6 +9,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from modules.auth.models import user as User
 from modules.friends.models import Friendships
 from modules.friends.schemas import FriendshipListItem
+from modules.interview.verification import has_passed_interview
 
 
 def _pair_condition(user_a_id: int, user_b_id: int) -> ColumnElement[bool]:
@@ -213,7 +214,8 @@ def _to_list_item(
             "username": person.username,
             "expertise": person.expertise,
             "avatar_url": person.avatar_url,
-            "verified": person.interview_status == "passed",
+            "verified": has_passed_interview(db, person.id),
+            "bio": person.bio,
         },
         mutual_connections=mutual_count,
     )

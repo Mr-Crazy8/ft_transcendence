@@ -8,6 +8,7 @@ export type Person = {
     expertise?: string | null;
     avatar_url?: string | null;
     verified?: boolean;
+    bio?: string | null
 };
 
 
