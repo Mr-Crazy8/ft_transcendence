@@ -599,7 +599,7 @@ def add_avat(request: Request, file: UploadFile = File(...), current_user: user 
     return {"avatar_url": current_user.avatar_url, "size": len(data)}
 
 
-@router.get("/users/{username}")
+@router.get("/users/by-username/{username}")
 def get_public_profile(username: str, db: Session = Depends(get_db)):
     from sqlalchemy import func
     from modules.posts.model import Post

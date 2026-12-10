@@ -159,6 +159,7 @@ export default function PostDetailPage() {
                     role={post.author.role}
                     verified={post.author.verified}
                     key={post.author.id}
+                    authorUsername={post.author.name}
                 />
                 <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
             </div>

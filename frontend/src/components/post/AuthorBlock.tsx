@@ -14,10 +14,12 @@ type AuthorBlockProps = {
     name: string
     role: string
     verified?: boolean
+    authorUsername?: string
 }
 
 export default function AuthorBlock({
     authorId,
+    authorUsername,
     avatarInitials,
     name,
     role,
@@ -74,7 +76,7 @@ export default function AuthorBlock({
         
 
     }
-    const profilePath = authorId !== undefined ? `/profile/${authorId}` : undefined
+    const profilePath = authorUsername ? `/profile/${encodeURIComponent(authorUsername)}` : undefined
     return (
         <div className="flex items-center justify-between gap-4 border-b border-[#2A2B35] pb-6 pt-2">
             <div className="flex items-center gap-3.5">
