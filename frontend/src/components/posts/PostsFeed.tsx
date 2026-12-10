@@ -1,13 +1,15 @@
-// ── NEW FILE: frontend/src/components/posts/PostsFeed.tsx
-// ── CHANGED: ported from abrami's src/components/posts/PostsFeed.tsx.
-//    Accent #6663FD -> our #6C63FF. Otherwise identical.
+// Profile post list. Uses the same PostCard as feed / explore / search
+// (components/post/PostCard.tsx), with variant="profile" so the full body shows.
 import { useEffect, useState } from "react";
-import { listUserPosts, listPosts, type Post } from "../../api/posts";
-import PostCard from "./PostCard";
+import { useNavigate } from "react-router-dom";
+import PostCard from "../post/PostCard";
+import { apiPostToPost, postApi } from "../../api/postApi";
+import type { Post } from "../../types/posts";
 
 type Props = { currentUserId: number; username?: string; refreshKey?: number; onCountChange?: (count: number) => void}
 
 export default function PostsFeed({currentUserId, username, refreshKey  = 0, onCountChange}: Props){
+    const navigate = useNavigate()
     const [posts, setPosts] = useState<Post[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -18,13 +20,13 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     setLoading(true)
     setError(null)
 
-    const request = username ? listUserPosts(username) : listPosts()
+    const request = username ? postApi.userPosts(username) : postApi.feed(50, 0)
 
     request
       .then((data) => {
         if (!alive)
             return
-        setPosts(data)
+        setPosts(data.map(apiPostToPost))
         onCountChange?.(data.length)
       })
       .catch((err) => {
@@ -84,9 +86,17 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     )
   }
   return (
-    <div className="space-y-4">
+    <div>
         {posts.map((post) => (
-            <PostCard key={post.id} post={post} currentUserId={currentUserId} onDeleted={handleDeleted} />
+            <PostCard
+                key={post.id}
+                post={post}
+                variant="profile"
+                isOwner={post.author.id === currentUserId}
+                onClick={() => navigate(`/post/${post.id}`)}
+                onCommentClick={() => navigate(`/post/${post.id}#comments`)}
+                onDeleted={handleDeleted}
+            />
         ))}
     </div>
   )

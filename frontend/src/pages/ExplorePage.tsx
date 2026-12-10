@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import PostCard from "../components/post/PostCard";
 import { apiPostToPost, postApi } from "../api/postApi";
 import { useI18n } from "../i18n";
+import { useAuth } from "../api/api";
 import type { Post } from "../types/posts";
 
 const ALL_TOPICS = "All Topics";
@@ -10,6 +11,7 @@ const ALL_TOPICS = "All Topics";
 export default function ExplorePage() {
     const navigate = useNavigate();
     const { t } = useI18n();
+    const user = useAuth();
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -114,7 +116,9 @@ export default function ExplorePage() {
                         key={post.id}
                         post={post}
                         variant="explore"
+                        isOwner={user?.id === post.author.id}
                         onClick={() => navigate(`/post/${post.id}`)}
+                        onDeleted={(id) => setPosts((prev) => prev.filter((p) => p.id !== id))}
                     />
                 ))}
             </div>

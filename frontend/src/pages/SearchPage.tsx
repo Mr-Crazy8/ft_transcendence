@@ -18,6 +18,7 @@ import type {
     SearchType,
     SearchUserItem,
 } from '../types/search'
+import { devError } from '../utils/devLog'
 
 const PAGE_SIZE = 10
 
@@ -143,7 +144,7 @@ export default function SearchPage() {
             const conv = await chatApi.createConversation({ recipient_id: targetUser.id })
             navigate(`/messages?conversation=${conv.id}`)
         } catch (err) {
-            console.error('Could not start conversation:', err)
+            devError('Could not start conversation:', err)
         } finally {
             setMessagingUserId(null)
         }
@@ -407,7 +408,9 @@ export default function SearchPage() {
                                                     key={post.id}
                                                     post={uiPost}
                                                     variant="feed"
+                                                    isOwner={currentUser?.id === post.author.id}
                                                     onClick={() => navigate(`/post/${post.id}`)}
+                                                    onDeleted={() => setReloadKey((k) => k + 1)}
                                                 />
                                             )
                                         })}
