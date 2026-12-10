@@ -36,13 +36,40 @@ export default function TopNavbar() {
         <header className="h-16 border-b border-[#2A2B35] bg-[#0F1015]/95 backdrop-blur-sm sticky top-0 z-50 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
 
             {/* Logo */}
-            <div className="flex items-center shrink-0">
+            {/* <div className="flex items-center shrink-0">
                 <Link to="/feed" dir="ltr" className="text-white text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
                     <span className="font-bold tracking-tight">FD</span>
                     <span className="hidden sm:inline font-bold tracking-tight">/</span>
                     <span className="hidden sm:inline font-normal text-gray-300">transcendence</span>
                 </Link>
-            </div>
+            </div> */}
+
+            <Link to="/feed" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity shrink-0">
+            <svg
+              className="w-7 h-7 shrink-0"
+              viewBox="0 0 32 32"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="verity-grad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#818cf8" />
+                  <stop offset="100%" stopColor="#38bdf8" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M6.5 7.5L16 25.5L25.5 7.5H20.5L16 16.5L11.5 7.5H6.5Z"
+                fill="url(#verity-grad)"
+              />
+              <path
+                d="M16 16.5L20.5 7.5H25.5L16 25.5V16.5Z"
+                fill="white"
+                fillOpacity="0.18"
+              />
+            </svg>
+            <span>Verity</span>
+          </Link>
 
             {/* Global Search */}
             <SearchBar />

@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import Header from '../components/header'
 import Footer from '../components/footer'
 import HeroSection from '../components/home/HeroSct'
@@ -10,6 +11,9 @@ import { useAuth, useAuthReady } from '../api/api'
 export default function Home() {
   const user = useAuth()
   const ready = useAuthReady()
+  const { hash } = useLocation()
+  // SPA navigations from other pages don't trigger the browser's hash scroll
+  useEffect(() => { hash && document.querySelector(hash)?.scrollIntoView() }, [hash])
   if (ready && user)
     return <Navigate to={user.interview_passed ? '/feed' : '/interview'} replace />
 

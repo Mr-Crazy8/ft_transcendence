@@ -11,13 +11,36 @@ export default function Header()
     return (
       <header className="w-full border-b border-[#1c1f29] px-4 sm:px-8 md:px-12 py-4 sm:py-5">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-3">
-          <Link to="/" className="text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity shrink-0">
-            @42
+          <Link to="/" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity shrink-0">
+            <svg
+              className="w-7 h-7 shrink-0"
+              viewBox="0 0 32 32"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="verity-grad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#818cf8" />
+                  <stop offset="100%" stopColor="#38bdf8" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M6.5 7.5L16 25.5L25.5 7.5H20.5L16 16.5L11.5 7.5H6.5Z"
+                fill="url(#verity-grad)"
+              />
+              <path
+                d="M16 16.5L20.5 7.5H25.5L16 25.5V16.5Z"
+                fill="white"
+                fillOpacity="0.18"
+              />
+            </svg>
+            <span>Verity</span>
           </Link>
           <nav className="hidden md:flex items-center gap-x-9 text-[13.5px] text-[#9ea3b2]">
-            <a className="hover:text-white transition-colors" href="#difference">{t('The difference')}</a>
-            <a className="hover:text-white transition-colors" href="#how-it-works">{t('How it works')}</a>
-            <a className="hover:text-white transition-colors" href="#community">{t('Our community')}</a>
+            <Link className="hover:text-white transition-colors" to="/#difference">{t('The difference')}</Link>
+            <Link className="hover:text-white transition-colors" to="/#how-it-works">{t('How it works')}</Link>
+            <Link className="hover:text-white transition-colors" to="/#community">{t('Our community')}</Link>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <LanguageToggle />
@@ -40,9 +63,9 @@ export default function Header()
         </div>
         {menuOpen && (
           <nav className="md:hidden mt-4 pt-3 border-t border-[#1c1f29] flex flex-col gap-3 text-sm text-[#9ea3b2]">
-            <a className="hover:text-white transition-colors py-1" href="#difference" onClick={() => setMenuOpen(false)}>{t('The difference')}</a>
-            <a className="hover:text-white transition-colors py-1" href="#how-it-works" onClick={() => setMenuOpen(false)}>{t('How it works')}</a>
-            <a className="hover:text-white transition-colors py-1" href="#community" onClick={() => setMenuOpen(false)}>{t('Our community')}</a>
+            <Link className="hover:text-white transition-colors py-1" to="/#difference" onClick={() => setMenuOpen(false)}>{t('The difference')}</Link>
+            <Link className="hover:text-white transition-colors py-1" to="/#how-it-works" onClick={() => setMenuOpen(false)}>{t('How it works')}</Link>
+            <Link className="hover:text-white transition-colors py-1" to="/#community" onClick={() => setMenuOpen(false)}>{t('Our community')}</Link>
           </nav>
         )}
       </header>
