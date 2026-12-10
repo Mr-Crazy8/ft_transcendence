@@ -90,7 +90,7 @@ async def edit_post(request: Request, payload: post_content, post_id: int, curre
     new_content = payload.content.strip()
     if new_content == post.content:
         db.refresh(post, attribute_names=["author", "edited_at"])
-        return post
+        return serialize_post(db, post)
 
     post.content = new_content
     post.edited_at = datetime.now(timezone.utc)

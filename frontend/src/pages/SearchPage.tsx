@@ -351,9 +351,8 @@ export default function SearchPage() {
                                                 <div
                                                     key={u.id}
                                                     className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#14151C] border border-[#2A2B35] hover:border-[#3F404E] transition-colors"
-                                                >
-                                                    <Link
-                                                        to={`/profile/${u.id}`}
+                                                >                                                    <Link
+                                                        to={`/profile/${u.username}`}
                                                         className="flex items-center gap-3 min-w-0 flex-1"
                                                     >
                                                         <Avatar

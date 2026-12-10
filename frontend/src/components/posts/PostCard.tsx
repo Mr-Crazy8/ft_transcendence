@@ -4,7 +4,7 @@ import { deletePost, PostApiError, type Post } from '../../api/posts'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { parsePostContentForEdit } from '../../utils/postContent'
 import { renderInlineMarkdown } from '../post/renderInlineMarkdown'
-
+import VerifiedBadge from '../ui/VerifiedBadge'
 type Props = {
   post: Post
   currentUserId: number
@@ -54,6 +54,9 @@ export default function PostCard({ post, currentUserId, onDeleted }: Props) {
           <div>
             <p className="text-[13px] font-medium text-white leading-tight">
               {post.author.username}
+              {post.author.verified && (
+              <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
+              )}
             </p>
             <p className="text-[11px] text-gray-500 mt-0.5">
               {formatDate(post.created_at)}
