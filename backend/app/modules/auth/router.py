@@ -45,7 +45,6 @@ from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-# from modules.interview.models import InterviewSession
 from modules.interview.verification import has_passed_interview
 from rate_limit import limiter
 from io import BytesIO

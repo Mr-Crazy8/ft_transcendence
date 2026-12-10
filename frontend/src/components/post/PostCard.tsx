@@ -4,7 +4,7 @@ import PostActions from './PostActions'
 import PostOwnerControls from './PostOwnerControls'
 import { renderInlineMarkdown } from './renderInlineMarkdown'
 import { useI18n } from '../../i18n'
-
+import VerifiedBadge from '../ui/VerifiedBadge'
 
 // The ONE post card. Used by the feed, explore, search and profile pages.
 // (components/posts/PostCard.tsx is gone.)
@@ -92,6 +92,9 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-medium text-[#F4F4F7]">
                         {post.author.name}
+                        {post.author.verified && (
+                        <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
+                        )}
                     </span>
                     <span aria-hidden="true" className="text-[#5D5E6B]">·</span>
                     <span className="text-[#9E9EA7]">{post.topic}</span>

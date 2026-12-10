@@ -9,7 +9,7 @@ export default function VerifiedBadge({
     variant = 'expert',
     size = 'w-3.5 h-3.5',
 }: VerifiedBadgeProps) {
-    const color = variant === 'expert' ? 'text-[#EAB308]' : 'text-[#38E8A0]'
+    const color = 'text-[#EAB308]'
     const label = variant === 'expert' ? 'Verified Expert' : 'Verified author'
 
 
