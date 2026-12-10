@@ -5,7 +5,8 @@ import { useI18n } from '../../i18n'
 import { getConnections, getIncomingrequests, getOutgoingRequests, sendFriendRequest } from '../../friends/api'
 import Button from '../ui/Button'
 import { useEffect, useState} from "react"
-import { useAuth } from '../../api/api' 
+import { useAuth } from '../../api/api'
+import VerifiedBadge from '../ui/VerifiedBadge'
 
 type AuthorBlockProps = {
     authorId?: number
@@ -95,6 +96,9 @@ export default function AuthorBlock({
                             </Link>
                         ) : (
                             <span className="text-sm font-semibold text-[#F4F4F7]">{name}</span>
+                        )}
+                        {verified && (
+                            <VerifiedBadge variant="author" size="w-3.5 h-3.5"/>
                         )}
                         <span aria-hidden="true" className="text-xs text-[#5D5E6B]">.</span>
                         <span className="text-xs text-[#9E9EA7]">{role}</span>

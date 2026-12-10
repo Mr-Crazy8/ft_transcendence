@@ -162,7 +162,6 @@ export default function PostDetailPage() {
                 />
                 <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
             </div>
-
             <DiscussionSection
                 comments={sortedComments}
                 totalCount={totalCount}
