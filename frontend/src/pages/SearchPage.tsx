@@ -18,6 +18,7 @@ import type {
     SearchType,
     SearchUserItem,
 } from '../types/search'
+import { devError } from '../utils/devLog'
 
 const PAGE_SIZE = 10
 
@@ -143,7 +144,7 @@ export default function SearchPage() {
             const conv = await chatApi.createConversation({ recipient_id: targetUser.id })
             navigate(`/messages?conversation=${conv.id}`)
         } catch (err) {
-            console.error('Could not start conversation:', err)
+            devError('Could not start conversation:', err)
         } finally {
             setMessagingUserId(null)
         }
@@ -350,9 +351,8 @@ export default function SearchPage() {
                                                 <div
                                                     key={u.id}
                                                     className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#14151C] border border-[#2A2B35] hover:border-[#3F404E] transition-colors"
-                                                >
-                                                    <Link
-                                                        to={`/profile/${u.id}`}
+                                                >                                                    <Link
+                                                        to={`/profile/${u.username}`}
                                                         className="flex items-center gap-3 min-w-0 flex-1"
                                                     >
                                                         <Avatar
@@ -407,7 +407,9 @@ export default function SearchPage() {
                                                     key={post.id}
                                                     post={uiPost}
                                                     variant="feed"
+                                                    isOwner={currentUser?.id === post.author.id}
                                                     onClick={() => navigate(`/post/${post.id}`)}
+                                                    onDeleted={() => setReloadKey((k) => k + 1)}
                                                 />
                                             )
                                         })}

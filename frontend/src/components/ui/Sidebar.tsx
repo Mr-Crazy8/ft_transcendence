@@ -1,5 +1,5 @@
 
-import { logout } from '../../api/api'
+import { logout, useAuth, useAuthReady } from '../../api/api'
 import { useEffect, useState, useCallback, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
@@ -43,18 +43,6 @@ function SidebarLink({ to, label, icon, badge, end, onNavigate }: SidebarLinkPro
 
 const iconClass = 'w-4.5 h-4.5 shrink-0'
 
-// async function logout() {
-//     try {
-//         await api('/auth/logout', { method: 'POST' })
-//     } catch (err) {
-//         console.error('Failed to logout', err)
-//     } finally {
-//         setAccessToken(null)
-//         setCurrentUser(null)
-//         window.location.href = '/login'
-//     }
-// }
-
 export default function Sidebar() {
     const { t } = useI18n()
     const { pathname } = useLocation()
@@ -62,6 +50,13 @@ export default function Sidebar() {
     const [menuOpen, setMenuOpen] = useState(false)
     const [unreadMessages, setUnreadMessages] = useState(0)
     const [unreadNotifications, setUnreadNotifications] = useState(0)
+    // The sidebar renders before the session is restored. Firing the chat calls
+    // (or opening the socket) before then produced two 401s and an empty
+    // "Socket error:" in the console on every load, so wait for auth.
+    const authReady = useAuthReady()
+    const user = useAuth()
+    const signedIn = authReady && user !== null
+    const userId = user?.id ?? null
 
     const refreshUnreadMessages = useCallback(() => {
         chatApi.fetchConversations()
@@ -81,36 +76,41 @@ export default function Sidebar() {
     }, [])
 
     useEffect(() => {
+        if (!signedIn) return
         refreshUnreadMessages()
         refreshUnreadNotifications()
-    }, [pathname, refreshUnreadMessages, refreshUnreadNotifications])
+    }, [signedIn, pathname, refreshUnreadMessages, refreshUnreadNotifications])
 
     useEffect(() => {
+        if (!signedIn) return
 
-        
         socketManager.connect()
 
         const handleMessageUpdate = () => refreshUnreadMessages()
+        // Our own sends also arrive as message:new; they never change our unread count.
+        const handleNewMessage = (payload: { sender_id?: number }) => {
+            if (payload?.sender_id !== userId) refreshUnreadMessages()
+        }
         const handleNotificationUpdate = () => refreshUnreadNotifications()
         const handleSocketNotification = () => {
             refreshUnreadNotifications()
             refreshUnreadMessages()
         }
 
-        socketManager.on('message:new', handleMessageUpdate)
+        socketManager.on('message:new', handleNewMessage)
         socketManager.on('unread:update', handleMessageUpdate)
         socketManager.on('notification:new', handleSocketNotification)
         window.addEventListener('notifications:updated', handleNotificationUpdate)
         window.addEventListener('messages:updated', handleMessageUpdate)
 
         return () => {
-            socketManager.off('message:new', handleMessageUpdate)
+            socketManager.off('message:new', handleNewMessage)
             socketManager.off('unread:update', handleMessageUpdate)
             socketManager.off('notification:new', handleSocketNotification)
             window.removeEventListener('notifications:updated', handleNotificationUpdate)
             window.removeEventListener('messages:updated', handleMessageUpdate)
         }
-    }, [refreshUnreadMessages, refreshUnreadNotifications])
+    }, [signedIn, userId, refreshUnreadMessages, refreshUnreadNotifications])
     return (
         <aside className="w-full md:w-64 flex flex-col bg-[#14151C] border-b md:border-b-0 md:border-e border-[#2a2b35] shrink-0 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
             <div className="md:hidden flex justify-end p-2 border-b border-[#2a2b35]">

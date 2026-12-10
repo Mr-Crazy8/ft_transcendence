@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PostCard from "../components/post/PostCard";
 import Avatar from "../components/Avatar";
@@ -8,6 +8,16 @@ import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import { useI18n } from "../i18n";
 import type { Post } from "../types/posts";
 
+// Backend: GET /posts?limit=&offset= (limit max 100), newest first.
+const PAGE_SIZE = 20;
+
+// Append a page, skipping ids we already show (a post published between two
+// page loads shifts the offsets by one; this keeps the list duplicate-free).
+function appendUnique(prev: Post[], next: Post[]): Post[] {
+    const seen = new Set(prev.map((p) => p.id));
+    return [...prev, ...next.filter((p) => !seen.has(p.id))];
+}
+
 export default function FeedPage() {
     const navigate = useNavigate();
     const user = useAuth();
@@ -16,14 +26,21 @@ export default function FeedPage() {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
 
         postApi
-            .feed()
+            .feed(PAGE_SIZE, 0)
             .then((data) => {
-                if (!cancelled) setPosts(data.map(apiPostToPost));
+                if (cancelled) return;
+                setPosts(data.map(apiPostToPost));
+                setOffset(data.length);
+                setHasMore(data.length === PAGE_SIZE);
             })
             .catch((err) => {
                 if (!cancelled) {
@@ -38,6 +55,29 @@ export default function FeedPage() {
             cancelled = true;
         };
     }, []);
+
+    const loadMore = useCallback(() => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        setLoadMoreError(null);
+        postApi
+            .feed(PAGE_SIZE, offset)
+            .then((data) => {
+                setPosts((prev) => appendUnique(prev, data.map(apiPostToPost)));
+                setOffset((o) => o + data.length);
+                setHasMore(data.length === PAGE_SIZE);
+            })
+            .catch((err) => {
+                setLoadMoreError(err instanceof Error ? err.message : "Failed to load posts");
+            })
+            .finally(() => setLoadingMore(false));
+    }, [loadingMore, hasMore, offset]);
+
+    const handleDeleted = (postId: number) => {
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        // One row fewer on the server: keep the next page from skipping a post.
+        setOffset((o) => Math.max(0, o - 1));
+    };
 
     const handleWriteClick = () => {
         if (isFailed) return;
@@ -105,11 +145,31 @@ export default function FeedPage() {
                         key={post.id}
                         post={post}
                         variant="feed"
+                        isOwner={user?.id === post.author.id}
                         onClick={() => navigate(`/post/${post.id}`)}
                         onCommentClick={() => navigate(`/post/${post.id}#comments`)}
+                        onDeleted={handleDeleted}
                     />
                 ))}
             </div>
+
+            {!loading && !error && posts.length > 0 && (
+                <div className="flex flex-col items-center gap-2 py-8">
+                    {loadMoreError && <p className="text-sm text-[#EF4444]">{loadMoreError}</p>}
+                    {hasMore ? (
+                        <button
+                            type="button"
+                            onClick={loadMore}
+                            disabled={loadingMore}
+                            className="rounded-lg border border-[#2A2B35] bg-[#14151C] px-5 py-2 text-sm font-medium text-[#F4F4F7] transition-colors hover:border-[#3F404E] hover:bg-[#1A1B22] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {loadingMore ? t("Loading posts...") : loadMoreError ? t("Retry") : t("Load more")}
+                        </button>
+                    ) : (
+                        <p className="text-xs text-[#5D5E6B]">{t("You're all caught up.")}</p>
+                    )}
+                </div>
+            )}
         </section>
     );
 }

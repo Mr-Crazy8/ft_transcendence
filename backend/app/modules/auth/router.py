@@ -111,7 +111,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
     seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
     if seeing:
-        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
+        raise HTTPException(status_code=409, detail="Email or username Already in Use.")
 
     new_user = user(
         email=data.email,
