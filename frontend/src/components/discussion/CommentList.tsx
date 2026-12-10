@@ -1,21 +1,32 @@
+import { useState } from 'react'
 import CommentItem from './CommentItem'
-import type { Comment } from '../../types/posts'
+import type { Author, CommentNode } from './discussionUtils'
 
 type CommentListProps = {
-    comments: Comment[]
-    postAuthorId?: number
-    onReply: (parentId: number, content: string) => Promise<void>
+    comments: CommentNode[]
+    currentUser: Author | null
+    postAuthorId: number
+    readOnly?: boolean
+    maxDepth?: number
+    onCreate: (content: string, parentId: number | null) => Promise<void>
+    onLike: (commentId: number) => Promise<void>
     onEdit: (commentId: number, content: string) => Promise<void>
     onDelete: (commentId: number) => Promise<void>
 }
 
 export default function CommentList({
     comments,
+    currentUser,
     postAuthorId,
-    onReply,
+    readOnly,
+    maxDepth,
+    onCreate,
+    onLike,
     onEdit,
     onDelete,
 }: CommentListProps) {
+    const [openReplyId, setOpenReplyId] = useState<number | null>(null)
+
     if (comments.length === 0) {
         return (
             <div className="rounded-lg border border-dashed border-[#2A2B35] p-6 text-center text-sm text-[#9E9EA7]">
@@ -30,8 +41,15 @@ export default function CommentList({
                 <CommentItem
                     key={comment.id}
                     comment={comment}
+                    depth={0}
+                    maxDepth={maxDepth}
+                    currentUser={currentUser}
                     postAuthorId={postAuthorId}
-                    onReply={onReply}
+                    readOnly={readOnly}
+                    openReplyId={openReplyId}
+                    onOpenReply={setOpenReplyId}
+                    onCreate={onCreate}
+                    onLike={onLike}
                     onEdit={onEdit}
                     onDelete={onDelete}
                 />

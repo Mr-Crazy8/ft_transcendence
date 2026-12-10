@@ -188,12 +188,14 @@ export default function MessagesPage() {
 
     useEffect(() => {
         if (selectedConversationId === null) return
+        const conversationId = selectedConversationId
         joinedConversationId.current = selectedConversationId
         socketManager.emit('conversation:join', { conversation_id: selectedConversationId })
         chatApi
             .fetchMessages(selectedConversationId)
             .then((history) => {
                 // GET .../messages also writes the read receipts server-side.
+                if (joinedConversationId.current !== conversationId) return
                 setMessages(history)
                 setConversations((prev) =>
                     prev.map((c) => (c.id === selectedConversationId ? { ...c, unread_count: 0 } : c))

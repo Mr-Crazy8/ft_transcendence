@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from databases import get_db
 from modules.auth.models import user as User
 from modules.auth.session import get_current_user, require_not_failed
@@ -127,7 +128,17 @@ async def mark_notification_as_read(request: Request, notification_id: int, db: 
 @router.post("/conversations", response_model=ConversationResponse)
 @limiter.limit("20/minute")
 async def create_conversation(request: Request, payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
-    conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
+    
+    if db.get(User, payload.recipient_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
+    try:
+        conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipient not found.")
+    
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
     return ConversationResponse(
         id=conversation.id,

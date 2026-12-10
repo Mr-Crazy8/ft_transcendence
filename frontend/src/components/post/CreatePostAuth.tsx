@@ -1,5 +1,5 @@
 import type { AuthUser } from "../../api/api";
-import Avatar from "../ui/Avatar";
+import Avatar from "../Avatar";
 import VerifiedBadge from "../ui/VerifiedBadge";
 
 interface CreatePostAuthorStripProps {
