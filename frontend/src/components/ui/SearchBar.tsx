@@ -80,7 +80,7 @@ export default function SearchBar() {
             setLoading(false)
             setActiveIndex(-1)
             return
-        }
+        }  
 
         const controller = new AbortController()
         setLoading(true)
