@@ -2,7 +2,7 @@
 // (components/post/PostCard.tsx), with variant="profile" so the full body shows.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import PostCard from "../post/PostCard";
+import PostCard from "./PostCard";
 import { apiPostToPost, postApi } from "../../api/postApi";
 import type { Post } from "../../types/posts";
 
