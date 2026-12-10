@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { deletePost, PostApiError, type Post } from '../../api/posts'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { parsePostContentForEdit } from '../../utils/postContent'
-import { renderInlineMarkdown } from '../post/renderInlineMarkdown'
+import { renderInlineMarkdown } from './renderInlineMarkdown'
 
 type Props = {
   post: Post
@@ -15,7 +15,7 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export default function PostCard({ post, currentUserId, onDeleted }: Props) {
+export default function ProfilePostCard({ post, currentUserId, onDeleted }: Props) {
   const location = useLocation()
   const { isFailed } = useInterviewCooldown()
   const owns = post.author.id === currentUserId

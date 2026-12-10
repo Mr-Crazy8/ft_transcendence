@@ -1,9 +1,6 @@
-// ── NEW FILE: frontend/src/components/posts/PostsFeed.tsx
-// ── CHANGED: ported from abrami's src/components/posts/PostsFeed.tsx.
-//    Accent #6663FD -> our #6C63FF. Otherwise identical.
 import { useEffect, useState } from "react";
 import { listUserPosts, listPosts, type Post } from "../../api/posts";
-import PostCard from "./PostCard";
+import ProfilePostCard from "./ProfilePostCard";
 
 type Props = { currentUserId: number; username?: string; refreshKey?: number; onCountChange?: (count: number) => void}
 
@@ -86,7 +83,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   return (
     <div className="space-y-4">
         {posts.map((post) => (
-            <PostCard key={post.id} post={post} currentUserId={currentUserId} onDeleted={handleDeleted} />
+            <ProfilePostCard key={post.id} post={post} currentUserId={currentUserId} onDeleted={handleDeleted} />
         ))}
     </div>
   )
