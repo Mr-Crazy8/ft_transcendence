@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../api/datetime";
 import { chatApi } from "../../api/chatApi";
 import { useI18n } from "../../i18n";
+import { devError } from "../../utils/devLog";
 
 type ConnectionCardProps = {
     person: Person;
@@ -29,7 +30,7 @@ export function ConnectionCard({
                 const conv = await chatApi.createConversation({ recipient_id: person.id });
                 navigate(`/messages?conversation=${conv.id}`);
             } catch (err) {
-                console.error("Could not start conversation:", err);
+                devError("Could not start conversation:", err);
             } finally {
                 setOpeningChat(false);
             }

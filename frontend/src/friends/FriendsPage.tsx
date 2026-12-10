@@ -11,6 +11,7 @@ import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "../i18n";
+import { devError } from "../utils/devLog";
 
 export function FriendsPage()
 {
@@ -35,9 +36,9 @@ export function FriendsPage()
         getCurrentUser().then(setCurrentUser).catch(() =>
             setUserError(t("Could not load your account")));
         getConnections().then(setConnections)
-        .catch((error) => console.error("Could not load connections: ", error));
+        .catch((error) => devError("Could not load connections: ", error));
         getIncomingrequests().then(setFriendships)
-        .catch((error) => console.error("Could not load incoming requests:", error));
+        .catch((error) => devError("Could not load incoming requests:", error));
         void loadSentRequests();
     }, []);
     const receivedRequests = useMemo(() => {

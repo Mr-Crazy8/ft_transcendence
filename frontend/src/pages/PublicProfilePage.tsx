@@ -12,6 +12,7 @@ import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 import { getConnections, getOutgoingRequests, getIncomingrequests, sendFriendRequest } from '../friends/api'
 import type { PublicUserProfile } from '../types/search'
+import { devError } from '../utils/devLog'
 
 type FriendStatus = 'loading' | 'none' | 'sent' | 'friend' | 'incoming'
 
@@ -106,7 +107,7 @@ export default function PublicProfilePage() {
             const conv = await chatApi.createConversation({ recipient_id: profile.id })
             navigate(`/messages?conversation=${conv.id}`)
         } catch (err) {
-            console.error('Could not start conversation:', err)
+            devError('Could not start conversation:', err)
         } finally {
             setOpeningChat(false)
         }

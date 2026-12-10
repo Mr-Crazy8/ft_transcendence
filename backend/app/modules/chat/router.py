@@ -71,7 +71,13 @@ async def get_conversation(conversation_id: int, db: Session = Depends(get_db), 
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
-async def get_conversation_messages(conversation_id: int, limit: int = 50, offset: int = 0, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+async def get_conversation_messages(
+    conversation_id: int,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0, le=1_000_000),  # upper bound stops BIGINT overflow at the DB
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     messages = MessageService.get_history(db, conversation_id, limit, offset)
@@ -174,4 +180,3 @@ async def create_conversation(request: Request, payload: ConversationCreate, db:
 #- Service call: NotificationService.mark_read(db, notification_id, current_user.id)
 #- Logic: If the service returns None (it doesn't exist or belongs to someone else), raise HTTPException(status.HTTP_404_NOT_FOUND).
 #- Response: The updated Notification object.
-

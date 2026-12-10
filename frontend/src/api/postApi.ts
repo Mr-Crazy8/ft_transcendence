@@ -80,6 +80,7 @@ export function apiPostToPost(api: ApiPost): Post {
         body: parsedBody.length > 0 ? parsedBody : [{ type: "paragraph", text: excerptSource }],
         likes: api.like_count,
         comments: api.comment_count,
+        edited: Boolean(api.edited_at),
     };
 }
 
@@ -119,7 +120,10 @@ export const postApi = {
 
     update: (id: number, content: string) => client.patch<ApiPost>(`/posts/${id}`, { content }),
 
-    userPosts: (username: string) => client.get<ApiPost[]>(`/posts/user/${username}`),
+    userPosts: (username: string, limit = 50, offset = 0) =>
+        client.get<ApiPost[]>(`/posts/user/${encodeURIComponent(username)}?limit=${limit}&offset=${offset}`),
+
+    remove: (id: number) => client.delete<null>(`/posts/${id}`),
 
     comments: (postId: number) => client.get<ApiComment[]>(`/posts/${postId}/comments?limit=200`),
     

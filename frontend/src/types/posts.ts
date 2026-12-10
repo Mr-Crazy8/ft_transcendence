@@ -24,6 +24,8 @@ export interface Post {
     body: PostBlock[]
     likes: number
     comments: number
+    /** true when the author edited the post after publishing */
+    edited?: boolean
 }
 
 
