@@ -73,7 +73,7 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#2A2E3D] bg-[#181A24] text-[10px] font-semibold tracking-wider text-gray-200">
                                 {post.author.initials}
                             </span>
-                            {post.author.name}
+                            
                             {post.author.verified && (
                                 <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                             )}
