@@ -1,8 +1,9 @@
 import math
 from datetime import datetime
-from sqlalchemy import select, func, update
+from sqlalchemy import select, func, update, exists, literal, DateTime, Integer
+from sqlalchemy.dialects import postgresql, sqlite
 from socket_manager import sio
-from modules.chat.models import Conversation, ConversationParticipant, Message, Notification
+from modules.chat.models import Conversation, ConversationParticipant, Message, MessageRead, Notification
 
 
 #ConversationService
@@ -84,22 +85,66 @@ class MessageService:
 
 
     @staticmethod
-    def mark_read(db, conversation_id, user_id):
-        db.execute(update(Message).where(
+    def participant_ids(db, conversation_id) -> list[int]:
+        return list(db.scalars(
+            select(ConversationParticipant.user_id).where(
+                ConversationParticipant.conversation_id == conversation_id
+            )
+        ).all())
+
+    @staticmethod
+    def _unread_condition(conversation_id, user_id):
+        """Messages in the conversation, sent by someone else, with no read receipt from user_id."""
+        already_read = exists().where(
+            MessageRead.message_id == Message.id,
+            MessageRead.user_id == user_id,
+        )
+        return (
             Message.conversation_id == conversation_id,
             Message.sender_id != user_id,
-            Message.is_read.is_(False),
-            ).values(is_read=True)
+            ~already_read,
         )
+
+    @staticmethod
+    def mark_read(db, conversation_id, user_id, up_to_message_id: int | None = None) -> int:
+        """Write a MessageRead row for every unread message (optionally up to a message id).
+
+        Idempotent: running it twice, or from two tabs at once, never duplicates rows.
+        Returns how many messages were newly marked as read.
+        """
+        conditions = list(MessageService._unread_condition(conversation_id, user_id))
+        if up_to_message_id is not None:
+            conditions.append(Message.id <= up_to_message_id)
+
+        now = datetime.utcnow()
+        source = select(
+            Message.id,
+            literal(user_id, Integer),
+            literal(now, DateTime),
+        ).where(*conditions)
+
+        dialect = db.get_bind().dialect.name
+        if dialect == "postgresql":
+            stmt = postgresql.insert(MessageRead).from_select(
+                ["message_id", "user_id", "read_at"], source
+            ).on_conflict_do_nothing()
+        elif dialect == "sqlite":
+            stmt = sqlite.insert(MessageRead).from_select(
+                ["message_id", "user_id", "read_at"], source
+            ).on_conflict_do_nothing()
+        else:  # pragma: no cover - only postgres (prod) and sqlite (tests) are used
+            from sqlalchemy import insert
+            stmt = insert(MessageRead).from_select(["message_id", "user_id", "read_at"], source)
+
+        result = db.execute(stmt)
         db.commit()
+        return result.rowcount or 0
 
     @staticmethod
     def unread_count(db, conversation_id, user_id):
         return db.scalar(
             select(func.count(Message.id)).where(
-                Message.conversation_id == conversation_id,
-                Message.sender_id != user_id,
-                Message.is_read.is_(False),
+                *MessageService._unread_condition(conversation_id, user_id)
             )
         ) or 0
 

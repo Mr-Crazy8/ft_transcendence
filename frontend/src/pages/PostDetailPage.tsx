@@ -1,10 +1,11 @@
 // REPLACES: frontend/src/pages/PostDetailPage.tsx
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";
 import ArticleBody from "../components/post/ArticleBody";
 import AuthorBlock from "../components/post/AuthorBlock";
 import PostActions from "../components/post/PostActions";
+import PostOwnerControls from "../components/post/PostOwnerControls";
 import DiscussionSection from "../components/discussion/DiscussionSection";
 import {
     buildTree,
@@ -28,7 +29,8 @@ function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode
 
 export default function PostDetailPage() {
     const { postId: paramPostId } = useParams<{ postId: string }>();
-    const { hash, pathname } = useLocation();
+    const { hash } = useLocation();
+    const navigate = useNavigate();
     const postId = paramPostId && !Number.isNaN(Number(paramPostId)) ? Number(paramPostId) : undefined;
     const authUser = useAuth();
     const { isFailed } = useInterviewCooldown();
@@ -138,14 +140,12 @@ export default function PostDetailPage() {
             <div>
                 <div className="flex items-center justify-between gap-4">
                     <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
-                    {isOwner && !isFailed && (
-                        <Link
-                            to={`/post/${post.id}/edit`}
-                            state={{ from: pathname }}
-                            className="px-3 py-1.5 text-xs font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors shrink-0"
-                        >
-                            Edit post
-                        </Link>
+                    {isOwner && (
+                        <PostOwnerControls
+                            postId={post.id}
+                            size="md"
+                            onDeleted={() => navigate("/feed", { replace: true })}
+                        />
                     )}
                 </div>
                 <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">
@@ -162,7 +162,6 @@ export default function PostDetailPage() {
                 />
                 <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
             </div>
-
             <DiscussionSection
                 comments={sortedComments}
                 totalCount={totalCount}

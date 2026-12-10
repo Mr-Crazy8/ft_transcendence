@@ -6,6 +6,7 @@ import { useAuth } from "../api/api"
 import type { NotificationResponse } from "../types/api"
 import { parseServerDate, timeAgo } from "../api/datetime"
 import { useI18n } from "../i18n"
+import { devError } from "../utils/devLog"
 
 const PAGE_SIZE = 7
 
@@ -121,7 +122,7 @@ export default function NotificationSection() {
             }
             setError(null)
         }).catch((err) => {
-            console.error('Could not load notifications:', err)
+            devError('Could not load notifications:', err)
             if (!cancelled) setError(t('Could not load notifications.'))
         }).finally(() => {
             if (!cancelled) setLoading(false)    
@@ -146,7 +147,7 @@ export default function NotificationSection() {
                 setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true})))
             }
         } catch (err) {
-            console.error('Could not mark all notifications as read:', err)
+            devError('Could not mark all notifications as read:', err)
         }
     }
 
@@ -165,7 +166,7 @@ export default function NotificationSection() {
                 setNotifications((prev) => prev.map((n) => (n.id === id ? {...n, is_read: true} : n)))
             }
         } catch (err) {
-            console.error('Could not mark notification as read:', err)
+            devError('Could not mark notification as read:', err)
         }
     }
 
@@ -207,7 +208,7 @@ export default function NotificationSection() {
                 )
             navigate(match ? `/messages?conversation=${match.id}` : '/messages')
         } catch (err) {
-            console.error('Could not open conversation from notification:', err)
+            devError('Could not open conversation from notification:', err)
             navigate('/messages')
         }
     }

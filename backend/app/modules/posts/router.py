@@ -52,7 +52,7 @@ def get_post(post_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Post not found")
     response = post_response.model_validate(post)
     response.author.verified = has_passed_interview(db, post.author_id)
-    return serialize_post(fd, post)
+    return serialize_post(db, post)
 
 @router.get("/user/{username}", response_model=list[post_response])
 def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0)):
@@ -90,7 +90,7 @@ async def edit_post(request: Request, payload: post_content, post_id: int, curre
     new_content = payload.content.strip()
     if new_content == post.content:
         db.refresh(post, attribute_names=["author", "edited_at"])
-        return post
+        return serialize_post(db, post)
 
     post.content = new_content
     post.edited_at = datetime.now(timezone.utc)

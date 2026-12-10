@@ -46,9 +46,22 @@ class Message(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
     sender_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"))
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # LEGACY: one boolean cannot say *who* read the message. Read state now
+    # lives in MessageRead (one row per reader). The column is kept only so old
+    # rows / the seed script keep working; nothing reads it any more.
     is_read: Mapped[bool] = mapped_column(Boolean,  default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+
+
+class MessageRead(Base):
+    """Durable per-user read receipt: user `user_id` has read message `message_id`."""
+    __tablename__ = "message_reads"
+    __table_args__ = (Index("ix_message_reads_user_id", "user_id"),)
+
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), primary_key=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
 class Notification(Base):
     __tablename__ = "notifications"

@@ -40,6 +40,7 @@ from modules.chat.models import (  # noqa: E402
     Conversation,
     ConversationParticipant,
     Message,
+    MessageRead,
     Notification,
 )
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
@@ -410,15 +411,19 @@ def seed_chats(db, users: dict[str, User]) -> None:
                 continue
 
             ts = ago_naive(minutes=mins_ago)
-            db.add(
-                Message(
-                    conversation_id=conv.id,
-                    sender_id=sender_id,
-                    content=text,
-                    is_read=is_read,
-                    created_at=ts,
-                )
+            msg = Message(
+                conversation_id=conv.id,
+                sender_id=sender_id,
+                content=text,
+                is_read=is_read,
+                created_at=ts,
             )
+            db.add(msg)
+            if is_read:
+                # Read state lives in message_reads (one row per reader).
+                db.flush()
+                reader_name = u2_name if sender_name == u1_name else u1_name
+                db.add(MessageRead(message_id=msg.id, user_id=users[reader_name].id, read_at=ts))
             if latest_ts is None or ts > latest_ts:
                 latest_ts = ts
             msgs_created += 1
