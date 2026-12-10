@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import ConversationListPane, { conversationName } from '../components/chat/ConversationListPane'
 import MessageBubble, { type ChatMessage } from '../components/chat/MessageBubble'
 import MessageComposer from '../components/chat/MessageComposer'
+import TypingIndicator from '../components/chat/TypingIndicator'
+import { useTypingEmitter, useTypingUsers } from '../hooks/useTyping'
 import { chatApi } from '../api/chatApi'
 import { socketManager } from '../api/socket'
 import { useOnlineUsers } from '../api/presence'
@@ -61,6 +63,9 @@ export default function MessagesPage() {
     const joinedConversationId = useRef<number | null>(null)
     const conversationsRef = useRef<ConversationResponse[]>([])
     const isFailed = user?.interview_status === 'failed'
+    // Typing indicator: what we send, and who else is typing in the open conversation.
+    const typingEmitter = useTypingEmitter(isFailed ? null : selectedConversationId)
+    const typingUserIds = useTypingUsers(selectedConversationId, currentUserId)
 
     const loadConversations = useCallback(() => {
         chatApi
@@ -90,7 +95,6 @@ export default function MessagesPage() {
     useEffect(() => {
         if (currentUserId === null) return
         socketManager.connect()
-        setConnected(socketManager.isConnected())
 
         const handleNewMessage = (msg: ServerMessage) => {
             if (!msg || typeof msg.conversation_id !== 'number') return
@@ -286,6 +290,9 @@ export default function MessagesPage() {
         : []
     const isPeerOnline = otherParticipants.some((p) => onlineUsers.has(p.user_id))
     const conversationMessages = messages.filter((msg) => msg.conversation_id === selectedConversationId)
+    const typingNames = typingUserIds.map(
+        (id) => otherParticipants.find((p) => p.user_id === id)?.username ?? t('Someone')
+    )
 
     return (
         <div className="flex flex-col md:flex-row h-[calc(100vh-4rem)] overflow-hidden -mx-4 sm:-mx-6">
@@ -358,6 +365,8 @@ export default function MessagesPage() {
                     </div>
                 )}
 
+                {selectedConversationId && <TypingIndicator names={typingNames} />}
+
                 {selectedConversationId && (
                     <div className="shrink-0">
                         {isFailed ? (
@@ -365,7 +374,12 @@ export default function MessagesPage() {
                                 {t('Read-only mode: pass the verification interview to send messages.')}
                             </div>
                         ) : (
-                            <MessageComposer onSendMessage={handleSend} />
+                            <MessageComposer
+                                key={selectedConversationId}
+                                onSendMessage={handleSend}
+                                onTyping={typingEmitter.ping}
+                                onStopTyping={typingEmitter.stop}
+                            />
                         )}
                     </div>
                 )}
