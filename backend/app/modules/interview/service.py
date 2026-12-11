@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 from modules.auth.models import user as User
 from modules.interview.failure_service import (
     assert_can_retake,
-    normalize_utc,
-    record_failure,
-    record_pass,
+    # normalize_utc,
+    # record_failure,
+    # record_pass,
 )
 # EDIT: import evaluate_answers
 from modules.interview.ai_service import generate_questions, evaluate_answers
@@ -92,37 +92,10 @@ def submit_answer(
         ).count()
         failure_payload: dict = {}
         if answer_count == 3:
-            questions = (
-                db.query(Question)
-                .filter(Question.session_id == interview.id)
-                .order_by(Question.order)
-                .all()
-            )
-            qa_pairs = [(q.question_text, q.answer.answer_text) for q in questions if q.answer is not None]
-            evaluation = evaluate_answers(interview.field, qa_pairs)
-            passed = bool(evaluation["passed"]) if isinstance(evaluation, dict) else bool(evaluation)
-            interview.status = "passed" if passed else "failed"
+            interview.status = "completed"
             interview.finished_at = datetime.now(timezone.utc)
-            session_status = interview.status
-            if passed:
-                record_pass(db, user_id)
-            else:
-                updated_user = record_failure(
-                    db,
-                    user_id,
-                    feedback=evaluation.get("feedback") if isinstance(evaluation, dict) else None,
-                    reason=evaluation.get("reason") if isinstance(evaluation, dict) else None,
-                )
-                retry_after = normalize_utc(updated_user.interview_retry_after)
-                failure_payload = {
-                    "retry_after": retry_after.isoformat() if retry_after else None,
-                    "fail_count": int(updated_user.interview_fail_count or 0),
-                    "feedback": updated_user.interview_last_feedback or [],
-                    "reason": updated_user.interview_last_reason,
-                }
-        else:
-            session_status = interview.status
-            db.commit()
+        session_status = interview.status
+        db.commit()
     except (SQLAlchemyError, HTTPException):
         db.rollback()
         raise
@@ -131,5 +104,56 @@ def submit_answer(
         "message": "Answer saved",
         "session_status": session_status,
         "answer": answer,
-        **failure_payload,
+        # **failure_payload,
     }
+    #         questions = (
+    #             db.query(Question)
+    #             .filter(Question.session_id == interview.id)
+    #             .order_by(Question.order)
+    #             .all()
+    #         )
+    #         qa_pairs = [(q.question_text, q.answer.answer_text) for q in questions if q.answer is not None]
+    #         evaluation = evaluate_answers(interview.field, qa_pairs)
+    #         passed = bool(evaluation["passed"]) if isinstance(evaluation, dict) else bool(evaluation)
+    #         interview.status = "passed" if passed else "failed"
+    #         interview.finished_at = datetime.now(timezone.utc)
+    #         session_status = interview.status
+    #         if passed:
+    #             record_pass(db, user_id)
+    #         else:
+    #             updated_user = record_failure(
+    #                 db,
+    #                 user_id,
+    #                 feedback=evaluation.get("feedback") if isinstance(evaluation, dict) else None,
+    #                 reason=evaluation.get("reason") if isinstance(evaluation, dict) else None,
+    #             )
+    #             retry_after = normalize_utc(updated_user.interview_retry_after)
+    #             failure_payload = {
+    #                 "retry_after": retry_after.isoformat() if retry_after else None,
+    #                 "fail_count": int(updated_user.interview_fail_count or 0),
+    #                 "feedback": updated_user.interview_last_feedback or [],
+    #                 "reason": updated_user.interview_last_reason,
+    #             }
+    #     else:
+    #         session_status = interview.status
+    #         db.commit()
+def get_feedback_input(
+    db: Session, user_id: int, session_id: int
+) -> tuple[str, list[tuple[str, str]]]:
+    interview = get_session(db, user_id, session_id)
+
+    if interview.status != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail="Complete the practice interview before requesting feedback.",
+        )
+
+    qa_pairs = [
+        (question.question_text, question.answer.answer_text)
+        for question in interview.questions
+        if question.answer is not None
+    ]
+    if len(qa_pairs) != 3:
+        raise HTTPException(status_code=409, detail="This interview needs three saved answers.")
+
+    return interview.field, qa_pairs

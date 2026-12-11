@@ -19,7 +19,7 @@ export type SessionOut = {
     user_id: number
     field: string
     // EDIT: added 'failed'
-    status: 'in_progress' | 'passed' | 'failed'
+    status: 'in_progress' | 'passed' | 'failed' | 'completed'
     started_at: string
     finished_at: string | null
     questions: QuestionOut[]
@@ -27,7 +27,7 @@ export type SessionOut = {
 
 export type SessionResultOut = {
     message: string
-    session_status: 'in_progress' | 'passed' | 'failed'
+    session_status: 'in_progress' | 'passed' | 'failed' | 'completed'
     answer: AnswerOut
     retry_after?: string | null
     fail_count?: number | null

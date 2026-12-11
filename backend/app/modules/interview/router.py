@@ -13,9 +13,45 @@ from modules.interview.schemas import (
 )
 from modules.interview import service
 from modules.interview.failure_service import get_interview_status
+import asyncio
+import json
+from contextlib import aclosing
+
+from fastapi.responses import StreamingResponse
+from modules.interview.ai_service import stream_feedback 
+#check this ;
 
 
 router = APIRouter(prefix="/interview", tags=["Interview"])
+
+@router.get("/sessions/{session_id}/feedback/stream")
+@limiter.limit("3/minute")
+def feedback_stream(
+    request: Request,
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        field, qa_pairs = service.get_feedback_input(db, current_user.id, session_id)
+    finally:
+        db.close()
+
+    async def events():
+        try:
+            async with asyncio.timeout(25), aclosing(stream_feedback(field, qa_pairs)) as chunks:
+                async for text in chunks:
+                    yield f"event: delta\ndata: {json.dumps({'text': text})}\n\n"
+        except Exception:
+            yield 'event: error\ndata: {"message":"AI feedback is unavailable. Your answers are saved."}\n\n'
+        else:
+            yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/status", response_model=InterviewStatusOut)

@@ -168,7 +168,14 @@ export default function InterviewPage() {
             </section>
         )
     }
-
+    if(session.status === 'completed') {
+        return(
+            <section className="mx-auto max-w-3xl py-8">
+                <SectionHeader title="Practice complete" />
+                <p>Your three answers have been saved.</p>
+            </section>
+        )
+    }
     const questions = session.questions
     const currentQuestion = questions[currentStep]
     const progress = (currentStep + 1) / questions.length
@@ -185,6 +192,10 @@ export default function InterviewPage() {
         setSubmitting(true)
         try {
             const res = await interviewApi.submitAnswer(session.id, currentQuestion.id, trimmed)
+            if(res.session_status === 'completed') {
+                setSession({...session, status: 'completed'})
+                return
+            }
             if (res.session_status === 'passed') {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY)
                 await loadCurrentUser()

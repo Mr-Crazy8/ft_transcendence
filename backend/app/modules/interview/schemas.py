@@ -1,12 +1,18 @@
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
+from typing import Literal
 
 class OrderLine(BaseModel):
     quantity: int 
 # to know the number of question that responde by user 
 
 class StartSessionRequest(BaseModel):
-    field: str
+    field: Literal[
+        "Engineering & Technology",
+        "Product & Design",
+        "Data Science & AI",
+        "Business & Strategy",
+    ]
 
 class SubmitAnswerRequest(BaseModel):
     question_id: int
