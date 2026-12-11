@@ -18,6 +18,7 @@ import {
 import type { Author, CommentNode, CommentSort, FlatComment } from "../components/discussion/discussionUtils";
 import { apiCommentToFlat, apiPostToPost, postApi } from "../api/postApi";
 import { useAuth } from "../api/api";
+import { expertiseLabel } from "../api/functions";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import { getInitials } from "../components/ui/Avatar";
 import type { Post } from "../types/posts";
@@ -48,7 +49,7 @@ export default function PostDetailPage() {
                       id: authUser.id,
                       username: authUser.username,
                       initials: getInitials(authUser.username),
-                      title: authUser.expertise ?? undefined,
+                      title: expertiseLabel(authUser.expertise) || undefined,
                       verified: Boolean(authUser.interview_passed),
                       avatarUrl: authUser.avatar_url,
                   }
@@ -129,14 +130,14 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Loading post...</p></section>;
-    if (error) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
-    if (!post) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Post not found.</p></section>;
+    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Loading post...</p></section>;
+    if (error) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
+    if (!post) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Post not found.</p></section>;
 
     const isOwner = authUser?.id === post.author.id;
 
     return (
-        <section className="mx-auto max-w-3xl space-y-12 py-8">
+        <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
                 <div className="flex items-center justify-between gap-4">
                     <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
@@ -160,7 +161,9 @@ export default function PostDetailPage() {
                     verified={post.author.verified}
                     key={post.author.id}
                 />
-                <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                <div className="mt-6">
+                    <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                </div>
             </div>
             <DiscussionSection
                 comments={sortedComments}

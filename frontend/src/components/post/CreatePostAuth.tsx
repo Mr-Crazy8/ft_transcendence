@@ -10,17 +10,17 @@ export default function CreatePostAuthorStrip({ user, topic }: CreatePostAuthorS
   const displayName = user?.username ?? "Anonymous";
 
   return (
-    <div className="flex items-center gap-3 mb-8">
+    <div className="flex items-center gap-3 mb-6">
       <Avatar name={displayName} src={user?.avatar_url} size="w-8 h-8" />
-      <div className="flex items-center gap-2 text-xs">
-        <span className="font-medium text-white">{displayName}</span>
-        <span className="text-[#63687b]">·</span>
-        <span className="text-[#8c92a4]">{topic}</span>
+      <div className="flex items-center gap-1.5 text-xs">
+        <span className="font-medium text-[#F4F4F7]">{displayName}</span>
         {user?.interview_passed && (
-          <span className="ml-0.5" title="Verified Expert">
+          <span className="inline-flex items-center" title="Verified Expert">
             <VerifiedBadge variant="expert" size="w-3.5 h-3.5" />
           </span>
         )}
+        <span className="text-[#5D5E6B]">·</span>
+        <span className="text-[#9E9EA7]">{topic}</span>
       </div>
     </div>
   );

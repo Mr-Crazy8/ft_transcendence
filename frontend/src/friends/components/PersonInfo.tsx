@@ -1,4 +1,5 @@
 import type { Person } from "../types/friends";
+import { expertiseLabel } from "../../api/functions";
 import { useI18n } from "../../i18n";
 
 export type PersonInfoProps = {
@@ -8,7 +9,7 @@ export type PersonInfoProps = {
 export function PersonInfo({ person }: PersonInfoProps) {
   const { t } = useI18n();
   const initials = person.username.slice(0, 2).toUpperCase();
-  const subtitle = [person.role, person.organization].filter(Boolean).join(" · ") || person.expertise;
+  const subtitle = [person.role, person.organization].filter(Boolean).join(" · ") || (person.expertise ? t(expertiseLabel(person.expertise)) : "");
 
   return (
     <div className="flex items-center space-x-3.5">

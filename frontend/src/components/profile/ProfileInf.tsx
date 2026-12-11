@@ -32,7 +32,9 @@ export default function ProfileInfoCard({ user, postCount }: Props) {
                 </svg>
               </span>
             </div>
-            <p className="text-[14px] text-gray-300 font-normal">{t(expertiseLabel(user.expertise))}</p>
+            {user.expertise && (
+              <p className="text-[14px] text-gray-300 font-normal">{t(expertiseLabel(user.expertise))}</p>
+            )}
             <p className="text-[12px] text-gray-500 font-normal"><bdi>{handle}</bdi> · {t('Joined October 2026')}</p>
           </div>
         </div>

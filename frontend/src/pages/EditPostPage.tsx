@@ -60,7 +60,7 @@ export default function EditPostPage() {
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-3xl py-8">
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4">
         <p className="text-sm text-[#9E9EA7]">Loading post...</p>
       </section>
     );
@@ -68,7 +68,7 @@ export default function EditPostPage() {
 
   if (error || !apiPost || !parsed) {
     return (
-      <section className="mx-auto max-w-3xl py-8 space-y-4">
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4 space-y-4">
         <p className="text-sm text-[#EF4444]">{error ?? "Post not found."}</p>
         <Link
           to="/feed"
@@ -82,7 +82,7 @@ export default function EditPostPage() {
 
   if (user && apiPost.author.id !== user.id) {
     return (
-      <section className="mx-auto max-w-3xl py-8 space-y-4">
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4 space-y-4">
         <p className="text-sm text-[#EF4444]">
           You don&apos;t have permission to edit this post.
         </p>

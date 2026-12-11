@@ -100,12 +100,13 @@ export default function AuthorBlock({
                         {verified && (
                             <VerifiedBadge variant="author" size="w-3.5 h-3.5"/>
                         )}
-                        <span aria-hidden="true" className="text-xs text-[#5D5E6B]">.</span>
-                        <span className="text-xs text-[#9E9EA7]">{role}</span>
+                        {role && (
+                            <>
+                                <span aria-hidden="true" className="text-xs text-[#5D5E6B]">·</span>
+                                <span className="text-xs text-[#9E9EA7]">{t(role)}</span>
+                            </>
+                        )}
                     </div>
-                    {verified && (
-                        <p className="text-[11.5px] text-[#5D5DE6B]">{t('Verified via AI')}</p>
-                    )}
                 </div>
             </div>
             {canConnect && (

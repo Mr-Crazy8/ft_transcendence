@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from modules.auth.models import user as User
 from modules.interview.failure_service import (
     assert_can_retake,
+    normalize_expertise_key,
     normalize_utc,
     record_failure,
     record_pass,
@@ -20,6 +21,9 @@ def start_session(db: Session, user_id: int, field: str) -> InterviewSession:
         raise HTTPException(status_code=404, detail="User not found")
     assert_can_retake(db_user)
     try:
+        normalized_expertise = normalize_expertise_key(field)
+        if normalized_expertise:
+            db_user.expertise = normalized_expertise
         # generate three questions
         question_texts = generate_questions(field)
         # create the interview
@@ -105,7 +109,7 @@ def submit_answer(
             interview.finished_at = datetime.now(timezone.utc)
             session_status = interview.status
             if passed:
-                record_pass(db, user_id)
+                record_pass(db, user_id, expertise=interview.field)
             else:
                 updated_user = record_failure(
                     db,
