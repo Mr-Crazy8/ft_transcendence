@@ -54,7 +54,7 @@ class user(Base):
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    expertise: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    expertise: Mapped[str] = mapped_column(String(40), nullable=True)
     bio: Mapped[str | None] = mapped_column(String(300), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)

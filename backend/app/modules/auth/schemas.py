@@ -11,10 +11,10 @@ from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, sel
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 class user_create(BaseModel):
-    username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$",max_length=20)
+    username: str=Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$",max_length=20)
     email: Email
     password: str=Field(min_length=8, max_length=72)
-    expertise: str | None = Field(default=None, max_length=20)
+    expertise: str = Field(default=None, max_length=20)
 
     @field_validator("password")
     @classmethod
@@ -34,7 +34,7 @@ class user_create(BaseModel):
     # check about bcrypt max password
 
 class update_username(BaseModel):
-    username: str = Field(min_length=3, pattern=r"^\S(?:.*\S)?$", max_length=20)
+    username: str = Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$", max_length=20)
 
 
 class update_bio(BaseModel):
