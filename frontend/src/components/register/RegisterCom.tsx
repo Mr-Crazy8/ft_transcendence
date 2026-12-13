@@ -6,13 +6,11 @@ import { useI18n } from '../../i18n'
 import AuthInput from '../login/AuthInput'
 import AuthLinks from '../login/AuthLink'
 import Signin from '../Signin'
+import type { RegisterForm } from '../../types/forms'
 
 export default function RegisterCom() {
   const { t } = useI18n()
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [verifyPassword, setVerifyPassword] = useState('')
+  const [form, setForm] = useState<RegisterForm>({ username: '', email: '', password: '', verifyPassword: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +20,7 @@ export default function RegisterCom() {
     e.preventDefault()
     setError(null)
 
-    if (password !== verifyPassword) {
+    if (form.password !== form.verifyPassword) {
       setError(t('Passwords do not match.'))
       return
     }
@@ -33,7 +31,7 @@ export default function RegisterCom() {
       const res = await api('/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify({ username: form.username, email: form.email, password: form.password }),
       })
 
       if (!res.ok) {
@@ -69,30 +67,37 @@ export default function RegisterCom() {
             id="username"
             label="Username"
             type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
             placeholder="e.g. maya_chen"
             autoComplete="username"
+            required
+            minLength={3}
+            maxLength={20}
+            pattern="[A-Za-z0-9_-]+"
           />
 
           <AuthInput
             id="email"
             label="Email address"
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="you@example.com"
             autoComplete="email"
+            required
           />
 
           <AuthInput
             id="password"
             label="Password"
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="Create a strong password"
             autoComplete="new-password"
+            required
+            minLength={8}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
@@ -101,10 +106,12 @@ export default function RegisterCom() {
             id="verifyPassword"
             label="Verify Password"
             type="password"
-            value={verifyPassword}
-            onChange={(e) => setVerifyPassword(e.target.value)}
+            value={form.verifyPassword}
+            onChange={(e) => setForm({ ...form, verifyPassword: e.target.value })}
             placeholder="Confirm your password"
             autoComplete="new-password"
+            required
+            minLength={8}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />

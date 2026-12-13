@@ -20,7 +20,7 @@ import { apiCommentToFlat, apiPostToPost, postApi } from "../api/postApi";
 import { useAuth } from "../api/api";
 import { expertiseLabel } from "../api/functions";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
-import { getInitials } from "../components/ui/Avatar";
+import { getInitials } from "../utils/initials";
 import type { Post } from "../types/posts";
 import { useI18n } from "../i18n";
 
@@ -65,14 +65,13 @@ export default function PostDetailPage() {
     useEffect(() => {
         if (postId === undefined) return;
         let cancelled = false;
-        setLoading(true);
-        setError(null);
 
         Promise.all([postApi.get(postId), postApi.comments(postId)])
             .then(([apiPost, apiComments]) => {
                 if (cancelled) return;
                 setPost(apiPostToPost(apiPost));
                 setComments(buildTree(apiComments.map(apiCommentToFlat)));
+                setError(null);
             })
             .catch((err) => {
                 if (!cancelled) setError(err instanceof Error ? err.message : t("Failed to load post"));

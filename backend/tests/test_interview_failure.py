@@ -31,7 +31,8 @@ def _create_sqlite_schema(engine):
     pg_indexes = []
     for table in Base.metadata.tables.values():
         for idx in list(table.indexes):
-            if idx.dialect_options.get("postgresql"):
+            # Postgres-only indexes and least()/greatest() expressions cannot be built by SQLite.
+            if idx.dialect_options.get("postgresql") or idx.name == "uq_friendships_user_pair":
                 pg_indexes.append((table, idx))
                 table.indexes.remove(idx)
     try:
@@ -68,8 +69,8 @@ class InterviewFailureFlowTests(unittest.TestCase):
         self.assertEqual(compute_cooldown_hours(3), 96)
         self.assertEqual(compute_cooldown_hours(4), 192)
 
-    def test_default_user_is_passed_and_allowed(self):
-        self.assertEqual(self.user.interview_status, "passed")
+    def test_default_user_is_unverified_and_allowed(self):
+        self.assertEqual(self.user.interview_status, "unverified")
         self.assertEqual(self.user.interview_fail_count, 0)
         self.assertEqual(require_not_failed(self.user), self.user)
         assert_can_retake(self.user)

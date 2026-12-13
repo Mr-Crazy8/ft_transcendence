@@ -102,7 +102,7 @@ export default function PostComposer({
     const end = el?.selectionEnd ?? text.length;
     const selected = text.slice(start, end);
 
-    let replacement = "";
+    let replacement: string;
     let selStart = start;
     let selEnd = start;
     if (syntax === "bold") {

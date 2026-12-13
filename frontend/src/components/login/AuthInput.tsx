@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, InputHTMLAttributes } from 'react'
 import { useI18n } from '../../i18n'
 import PasswordInput from '../ui/PasswordInput'
 
@@ -12,7 +12,7 @@ type Props = {
   autoComplete?: string
   visible?: boolean
   onToggleVisibility?: () => void
-}
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'required' | 'minLength' | 'maxLength' | 'pattern'>
 
 const inputClass =
   'w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none transition-all duration-150'
@@ -27,6 +27,7 @@ export default function AuthInput({
   autoComplete,
   visible,
   onToggleVisibility,
+  ...constraints
 }: Props) {
   const { t } = useI18n()
 
@@ -44,6 +45,7 @@ export default function AuthInput({
           value={value}
           onChange={onChange}
           visible={visible}
+          {...constraints}
           onToggleVisibility={onToggleVisibility}
           className={inputClass}
         />
@@ -56,6 +58,7 @@ export default function AuthInput({
           placeholder={placeholder && t(placeholder)}
           value={value}
           onChange={onChange}
+          {...constraints}
           className={inputClass}
         />
       )}

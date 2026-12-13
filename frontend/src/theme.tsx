@@ -1,18 +1,18 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'verity_theme'
+export const STORAGE_KEY = 'verity_theme'
 
-type ThemeContextValue = {
+export type ThemeContextValue = {
   theme: Theme
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
 }
 
-const ThemeContext = createContext<ThemeContextValue | null>(null)
+export const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-function getInitialTheme(): Theme {
+export function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark'
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
@@ -23,33 +23,11 @@ function getInitialTheme(): Theme {
   return 'dark'
 }
 
-function applyTheme(theme: Theme) {
+export function applyTheme(theme: Theme) {
   const root = document.documentElement
   root.classList.toggle('dark', theme === 'dark')
   root.setAttribute('data-theme', theme)
   root.style.colorScheme = theme
-}
-
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(getInitialTheme)
-
-  useEffect(() => {
-    applyTheme(theme)
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme)
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme])
-
-  const setTheme = (next: Theme) => setThemeState(next)
-  const toggleTheme = () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'))
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
 }
 
 export function useTheme(): ThemeContextValue {

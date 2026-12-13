@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext } from 'react'
 
 export type Lang = 'en' | 'ar' | 'fr'
 
@@ -1499,7 +1499,7 @@ export function getLang(): Lang {
   return lang
 }
 
-function translateWith(target: Lang, text: string, vars?: Record<string, string | number>) {
+export function translateWith(target: Lang, text: string, vars?: Record<string, string | number>) {
   let out = dictionaries[target][text] ?? text
   for (const [key, value] of Object.entries(vars ?? {}))
     out = out.replaceAll(`{${key}}`, String(value))
@@ -1511,35 +1511,18 @@ export function translate(text: string, vars?: Record<string, string | number>) 
   return translateWith(lang, text, vars)
 }
 
-type I18n = {
+export type I18n = {
   lang: Lang
   dir: 'ltr' | 'rtl'
   t: (text: string, vars?: Record<string, string | number>) => string
   setLang: (lang: Lang) => void
 }
 
-const LanguageContext = createContext<I18n | null>(null)
+export const LanguageContext = createContext<I18n | null>(null)
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [current, setCurrent] = useState<Lang>(lang)
-  lang = current
-
-  useLayoutEffect(() => {
-    document.documentElement.lang = current
-    document.documentElement.dir = current === 'ar' ? 'rtl' : 'ltr'
-    localStorage.setItem('fd-lang', current)
-  }, [current])
-
-  const t = useCallback(
-    (text: string, vars?: Record<string, string | number>) => translateWith(current, text, vars),
-    [current],
-  )
-
-  return (
-    <LanguageContext.Provider value={{ lang: current, dir: current === 'ar' ? 'rtl' : 'ltr', t, setLang: setCurrent }}>
-      {children}
-    </LanguageContext.Provider>
-  )
+// Keeps the non-React translate() in sync with the provider's language.
+export function setActiveLang(next: Lang) {
+  lang = next
 }
 
 export function useI18n(): I18n {

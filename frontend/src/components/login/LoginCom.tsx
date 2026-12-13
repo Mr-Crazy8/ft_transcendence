@@ -6,11 +6,11 @@ import { useI18n } from '../../i18n'
 import Signin from '../../components/Signin'
 import AuthInput from './AuthInput'
 import AuthLinks from './AuthLink'
+import type { LoginForm } from '../../types/forms'
 
 export default function LoginCom() {
   const { t } = useI18n()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [form, setForm] = useState<LoginForm>({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(searchParams.get('error'))
@@ -50,7 +50,7 @@ export default function LoginCom() {
       const res = await api('/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(form),
       })
 
       if (!res.ok) {
@@ -190,20 +190,23 @@ export default function LoginCom() {
             id="email"
             label="Email address"
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="email@example.com"
             autoComplete="email"
+            required
           />
 
           <AuthInput
             id="password"
             label="Password"
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="Enter your password"
             autoComplete="current-password"
+            required
+            minLength={8}
           />
 
           {error && (
