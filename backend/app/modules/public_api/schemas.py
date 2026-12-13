@@ -1,8 +1,15 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from validation import (
+    POST_CONTENT_MAX_LENGTH,
+    POST_CONTENT_MIN_LENGTH,
+    reject_nul_bytes,
+    validate_post_content,
+)
 
 
 def _strip_non_empty(value: str, field_name: str) -> str:
+    reject_nul_bytes(value, field_name)
     cleaned = value.strip()
     if not cleaned:
         raise ValueError(f"{field_name} cannot be blank")
@@ -49,21 +56,31 @@ class ApiKeyInfo(BaseModel):
 
 
 class PublicPostCreate(BaseModel):
-    content: str = Field(..., min_length=1, max_length=5000, examples=["Hello via Public API!"])
+    content: str = Field(
+        ...,
+        min_length=POST_CONTENT_MIN_LENGTH,
+        max_length=POST_CONTENT_MAX_LENGTH,
+        examples=["Hello via Public API!"],
+    )
 
     @field_validator("content")
     @classmethod
     def validate_content(cls, value: str) -> str:
-        return _strip_non_empty(value, "Post content")
+        return validate_post_content(value)
 
 
 class PublicPostUpdate(BaseModel):
-    content: str = Field(..., min_length=1, max_length=5000, examples=["Updated post content"])
+    content: str = Field(
+        ...,
+        min_length=POST_CONTENT_MIN_LENGTH,
+        max_length=POST_CONTENT_MAX_LENGTH,
+        examples=["Updated post content"],
+    )
 
     @field_validator("content")
     @classmethod
     def validate_content(cls, value: str) -> str:
-        return _strip_non_empty(value, "Post content")
+        return validate_post_content(value)
 
 
 class PublicPostResponse(BaseModel):

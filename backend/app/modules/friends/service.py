@@ -24,6 +24,34 @@ def _pair_condition(user_a_id: int, user_b_id: int) -> ColumnElement[bool]:
         ),
     )
 
+
+def get_friend_ids(db: Session, user_id: int) -> set[int]:
+    rows = db.execute(
+        select(Friendships.requester_id, Friendships.receiver_id).where(
+            Friendships.status == "accepted",
+            or_(
+                Friendships.requester_id == user_id,
+                Friendships.receiver_id == user_id,
+            ),
+        )
+    ).all()
+    return {
+        receiver_id if requester_id == user_id else requester_id
+        for requester_id, receiver_id in rows
+    }
+
+
+def are_friends(db: Session, user_a_id: int, user_b_id: int) -> bool:
+    return (
+        db.execute(
+            select(Friendships.id).where(
+                Friendships.status == "accepted",
+                _pair_condition(user_a_id, user_b_id),
+            )
+        ).first()
+        is not None
+    )
+
 def _is_duplicate_pair(error: IntegrityError) -> bool:
     """Recognize only our PostgreSQL unique index, for psycopg or psycopg2."""
     original = error.orig

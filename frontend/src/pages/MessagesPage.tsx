@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import ConversationListPane, { conversationName } from '../components/chat/ConversationListPane'
+import ConversationListPane from '../components/chat/ConversationListPane'
+import { conversationName } from '../utils/conversationName'
 import MessageBubble, { type ChatMessage } from '../components/chat/MessageBubble'
 import MessageComposer from '../components/chat/MessageComposer'
 import TypingIndicator from '../components/chat/TypingIndicator'
@@ -66,10 +67,11 @@ export default function MessagesPage() {
     const [searchParams] = useSearchParams()
     const currentUserId = user?.id ?? null
     const [conversations, setConversations] = useState<ConversationResponse[]>([])
-    const initialConvId = Number(searchParams.get('conversation'))
-    const [selectedConversationId, setSelectedConversationId] = useState<number | null>(
-        Number.isInteger(initialConvId) && initialConvId > 0 ? initialConvId : null
-    )
+    const urlConvId = Number(searchParams.get('conversation'))
+    const urlConversationId = Number.isInteger(urlConvId) && urlConvId > 0 ? urlConvId : null
+    const [pickedConversation, setPickedConversation] = useState<{ from: number | null; id: number | null } | null>(null)
+    const selectedConversationId =
+        pickedConversation?.from === urlConversationId ? pickedConversation.id : urlConversationId
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [sendError, setSendError] = useState<string | null>(null)
     const [connected, setConnected] = useState(socketManager.isConnected())
@@ -133,13 +135,6 @@ export default function MessagesPage() {
     useEffect(() => {
         conversationsRef.current = conversations
     }, [conversations])
-
-    useEffect(() => {
-        const paramId = Number(searchParams.get('conversation'))
-        if (Number.isInteger(paramId) && paramId > 0) {
-            setSelectedConversationId(paramId)
-        }
-    }, [searchParams])
 
     useEffect(() => {
         if (currentUserId === null) return
@@ -368,7 +363,7 @@ export default function MessagesPage() {
                     conversations={conversations}
                     currentUserId={currentUserId}
                     selectedConversationId={selectedConversationId}
-                    onSelectConversation={setSelectedConversationId}
+                    onSelectConversation={(id) => setPickedConversation({ from: urlConversationId, id })}
                     hasMore={hasMoreConversations}
                     loadingMore={loadingMoreConversations}
                     onLoadMore={loadMoreConversations}
@@ -381,7 +376,7 @@ export default function MessagesPage() {
                     <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
-                            onClick={() => setSelectedConversationId(null)}
+                            onClick={() => setPickedConversation({ from: urlConversationId, id: null })}
                             aria-label={t('Back to conversations')}
                             className="md:hidden p-1.5 -ms-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer"
                         >

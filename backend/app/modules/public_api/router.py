@@ -1,15 +1,17 @@
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from databases import get_db
+from rate_limit import limiter
 from modules.auth.models import user
 from modules.auth.session import get_current_user
 from modules.chat.service import create_notifications, push_notifications
 from modules.friends.service import accepted_friend_ids
 from modules.posts.model import Post
 from modules.public_api.dependencies import (
+    MAX_API_KEYS_PER_USER,
     generate_api_key,
     get_api_key_user,
     public_api_limiter,
@@ -25,17 +27,35 @@ from modules.public_api.schemas import (
     PublicPostResponse,
     PublicPostUpdate,
 )
+from validation import MAX_OFFSET, PositiveId
 
 # 1) JWT-authenticated routes for users to manage their own API keys
 keys_router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 
 
 @keys_router.post("", response_model=ApiKeyCreatedResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
 def create_api_key(
+    request: Request,
     payload: ApiKeyCreate,
     current_user: user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    existing_count = (
+        db.scalar(
+            select(func.count(ApiKey.id)).where(
+                ApiKey.user_id == current_user.id,
+                ApiKey.is_active.is_(True),
+            )
+        )
+        or 0
+    )
+    if existing_count >= MAX_API_KEYS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Maximum number of API keys ({MAX_API_KEYS_PER_USER}) reached. Revoke an existing key first.",
+        )
+
     raw_key, key_prefix, key_hash = generate_api_key()
     expires_at = (
         datetime.now(timezone.utc) + timedelta(days=payload.expires_in_days)
@@ -80,7 +100,7 @@ def list_api_keys(
 
 @keys_router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_api_key(
-    key_id: int,
+    key_id: PositiveId,
     current_user: user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -127,7 +147,7 @@ def _require_post_owner(post: Post, api_user: user, action: str) -> None:
 def api_list_posts(
     request: Request,
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     _api_user: user = Depends(get_api_key_user),
     db: Session = Depends(get_db),
 ):
@@ -150,7 +170,7 @@ def api_list_posts(
 @public_api_limiter.limit("60/minute")
 def api_get_post(
     request: Request,
-    post_id: int,
+    post_id: PositiveId,
     _api_user: user = Depends(get_api_key_user),
     db: Session = Depends(get_db),
 ):
@@ -189,7 +209,7 @@ def api_create_post(
 @public_api_limiter.limit("30/minute")
 def api_update_post(
     request: Request,
-    post_id: int,
+    post_id: PositiveId,
     payload: PublicPostUpdate,
     background: BackgroundTasks,
     api_user: user = Depends(require_api_key_not_failed),
@@ -216,7 +236,7 @@ def api_update_post(
 @public_api_limiter.limit("30/minute")
 def api_delete_post(
     request: Request,
-    post_id: int,
+    post_id: PositiveId,
     background: BackgroundTasks,
     api_user: user = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),

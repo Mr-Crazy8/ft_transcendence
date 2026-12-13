@@ -10,9 +10,10 @@ from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, sel
 
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
+Username = Annotated[str, Field(min_length=3, pattern=r"^[a-zA-Z0-9_-]+$", max_length=20), AfterValidator(str.lower)]
 
 class user_create(BaseModel):
-    username: str=Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$",max_length=20)
+    username: Username
     email: Email
     password: str=Field(min_length=8, max_length=72)
     expertise: str = Field(default=None, max_length=20)
@@ -35,7 +36,7 @@ class user_create(BaseModel):
     # check about bcrypt max password
 
 class update_username(BaseModel):
-    username: str = Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$", max_length=20)
+    username: Username
 
 
 class update_bio(BaseModel):
@@ -106,7 +107,7 @@ class TwoFACodePayload(BaseModel):
 
 
 class TwoFALoginPayload(BaseModel):
-    temp_token: str = Field(min_length=1)
+    temp_token: str | None = Field(default=None, min_length=1)
     code: str = Field(pattern=r"^\d{6}$")
 
 

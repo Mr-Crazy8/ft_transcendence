@@ -27,7 +27,7 @@ export default function PublicProfilePage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [openingChat, setOpeningChat] = useState(false)
-    const [friendStatus, setFriendStatus] = useState<FriendStatus>('loading')
+    const [loadedFriend, setLoadedFriend] = useState<{ id: number; status: FriendStatus } | null>(null)
     const [sendingFriend, setSendingFriend] = useState(false)
     const [friendError, setFriendError] = useState('')
     const liveOnline = useIsOnline(profile?.id)
@@ -35,8 +35,6 @@ export default function PublicProfilePage() {
     useEffect(() => {
         if (!username) return
         const controller = new AbortController()
-        setLoading(true)
-        setError(null)
 
         searchApi
             .getPublicProfile(username, controller.signal)
@@ -44,6 +42,7 @@ export default function PublicProfilePage() {
                 if (controller.signal.aborted) return
                 setProfile(data)
                 setPostCount(data.post_count)
+                setError(null)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
@@ -57,23 +56,31 @@ export default function PublicProfilePage() {
         return () => controller.abort()
     }, [username])
 
+    const friendStatus: FriendStatus =
+        !profile || !currentUser || currentUser.id === profile.id
+            ? 'none'
+            : loadedFriend?.id === profile.id
+                ? loadedFriend.status
+                : 'loading'
+
     useEffect(() => {
-        if (!profile || !currentUser || currentUser.id === profile.id) {
-            setFriendStatus('none')
-            return
-        }
+        if (!profile || !currentUser || currentUser.id === profile.id) return
         let cancelled = false
-        setFriendStatus('loading')
+        const profileId = profile.id
         Promise.all([getConnections(), getOutgoingRequests(), getIncomingrequests()])
             .then(([friends, sent, incoming]) => {
                 if (cancelled) return
-                if (friends.some((f) => f.other_user.id === profile.id)) setFriendStatus('friend')
-                else if (sent.some((r) => r.other_user.id === profile.id)) setFriendStatus('sent')
-                else if (incoming.some((r) => r.other_user.id === profile.id)) setFriendStatus('incoming')
-                else setFriendStatus('none')
+                const status: FriendStatus = friends.some((f) => f.other_user.id === profileId)
+                    ? 'friend'
+                    : sent.some((r) => r.other_user.id === profileId)
+                        ? 'sent'
+                        : incoming.some((r) => r.other_user.id === profileId)
+                            ? 'incoming'
+                            : 'none'
+                setLoadedFriend({ id: profileId, status })
             })
             .catch(() => {
-                if (!cancelled) setFriendStatus('none')
+                if (!cancelled) setLoadedFriend({ id: profileId, status: 'none' })
             })
         return () => { cancelled = true }
     }, [profile?.id, currentUser?.id])
@@ -88,7 +95,7 @@ export default function PublicProfilePage() {
         setFriendError('')
         try {
             await sendFriendRequest(profile.id)
-            setFriendStatus('sent')
+            setLoadedFriend({ id: profile.id, status: 'sent' })
         } catch (err) {
             setFriendError(err instanceof Error ? err.message : t('Could not send request'))
         } finally {

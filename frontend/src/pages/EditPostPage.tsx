@@ -29,13 +29,14 @@ export default function EditPostPage() {
   useEffect(() => {
     if (postId === undefined) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     postApi
       .get(postId)
       .then((data) => {
-        if (!cancelled) setApiPost(data);
+        if (!cancelled) {
+          setApiPost(data);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (!cancelled) {

@@ -5,7 +5,6 @@ import { useI18n } from '../i18n'
 
 type FailureState = {
     reason?: string
-    feedback?: string[]
     retryAfter?: string
     failCount?: number
 }
@@ -29,14 +28,6 @@ export default function FailurePage() {
         overrideRetryAfter: state.retryAfter,
         overrideFailCount: state.failCount,
     })
-
-    const rawFeedback = Array.isArray(state.feedback) && state.feedback.length > 0
-        ? state.feedback
-        : user?.interview_last_feedback
-
-    const feedbackList = Array.isArray(rawFeedback)
-        ? rawFeedback.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-        : []
 
     const defaultTips = [
         t('Walk through your reasoning step by step instead of jumping straight to the final answer.'),
@@ -175,18 +166,16 @@ export default function FailurePage() {
                     </div>
                 </div>
 
-                {/* Feedback or Preparation Tips */}
+                {/* Preparation Tips */}
                 <div className="bg-bg-surface border border-border-subtle rounded-2xl p-8 space-y-5">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-text-muted">
-                            {feedbackList.length > 0
-                                ? t('Feedback Summary')
-                                : t('How to Prepare for Your Next Attempt')}
+                            {t('How to Prepare for Your Next Attempt')}
                         </h2>
                     </div>
 
                     <ul className="space-y-3.5">
-                        {(feedbackList.length > 0 ? feedbackList : defaultTips).map((point, idx) => (
+                        {defaultTips.map((point, idx) => (
                             <li
                                 key={idx}
                                 className="flex items-start gap-3.5 p-4 rounded-xl bg-bg-elevated/60 border border-border-subtle text-base text-text-primary leading-relaxed"
