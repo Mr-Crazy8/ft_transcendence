@@ -27,7 +27,7 @@ export default function PublicProfilePage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [openingChat, setOpeningChat] = useState(false)
-    const [friendStatus, setFriendStatus] = useState<FriendStatus>('loading')
+    const [loadedFriend, setLoadedFriend] = useState<{ id: number; status: FriendStatus } | null>(null)
     const [sendingFriend, setSendingFriend] = useState(false)
     const [friendError, setFriendError] = useState('')
     const liveOnline = useIsOnline(profile?.id)
@@ -35,8 +35,6 @@ export default function PublicProfilePage() {
     useEffect(() => {
         if (!username) return
         const controller = new AbortController()
-        setLoading(true)
-        setError(null)
 
         searchApi
             .getPublicProfile(username, controller.signal)
@@ -44,6 +42,7 @@ export default function PublicProfilePage() {
                 if (controller.signal.aborted) return
                 setProfile(data)
                 setPostCount(data.post_count)
+                setError(null)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
@@ -57,23 +56,31 @@ export default function PublicProfilePage() {
         return () => controller.abort()
     }, [username])
 
+    const friendStatus: FriendStatus =
+        !profile || !currentUser || currentUser.id === profile.id
+            ? 'none'
+            : loadedFriend?.id === profile.id
+                ? loadedFriend.status
+                : 'loading'
+
     useEffect(() => {
-        if (!profile || !currentUser || currentUser.id === profile.id) {
-            setFriendStatus('none')
-            return
-        }
+        if (!profile || !currentUser || currentUser.id === profile.id) return
         let cancelled = false
-        setFriendStatus('loading')
+        const profileId = profile.id
         Promise.all([getConnections(), getOutgoingRequests(), getIncomingrequests()])
             .then(([friends, sent, incoming]) => {
                 if (cancelled) return
-                if (friends.some((f) => f.other_user.id === profile.id)) setFriendStatus('friend')
-                else if (sent.some((r) => r.other_user.id === profile.id)) setFriendStatus('sent')
-                else if (incoming.some((r) => r.other_user.id === profile.id)) setFriendStatus('incoming')
-                else setFriendStatus('none')
+                const status: FriendStatus = friends.some((f) => f.other_user.id === profileId)
+                    ? 'friend'
+                    : sent.some((r) => r.other_user.id === profileId)
+                        ? 'sent'
+                        : incoming.some((r) => r.other_user.id === profileId)
+                            ? 'incoming'
+                            : 'none'
+                setLoadedFriend({ id: profileId, status })
             })
             .catch(() => {
-                if (!cancelled) setFriendStatus('none')
+                if (!cancelled) setLoadedFriend({ id: profileId, status: 'none' })
             })
         return () => { cancelled = true }
     }, [profile?.id, currentUser?.id])
@@ -88,7 +95,7 @@ export default function PublicProfilePage() {
         setFriendError('')
         try {
             await sendFriendRequest(profile.id)
-            setFriendStatus('sent')
+            setLoadedFriend({ id: profile.id, status: 'sent' })
         } catch (err) {
             setFriendError(err instanceof Error ? err.message : t('Could not send request'))
         } finally {
@@ -115,7 +122,7 @@ export default function PublicProfilePage() {
 
     if (loading) {
         return (
-            <section className="w-full max-w-[960px] mx-auto py-8 text-sm text-[#9E9EA7]">
+            <section className="w-full max-w-[960px] mx-auto py-8 text-sm text-text-secondary">
                 {t('Loading profile...')}
             </section>
         )
@@ -124,10 +131,10 @@ export default function PublicProfilePage() {
     if (error || !profile) {
         return (
             <section className="w-full max-w-[960px] mx-auto py-12 text-center space-y-4">
-                <p className="text-sm text-[#9E9EA7]">{error ?? t('User not found.')}</p>
+                <p className="text-sm text-text-secondary">{error ?? t('User not found.')}</p>
                 <Link
                     to="/feed"
-                    className="inline-block px-4 py-2 rounded-md bg-[#252733] text-xs font-medium text-white hover:bg-[#2F3242]"
+                    className="inline-block px-4 py-2 rounded-md bg-bg-elevated text-xs font-medium text-text-primary hover:bg-bg-elevated"
                 >
                     {t('Back to feed')}
                 </Link>
@@ -146,20 +153,20 @@ export default function PublicProfilePage() {
 
     return (
         <section className="w-full max-w-[960px] mx-auto py-8 space-y-7">
-            <div className="bg-[#13141B] border border-[#202330] rounded-xl p-5 sm:p-7 shadow-xl">
+            <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 sm:p-7 shadow-xl">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                         <Avatar name={profile.username} src={profile.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" online={isOnline} />
                         <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2.5 flex-wrap">
-                                <h1 className="text-2xl font-serif text-white tracking-tight">
+                                <h1 className="text-2xl font-serif text-text-primary tracking-tight">
                                     <bdi>{profile.username}</bdi>
                                 </h1>
                                 <span
                                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                                         isOnline
                                             ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                                            : 'bg-[#1C1D26] text-[#9E9EA7] border-[#2A2B35]'
+                                            : 'bg-bg-elevated text-text-secondary border-border-subtle'
                                     }`}
                                 >
                                     <span
@@ -172,11 +179,11 @@ export default function PublicProfilePage() {
                                 </span>
                             </div>
                             {profile.expertise && (
-                                <p className="text-[14px] text-gray-300 font-normal">
+                                <p className="text-[14px] text-text-light font-normal">
                                     {t(expertiseLabel(profile.expertise))}
                                 </p>
                             )}
-                            <p className="text-[12px] text-gray-500 font-normal">
+                            <p className="text-[12px] text-text-muted font-normal">
                                 <bdi>{handle}</bdi> · {t('Joined {date}', { date: joinedDate })}
                             </p>
                         </div>
@@ -188,13 +195,13 @@ export default function PublicProfilePage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                 <Link
                                     to="/settings"
-                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
                                 >
                                     {t('Edit profile')}
                                 </Link>
                                 <Link 
                                     to="/create"
-                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
                                 >
                                     {t('Create Post')}
                                 </Link>
@@ -207,14 +214,14 @@ export default function PublicProfilePage() {
                                         </span>
                                     )}
                                     {friendStatus === 'sent' && (
-                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-gray-300 bg-[#161822] border border-[#2E3344] rounded-md">
+                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-text-light bg-bg-surface border border-border-subtle rounded-md">
                                             {t('Request sent')}
                                         </span>
                                     )}
                                     {friendStatus === 'incoming' && (
                                         <Link
                                             to="/connections?tab=requests"
-                                            className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-white bg-[#1E212E] hover:bg-[#262A3A] border border-[#2E3344] rounded-md transition-colors"
+                                            className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-text-primary bg-bg-elevated hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
                                         >
                                             {t('Review their request')}
                                         </Link>
@@ -224,7 +231,7 @@ export default function PublicProfilePage() {
                                             type="button"
                                             disabled={sendingFriend}
                                             onClick={handleAddFriend}
-                                            className="inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                                            className="inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                                         >
                                             {t('Add friend')}
                                         </button>
@@ -233,7 +240,7 @@ export default function PublicProfilePage() {
                                         type="button"
                                         disabled={openingChat}
                                         onClick={handleMessage}
-                                        className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-white bg-[#6C63FF] hover:bg-[#5B52EE] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                                        className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-white bg-brand hover:bg-brand-hover rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                                     >
                                         {openingChat ? t('Opening...') : t('Message')}
                                     </button>
@@ -247,17 +254,17 @@ export default function PublicProfilePage() {
                 </div>
 
                 {profile.bio && (
-                    <p className="mt-5 text-[13.5px] leading-relaxed text-gray-300 max-w-3xl whitespace-pre-line">
+                    <p className="mt-5 text-[13.5px] leading-relaxed text-text-light max-w-3xl whitespace-pre-line">
                         <bdi>{profile.bio}</bdi>
                     </p>
                 )}
 
-                <div className="my-5 border-t border-[#1F222F]" />
+                <div className="my-5 border-t border-border-subtle" />
 
                 <div className="flex items-center gap-x-8 text-[13px]">
                     <div>
-                        <span className="font-bold text-gray-200">{postCount}</span>
-                        <span className="text-gray-400 font-medium ms-1">{t('posts')}</span>
+                        <span className="font-bold text-text-primary">{postCount}</span>
+                        <span className="text-text-secondary font-medium ms-1">{t('posts')}</span>
                     </div>
                 </div>
             </div>

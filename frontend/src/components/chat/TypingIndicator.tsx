@@ -15,7 +15,7 @@ export default function TypingIndicator({ names }: TypingIndicatorProps) {
     else if (names.length > 1) label = t('{names} are typing', { names: names.join(', ') })
 
     return (
-        <div className="h-6 px-4 shrink-0 flex items-center gap-2 text-xs text-[#9E9EA7]" aria-live="polite">
+        <div className="h-6 px-4 shrink-0 flex items-center gap-2 text-xs text-text-secondary" aria-live="polite">
             {label && (
                 <>
                     <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">

@@ -36,7 +36,7 @@ export default function MessageComposer({ onSendMessage, onTyping, onStopTyping 
 
 
     return (
-        <form onSubmit={handleSubmit} className="flex items-center gap-2 p-3 bg-[#14151C] border-t border-[#2A2B35]">
+        <form onSubmit={handleSubmit} className="flex items-center gap-2 p-3 bg-bg-surface border-t border-border-subtle">
             <input
                 type="text"
                 value={text}
@@ -44,13 +44,13 @@ export default function MessageComposer({ onSendMessage, onTyping, onStopTyping 
                 onBlur={() => onStopTyping?.()}
                 maxLength={MESSAGE_MAX_LENGTH}
                 placeholder={t('Type a message...')}
-                className="flex-1 min-w-0 bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-2.5 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF]"
+                className="flex-1 min-w-0 bg-bg-elevated border border-border-subtle rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
             />
 
             <button
                 type="submit"
                 disabled={!text.trim()}
-                className="shrink-0 px-4 py-2.5 bg-[#7F77FF] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                className="shrink-0 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
             {t('Send')}
             </button>

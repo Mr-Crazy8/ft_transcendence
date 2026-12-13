@@ -4,6 +4,7 @@ import CommentComposer from './CommentComposer'
 import { FOCUS_RING, initialsOf, timeAgo } from './discussionUtils'
 import type { Author, CommentNode } from './discussionUtils'
 import { ChevronDownIcon, ChevronUpIcon, DotsIcon, HeartIcon, ShieldCheckIcon } from './icons'
+import { translate } from '../../i18n'
 
 export type CommentItemProps = {
     comment: CommentNode
@@ -26,7 +27,7 @@ export type CommentItemProps = {
 
 const INITIAL_VISIBLE_REPLIES = 2
 
-const RAIL = 'mt-4 ml-4 pl-4 border-l-2 border-[#1f2330] transition-colors hover:border-indigo-500/40'
+const RAIL = 'mt-4 ml-4 pl-4 border-l-2 border-border-subtle transition-colors hover:border-brand/40'
 
 function errorMessage(err: unknown, fallback: string): string {
     return err instanceof Error && err.message ? err.message : fallback
@@ -46,7 +47,7 @@ function CommentAvatar({ author, small }: { author: Author; small: boolean }) {
     return (
         <div
             aria-hidden="true"
-            className={`${size} flex shrink-0 items-center justify-center rounded-full bg-[#1e2333] text-[12px] font-semibold text-gray-200 ring-1 ring-[#2a3042]`}
+            className={`${size} flex shrink-0 items-center justify-center rounded-full bg-bg-elevated text-[12px] font-semibold text-text-primary ring-1 ring-[#2a3042]`}
         >
             {initialsOf(author)}
         </div>
@@ -99,7 +100,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                     setOpen((v) => !v)
                     setConfirming(false)
                 }}
-                className={`rounded text-[#788195] transition-colors hover:text-white cursor-pointer ${FOCUS_RING}`}
+                className={`rounded text-text-secondary transition-colors hover:text-text-primary cursor-pointer ${FOCUS_RING}`}
             >
                 <DotsIcon className="h-4 w-4" />
             </button>
@@ -108,7 +109,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                 <div
                     id={menuId}
                     role="menu"
-                    className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-[#1e212b] bg-[#12141c] p-1"
+                    className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-[#1e212b] bg-bg-surface p-1"
                 >
                     <button
                         type="button"
@@ -117,7 +118,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                             setOpen(false)
                             onEdit()
                         }}
-                        className={`${item} text-[#c4c9d5] hover:bg-[#1a1d28] hover:text-white`}
+                        className={`${item} text-text-light hover:bg-bg-elevated hover:text-text-primary`}
                     >
                         Edit
                     </button>
@@ -192,7 +193,7 @@ export default function CommentItem({
         try {
             await onLike(comment.id)
         } catch (err) {
-            setActionError(errorMessage(err, 'Could not update the like.'))
+            setActionError(errorMessage(err, translate('Could not update the like.')))
         } finally {
             setLikeOverride(null) // success: parent state is now the truth; error: rolls back
         }
@@ -203,7 +204,7 @@ export default function CommentItem({
         try {
             await onDelete(comment.id)
         } catch (err) {
-            setActionError(errorMessage(err, 'Could not delete this comment.'))
+            setActionError(errorMessage(err, translate('Could not delete this comment.')))
         }
     }
 
@@ -228,12 +229,12 @@ export default function CommentItem({
     }
 
     const actionText = isTop ? 'text-[12.5px]' : 'text-[12px]'
-    const actionBtn = `rounded transition-colors hover:text-white cursor-pointer ${FOCUS_RING}`
+    const actionBtn = `rounded transition-colors hover:text-text-primary cursor-pointer ${FOCUS_RING}`
 
     return (
         <article
             aria-label={`Comment by ${comment.author.username}`}
-            className={isTop ? 'space-y-3 rounded-lg border border-[#1c1e27] bg-[#0d0e12] p-5' : 'space-y-3'}
+            className={isTop ? 'space-y-3 rounded-lg border border-border-subtle bg-bg-base p-5' : 'space-y-3'}
         >
             {/* Header */}
             <div className="flex items-start justify-between">
@@ -241,7 +242,7 @@ export default function CommentItem({
                     <CommentAvatar author={comment.author} small={!isTop} />
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className={`font-semibold text-white ${isTop ? 'text-[14px]' : 'text-[13px]'}`}>
+                            <span className={`font-semibold text-text-primary ${isTop ? 'text-[14px]' : 'text-[13px]'}`}>
                                 {comment.author.username}
                             </span>
                             {comment.author.verified && (
@@ -251,22 +252,22 @@ export default function CommentItem({
                                 </>
                             )}
                             {comment.author.id === postAuthorId && (
-                                <span className="rounded bg-[#202534] px-1.5 py-px text-[10px] font-medium text-[#818cf8]">
+                                <span className="rounded bg-bg-elevated px-1.5 py-px text-[10px] font-medium text-brand">
                                     Author
                                 </span>
                             )}
                             {comment.author.title && (
                                 <>
-                                    <span className="text-xs text-[#6d7689]" aria-hidden="true">
+                                    <span className="text-xs text-text-muted" aria-hidden="true">
                                         ·
                                     </span>
-                                    <span className={`truncate text-[#8e98ab] ${isTop ? 'text-[12px]' : 'text-[11.5px]'}`}>
+                                    <span className={`truncate text-text-secondary ${isTop ? 'text-[12px]' : 'text-[11.5px]'}`}>
                                         {comment.author.title}
                                     </span>
                                 </>
                             )}
                         </div>
-                        <p className={`text-[#6d7689] ${isTop ? 'text-[11.5px]' : 'text-[11px]'}`}>
+                        <p className={`text-text-muted ${isTop ? 'text-[11.5px]' : 'text-[11px]'}`}>
                             <time dateTime={comment.created_at}>{timeAgo(comment.created_at)}</time>
                             {comment.edited_at && <span> · edited</span>}
                         </p>
@@ -286,8 +287,8 @@ export default function CommentItem({
 
             {/* Body */}
             {replyingTo && (
-                <p className="text-[12px] text-[#6d7689]">
-                    Replying to <span className="font-medium text-[#818cf8]">@{replyingTo}</span>
+                <p className="text-[12px] text-text-muted">
+                    Replying to <span className="font-medium text-brand">@{replyingTo}</span>
                 </p>
             )}
 
@@ -304,7 +305,7 @@ export default function CommentItem({
                 />
             ) : (
                 <p
-                    className={`whitespace-pre-wrap break-words leading-relaxed text-[#c4c9d5] ${
+                    className={`whitespace-pre-wrap break-words leading-relaxed text-text-light ${
                         isTop ? 'text-[14.5px]' : 'text-[14px]'
                     }`}
                 >
@@ -313,19 +314,19 @@ export default function CommentItem({
             )}
 
             {/* Actions */}
-            <div className={`flex items-center space-x-5 text-[#7f889c] ${actionText} ${isTop ? 'pt-1' : ''}`}>
+            <div className={`flex items-center space-x-5 text-text-secondary ${actionText} ${isTop ? 'pt-1' : ''}`}>
                 <button
                     type="button"
                     onClick={() => void handleLike()}
                     disabled={!canInteract}
                     aria-pressed={liked}
                     aria-label={`${liked ? 'Unlike' : 'Like'} comment by ${comment.author.username} (${likeCount} likes)`}
-                    className={`group flex items-center space-x-1.5 disabled:cursor-default disabled:hover:text-[#7f889c] ${actionBtn}`}
+                    className={`group flex items-center space-x-1.5 disabled:cursor-default disabled:hover:text-text-secondary ${actionBtn}`}
                 >
                     <HeartIcon
                         filled={liked}
                         className={`${isTop ? 'h-4 w-4' : 'h-3.5 w-3.5'} transition-colors ${
-                            liked ? 'text-red-400' : canInteract ? 'text-[#7f889c] group-hover:text-red-400' : 'text-[#7f889c]'
+                            liked ? 'text-red-400' : canInteract ? 'text-text-secondary group-hover:text-red-400' : 'text-text-secondary'
                         }`}
                     />
                     <span aria-hidden="true">{likeCount}</span>
@@ -348,7 +349,7 @@ export default function CommentItem({
                         onClick={() => setCollapsed((v) => !v)}
                         aria-expanded={!collapsed}
                         aria-controls={repliesId}
-                        className={`inline-flex items-center space-x-1.5 text-[#788195] ${actionBtn}`}
+                        className={`inline-flex items-center space-x-1.5 text-text-secondary ${actionBtn}`}
                     >
                         {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
                         <span>
@@ -365,7 +366,7 @@ export default function CommentItem({
                 <div
                     className={
                         indentChildren
-                            ? 'mt-4 ml-4 border-l-2 border-[#252a3a] pl-5 transition-colors hover:border-indigo-500/40'
+                            ? 'mt-4 ml-4 border-l-2 border-border-subtle pl-5 transition-colors hover:border-brand/40'
                             : 'mt-3'
                     }
                 >
@@ -396,7 +397,7 @@ export default function CommentItem({
                         <button
                             type="button"
                             onClick={() => setShowAll(true)}
-                            className={`text-[12.5px] font-medium text-[#818cf8] hover:text-white ${actionBtn}`}
+                            className={`text-[12.5px] font-medium text-brand hover:text-text-primary ${actionBtn}`}
                         >
                             Show {hiddenCount} more {hiddenCount === 1 ? 'reply' : 'replies'}
                         </button>

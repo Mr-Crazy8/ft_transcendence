@@ -4,7 +4,7 @@ from l_env import SECRET_KEY
 
 
 ACCESS_TTL = timedelta(minutes=10)
-REFRESH_TTL = timedelta(hours=12)
+REFRESH_TTL = timedelta(minutes=20)
 TWO_FA_TTL = timedelta(minutes=5)
 
 def ac_token(user_id: int, token_v: int, cr:bool) -> str:

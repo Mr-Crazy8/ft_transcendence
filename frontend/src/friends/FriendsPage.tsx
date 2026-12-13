@@ -112,7 +112,7 @@ export function FriendsPage()
         : t("Showing {count} requests · People aren't notified when you decline their request.", { count: receivedRequests.length });
 
     return (
-        <div className="w-full max-w-6xl py-8 px-2 sm:px-4 text-[#f1f2f6]">
+        <div className="w-full max-w-6xl py-8 px-2 sm:px-4 text-text-primary">
             {userError && (
                 <div className="mb-6 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
                     {userError}
@@ -139,7 +139,7 @@ export function FriendsPage()
                         onSortChange={setSortOrder}
                     />
                     {sortedConnections.length === 0 ? (
-                        <p className="rounded-xl border border-[#23252e] bg-[#15161c] p-6 text-sm text-zinc-400">
+                        <p className="rounded-xl border border-border-subtle bg-bg-surface p-6 text-sm text-zinc-400">
                             {t("No connections yet.")}
                         </p>
                     ) : (
@@ -165,7 +165,7 @@ export function FriendsPage()
                         onSortChange={setSortOrder}
                     />
                     {receivedRequests.length === 0 ? (
-                        <p className="rounded-xl border border-[#23252e] bg-[#15161c] p-6 text-sm text-zinc-400">
+                        <p className="rounded-xl border border-border-subtle bg-bg-surface p-6 text-sm text-zinc-400">
                             {t("No pending requests.")}
                         </p>
                     ) : (
@@ -192,12 +192,12 @@ export function FriendsPage()
                                 {sentRequests.map((request) => (
                                     <div
                                         key={request.id}
-                                        className="flex items-center justify-between rounded-xl border border-[#23252e] bg-[#15161c] px-5 py-3.5"
+                                        className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-surface px-5 py-3.5"
                                     >
                                         <div className="flex items-center gap-3">
                                             <div
                                                 aria-hidden="true"
-                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#2b2e3b] bg-[#1e2028] text-xs font-medium text-zinc-200"
+                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-xs font-medium text-zinc-200"
                                             >
                                                 {request.other_user.username.slice(0, 2).toUpperCase()}
                                             </div>
@@ -211,7 +211,7 @@ export function FriendsPage()
                                         <button
                                             type="button"
                                             onClick={() => handleCancelRequest(request.id)}
-                                            className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-[#1f2028] hover:text-white"
+                                            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-light transition-colors hover:bg-bg-elevated hover:text-text-primary"
                                         >
                                             {t("Cancel")}
                                         </button>

@@ -1,4 +1,5 @@
 import { api } from './api'
+import { translate } from '../i18n'
 
 export type AnswerOut = {
     id: number
@@ -53,7 +54,7 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
                 ? rawDetail
                 : typeof rawDetail?.message === 'string'
                   ? rawDetail.message
-                  : res.statusText || 'Request failed'
+                  : res.statusText || translate('Request failed')
         throw new InterviewApiError(message, res.status, rawDetail)
     }
     return data as T

@@ -9,6 +9,8 @@ from socket_manager import sio
 from modules.chat.models import Message
 from modules.chat.schemas import MessageCreate
 from modules.chat.service import ConversationService, MessageService, notify_user
+from modules.friends.service import get_friend_ids
+from validation import MAX_INT32
 
 
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
@@ -20,11 +22,34 @@ def get_online_user_ids() -> list[int]:
     return [uid for uid, sids in active_connections.items() if sids]
 
 
+def get_online_friend_ids(db, user_id: int) -> list[int]:
+    friend_ids = get_friend_ids(db, user_id)
+    return [fid for fid in friend_ids if is_user_online(fid)]
+
+
 def is_user_online(user_id: int) -> bool:
     return bool(active_connections.get(user_id))
 
 
-async def revoke_user_sockets(user_id: int) -> list[str]:
+async def _emit_presence_to_friends(
+    user_id: int, online: bool, friend_ids: set[int] | None = None
+) -> None:
+    if friend_ids is None:
+        db = session()
+        try:
+            friend_ids = get_friend_ids(db, user_id)
+        except Exception as e:
+            print(f"[Socket] Failed to load friends for presence update of user {user_id}: {e}")
+            return
+        finally:
+            db.close()
+    payload = {"user_id": user_id, "online": online}
+    for friend_id in friend_ids:
+        if is_user_online(friend_id):
+            await sio.emit("presence:update", payload, room=f"user_{friend_id}")
+
+
+async def revoke_user_sockets(user_id: int, friend_ids: set[int] | None = None) -> list[str]:
     sids = list(active_connections.pop(user_id, set()))
     for sid in sids:
         sid_to_user_id.pop(sid, None)
@@ -34,7 +59,7 @@ async def revoke_user_sockets(user_id: int) -> list[str]:
             print(f"[Socket] Failed to disconnect sid {sid} for user {user_id}: {e}")
     if sids:
         try:
-            await sio.emit("presence:update", {"user_id": user_id, "online": False})
+            await _emit_presence_to_friends(user_id, False, friend_ids=friend_ids)
         except Exception as e:
             print(f"[Socket] Failed to broadcast offline presence for user {user_id}: {e}")
     return sids
@@ -56,6 +81,7 @@ async def connect(sid, environ, auth: dict | None = None):
         u = db.get(User, user_id)
         if not u:
             return False
+        friend_ids = get_friend_ids(db, user_id)
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
@@ -64,9 +90,10 @@ async def connect(sid, environ, auth: dict | None = None):
         active_connections[user_id] = set()
     active_connections[user_id].add(sid)
     await sio.enter_room(sid, f"user_{user_id}")
-    await sio.emit("presence:snapshot", {"online_user_ids": get_online_user_ids()}, to=sid)
+    online_friends = [fid for fid in friend_ids if is_user_online(fid)]
+    await sio.emit("presence:snapshot", {"online_user_ids": online_friends}, to=sid)
     if was_offline:
-        await sio.emit("presence:update", {"user_id": user_id, "online": True}, skip_sid=sid)
+        await _emit_presence_to_friends(user_id, True, friend_ids=friend_ids)
 
 
 @sio.on("disconnect")
@@ -79,15 +106,21 @@ async def disconnect(sid: str):
             del active_connections[user_id]
             went_offline = True
     if went_offline and user_id is not None:
-        await sio.emit("presence:update", {"user_id": user_id, "online": False})
+        await _emit_presence_to_friends(user_id, False)
     print(f"[Socket] User {user_id} disconnected (sid: {sid})")
 
 
 @sio.on("presence:sync")
 async def presence_sync(sid: str, _data: dict | None = None):
-    if sid not in sid_to_user_id:
+    user_id = sid_to_user_id.get(sid)
+    if user_id is None:
         return
-    await sio.emit("presence:snapshot", {"online_user_ids": get_online_user_ids()}, to=sid)
+    db = session()
+    try:
+        online_friends = get_online_friend_ids(db, user_id)
+    finally:
+        db.close()
+    await sio.emit("presence:snapshot", {"online_user_ids": online_friends}, to=sid)
 
 # ---------------------------------------------------------------------------
 # Helpers shared by the conversation events
@@ -103,14 +136,14 @@ _recent_client_ids: dict[tuple[int, str], tuple[int, float]] = {}
 
 
 def _parse_positive_int(value: object) -> int | None:
-    """Accept a positive int (or a digit string); reject bools, floats, junk."""
+    """Accept a positive 32-bit int (or a digit string); reject bools, floats, junk, overflows."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
-        return value if value > 0 else None
+        return value if 0 < value <= MAX_INT32 else None
     if isinstance(value, str) and value.isdigit():
         parsed = int(value)
-        return parsed if parsed > 0 else None
+        return parsed if 0 < parsed <= MAX_INT32 else None
     return None
 
 
@@ -176,7 +209,7 @@ def _authorize(db, user_id: int, conversation_id: int, *, require_can_write: boo
         user_status = db.scalar(select(User.interview_status).where(User.id == user_id))
         if user_status is None:
             return "not_authenticated"
-        if user_status == InterviewStatus.FAILED.value:
+        if user_status != InterviewStatus.PASSED.value:
             return "read_only"
     if not ConversationService.is_participant(db, conversation_id, user_id):
         return "not_participant"

@@ -21,6 +21,9 @@ from modules.interview.ai_service import stream_question_text, _validate_questio
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from l_env import ACCOUNT_ID, TOKEN
+from modules.interview.failure_service import get_interview_status
+from validation import PositiveId
+
 
 router = APIRouter(prefix="/interview", tags=["Interview"])
 async def question_events(
@@ -114,7 +117,7 @@ def create_session_stream(
    )
 @router.get("/sessions/{session_id}", response_model=SessionOut)
 def read_session(
-   session_id: int,
+   session_id: PositiveId,
    db: Session = Depends(get_db),
    current_user: User = Depends(get_current_user),
 ):
@@ -124,7 +127,7 @@ def read_session(
 @limiter.limit("10/minute")
 def save_answer(
    request: Request,
-   session_id: int,
+   session_id: PositiveId,
    payload: SubmitAnswerRequest,
    db: Session = Depends(get_db),
    current_user: User = Depends(get_current_user),

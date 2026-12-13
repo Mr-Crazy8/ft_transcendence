@@ -37,7 +37,7 @@ export function ConnectionCard({
         }
 
         return (
-            <article className="bg-[#15161c] border border-[#23252e] rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-left">
+            <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-left">
                 <div>
                     <div className="text-[11px] text-zinc-500 mb-3.5">
                         {t("Connected {date}", { date: formatDate(connectedDate) })}
@@ -57,13 +57,13 @@ export function ConnectionCard({
                         <button
                             type="button"
                             onClick={onRemove}
-                            className="text-xs font-medium text-zinc-400 hover:text-red-400 px-2.5 py-1.5 rounded-md hover:bg-[#1f2028] transition-colors"
+                            className="text-xs font-medium text-zinc-400 hover:text-red-400 px-2.5 py-1.5 rounded-md hover:bg-bg-elevated transition-colors"
                         >
                             {t("Remove")}
                         </button>
                         <Link
                             to={`/profile/${encodeURIComponent(person.username)}`}
-                            className="text-xs font-medium text-zinc-300 hover:text-white px-3 py-1.5 rounded-md hover:bg-[#1f2028] transition-colors"
+                            className="text-xs font-medium text-text-light hover:text-text-primary px-3 py-1.5 rounded-md hover:bg-bg-elevated transition-colors"
                         >
                             {t("Profile")}
                         </Link>
@@ -71,7 +71,7 @@ export function ConnectionCard({
                             type="button"
                             disabled={openingChat}
                             onClick={handleMessage}
-                            className="text-xs font-medium bg-[#5d5fef] hover:bg-[#4e50e0] text-white px-4 py-1.5 rounded-md transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                            className="text-xs font-medium bg-brand hover:bg-brand-hover text-white px-4 py-1.5 rounded-md transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
                         >
                             {openingChat ? t("Opening...") : t("Message")}
                         </button>

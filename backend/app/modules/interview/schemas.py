@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import datetime
 from typing import Literal
+from validation import MAX_INT32, reject_nul_bytes
 
 class OrderLine(BaseModel):
     quantity: int 
@@ -19,8 +20,19 @@ class StartSessionRequest(BaseModel):
 
 class SubmitAnswerRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    question_id: int
+    question_id: int = Field(ge=1, le=MAX_INT32)
     answer_text: str=Field(min_length=1, max_length=4000)
+    field: str = Field(min_length=1, max_length=100)
+
+    @field_validator("field")
+    @classmethod
+    def _no_nul(cls, v: str) -> str:
+        return reject_nul_bytes(v, "Field")
+
+    @field_validator("answer_text")
+    @classmethod
+    def _no_nul(cls, v: str) -> str:
+        return reject_nul_bytes(v, "Answer")
 
 class AnswerOut(BaseModel):
     id: int

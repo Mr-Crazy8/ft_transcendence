@@ -57,7 +57,7 @@ export default function PostActions({ postId, likes, comments, onCommentClick }:
     }
 
     return (
-        <div className="flex items-center justify-between text-xs text-[#9E9EA7]">
+        <div className="flex items-center justify-between text-xs text-text-secondary">
             <div className="flex items-center gap-6">
                 <button
                     type="button"
@@ -70,7 +70,7 @@ export default function PostActions({ postId, likes, comments, onCommentClick }:
                         ? 'opacity-50 cursor-not-allowed'
                         : liked
                             ? 'text-[#EF4444] cursor-pointer'
-                            : 'hover:text-[#F4F4F7] cursor-pointer'
+                            : 'hover:text-text-primary cursor-pointer'
                         }`}
                 >
                     <svg
@@ -96,7 +96,7 @@ export default function PostActions({ postId, likes, comments, onCommentClick }:
                         event.stopPropagation()
                         onCommentClick?.()
                     }}
-                    className="flex items-center gap-1.5 hover:text-[#F4F4F7] transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 hover:text-text-primary transition-colors cursor-pointer"
                 >
                     <svg
                         className="w-4 h-4"

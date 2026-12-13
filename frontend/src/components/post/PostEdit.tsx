@@ -68,7 +68,7 @@ export default function CreatePostEditor({
             }
           }}
           placeholder="Give your idea a title..."
-          className="w-full bg-transparent border-0 px-0 py-0 text-3xl sm:text-[38px] font-[Newsreader,Georgia,serif] font-normal tracking-tight text-[#F4F4F7] placeholder-[#505466] focus:ring-0 focus:outline-none resize-none leading-[1.2]"
+          className="w-full bg-transparent border-0 px-0 py-0 text-3xl sm:text-[38px] font-[Newsreader,Georgia,serif] font-normal tracking-tight text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none resize-none leading-[1.2]"
         />
       </div>
 
@@ -106,7 +106,7 @@ export default function CreatePostEditor({
                       : "Continue writing..."
                   }
                   rows={index === 0 && blocks.length === 1 ? 8 : 1}
-                  className="w-full overflow-hidden bg-transparent border-0 px-0 pt-1 text-[17px] leading-[1.8] text-[#E2E5EA] placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none font-normal"
+                  className="w-full overflow-hidden bg-transparent border-0 px-0 pt-1 text-[17px] leading-[1.8] text-text-primary placeholder-text-muted focus:ring-0 focus:outline-none resize-none font-normal"
                 />
               )}
 
@@ -126,7 +126,7 @@ export default function CreatePostEditor({
                     }
                   }}
                   placeholder="Section heading..."
-                  className="w-full bg-transparent border-0 px-0 py-1 text-[25px] font-[Newsreader,Georgia,serif] text-[#F4F4F7] placeholder-[#505466] focus:ring-0 focus:outline-none"
+                  className="w-full bg-transparent border-0 px-0 py-1 text-[25px] font-[Newsreader,Georgia,serif] text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none"
                 />
               )}
 
@@ -145,7 +145,7 @@ export default function CreatePostEditor({
                   onKeyDown={(e) => handleBodyTab(e, index, block.text)}
                   placeholder="Quote text..."
                   rows={1}
-                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-5 py-1 text-[17px] italic leading-[1.8] text-[#C4C9D5] placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
+                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
                 />
               )}
             </div>

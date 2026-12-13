@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from modules.auth.models import InterviewStatus, user as User
+from modules.interview.verification import is_user_verified
 
 
 BASE_COOLDOWN_HOURS = 1
@@ -181,7 +182,7 @@ def get_interview_status(current_user: User, *, now: datetime | None = None) -> 
         "retry_after": retry_after.isoformat() if retry_after else None,
         "remaining_seconds": remaining_seconds,
         "can_retake": not (is_failed and remaining_seconds > 0),
-        "can_interact": not is_failed,
+        "can_interact": is_user_verified(current_user),
         "current_cooldown_hours": compute_cooldown_hours(fail_count) if fail_count > 0 else 0,
         "next_cooldown_hours": compute_cooldown_hours(fail_count + 1),
         "score": current_user.interview_last_score,

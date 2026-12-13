@@ -7,7 +7,7 @@ from modules.auth.session import get_current_user, require_not_failed
 from socket_manager import sio
 
 from modules.chat.service import ConversationService, MessageService, NotificationService
-from modules.chat.socket_handlers import get_online_user_ids
+from modules.chat.socket_handlers import get_online_friend_ids
 from modules.chat.schemas import (
     ConversationResponse,
     ConversationParticipantResponse,
@@ -17,13 +17,17 @@ from modules.chat.schemas import (
     MarkAllNotificationsReadResponse,
     ConversationCreate,
 )
+from validation import MAX_OFFSET, MAX_PAGE, PositiveId
 
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 @router.get("/presence")
-async def get_presence(_current_user: User = Depends(get_current_user)):
-    return {"online_user_ids": get_online_user_ids()}
+async def get_presence(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return {"online_user_ids": get_online_friend_ids(db, current_user.id)}
 
 
 @router.get("/conversations", response_model=list[ConversationResponse])
@@ -49,7 +53,7 @@ async def get_conversations(db: Session = Depends(get_db), current_user: User = 
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
-async def get_conversation(conversation_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
+async def get_conversation(conversation_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
     
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
@@ -72,9 +76,9 @@ async def get_conversation(conversation_id: int, db: Session = Depends(get_db), 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
 async def get_conversation_messages(
-    conversation_id: int,
+    conversation_id: PositiveId,
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0, le=1_000_000),  # upper bound stops BIGINT overflow at the DB
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),  # upper bound stops BIGINT overflow at the DB
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -87,7 +91,7 @@ async def get_conversation_messages(
 
 @router.get("/notifications", response_model=PaginatedNotificationsResponse)
 async def get_notifications(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=MAX_PAGE),
     limit: int = Query(10, ge=1, le=100),
     unread_only: bool = False,
     db: Session = Depends(get_db),
@@ -115,7 +119,7 @@ async def mark_all_notifications_as_read(
 
 @router.post("/notifications/{notification_id}/read", response_model=NotificationResponse)
 @limiter.limit("60/minute")
-async def mark_notification_as_read(request: Request, notification_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+async def mark_notification_as_read(request: Request, notification_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     notification = NotificationService.mark_read(db, notification_id, current_user.id)
     if notification is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found or does not belong to you")

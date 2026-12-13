@@ -13,12 +13,14 @@ export default function Home() {
   const ready = useAuthReady()
   const { hash } = useLocation()
   // SPA navigations from other pages don't trigger the browser's hash scroll
-  useEffect(() => { hash && document.querySelector(hash)?.scrollIntoView() }, [hash])
+  useEffect(() => {
+    if (hash) document.querySelector(hash)?.scrollIntoView()
+  }, [hash])
   if (ready && user)
     return <Navigate to={(user.interview_passed || user.interview_status === 'failed') ? '/feed' : '/interview'} replace />
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-bg-base text-text-primary antialiased selection:bg-brand selection:text-white">
       <Header />
       <main>
         <HeroSection />

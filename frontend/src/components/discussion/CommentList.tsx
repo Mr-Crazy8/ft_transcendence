@@ -18,7 +18,7 @@
 // }: CommentListProps) {
 //     if (comments.length === 0) {
 //         return (
-//             <div className="rounded-lg border border-dashed border-[#2A2B35] p-6 text-center text-sm text-[#9E9EA7]">
+//             <div className="rounded-lg border border-dashed border-border-subtle p-6 text-center text-sm text-text-secondary">
 //                 No comments yet. Be the first to share your thoughts!
 //             </div>
 //         )

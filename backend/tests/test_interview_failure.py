@@ -26,13 +26,25 @@ from modules.interview.failure_service import (  # noqa: E402
 )
 
 
+def _create_sqlite_schema(engine):
+    pg_indexes = []
+    for table in Base.metadata.tables.values():
+        for idx in list(table.indexes):
+            # Postgres-only indexes and least()/greatest() expressions cannot be built by SQLite.
+            if idx.dialect_options.get("postgresql") or idx.name == "uq_friendships_user_pair":
+                pg_indexes.append((table, idx))
+                table.indexes.remove(idx)
+    try:
+        Base.metadata.create_all(engine)
+    finally:
+        for table, idx in pg_indexes:
+            table.indexes.add(idx)
+
+
 class InterviewFailureFlowTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:")
-        Base.metadata.create_all(
-            self.engine,
-            tables=[User.__table__, InterviewSession.__table__, Question.__table__, Answer.__table__],
-            )
+        _create_sqlite_schema(self.engine)
         self.SessionLocal = sessionmaker(bind=self.engine)
         self.db = self.SessionLocal()
 
@@ -56,8 +68,8 @@ class InterviewFailureFlowTests(unittest.TestCase):
         self.assertEqual(compute_cooldown_hours(3), 96)
         self.assertEqual(compute_cooldown_hours(4), 192)
 
-    def test_default_user_is_passed_and_allowed(self):
-        self.assertEqual(self.user.interview_status, "passed")
+    def test_default_user_is_unverified_and_allowed(self):
+        self.assertEqual(self.user.interview_status, "unverified")
         self.assertEqual(self.user.interview_fail_count, 0)
         self.assertEqual(require_not_failed(self.user), self.user)
         assert_can_retake(self.user)
