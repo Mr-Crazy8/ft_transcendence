@@ -5,16 +5,17 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
 import bcrypt
+import re
 from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
 
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 class user_create(BaseModel):
-    username: str=Field(min_length=3, pattern=r"^\S(?:.*\S)?$",max_length=20)
+    username: str=Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$",max_length=20)
     email: Email
     password: str=Field(min_length=8, max_length=72)
-    expertise: str | None = Field(default=None, max_length=20)
+    expertise: str = Field(default=None, max_length=20)
 
     @field_validator("password")
     @classmethod
@@ -34,7 +35,7 @@ class user_create(BaseModel):
     # check about bcrypt max password
 
 class update_username(BaseModel):
-    username: str = Field(min_length=3, pattern=r"^\S(?:.*\S)?$", max_length=20)
+    username: str = Field(min_length=3, pattern = r"^[a-zA-Z0-9_-]+$", max_length=20)
 
 
 class update_bio(BaseModel):
@@ -46,7 +47,7 @@ class update_bio(BaseModel):
         if v is None:
             return None
         cleaned = v.replace("\r\n", "\n").replace("\r", "\n").strip()
-        if any(ord(ch) < 32 and ch != "\n" for ch in cleaned) or "\x7f" in cleaned:
+        if re.search(r"[\x00-\x09\x0b-\x1f\x7f]", cleaned):
             raise ValueError("Bio contains invalid control characters")
         if len(cleaned) > 300:
             raise ValueError("Bio must be at most 300 characters")

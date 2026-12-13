@@ -103,18 +103,18 @@ export default function ResetPass() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] flex flex-col">
+    <div className="min-h-screen bg-bg-base flex flex-col">
       <Header />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-[#141620] border border-[#292e3d] rounded-xl p-6">
+        <div className="w-full max-w-md bg-bg-surface border border-border-subtle rounded-xl p-6">
 
-          <h1 className="text-2xl font-bold text-white mb-2">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
             {step === 'email' && t('Forgot Password')}
             {step === 'verify' && t('Verify Your Email')}
             {step === 'reset' && t('Reset Password')}
           </h1>
 
-          <p className="text-sm text-[#9299ad] mb-6 break-words [overflow-wrap:anywhere]">
+          <p className="text-sm text-text-secondary mb-6 break-words [overflow-wrap:anywhere]">
             {step === 'email' && t('Enter your email address and we will send you a verification code.')}
             {step === 'verify' && t('We sent a verification code to {email}. Enter it below.', { email })}
             {step === 'reset' && t('Create a new password for your account.')}
@@ -125,7 +125,7 @@ export default function ResetPass() {
           {step === 'email' && (
             <form onSubmit={sendCode} className="space-y-4">
               <div>
-                <label htmlFor="email" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
+                <label htmlFor="email" className="block text-[13px] font-medium text-text-light mb-1.5">
                   {t('Email Address')}
                 </label>
                 <input
@@ -136,13 +136,13 @@ export default function ResetPass() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                  className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
               >
                 {loading ? t('Sending...') : t('Send Verification Code')}
               </button>
@@ -152,7 +152,7 @@ export default function ResetPass() {
           {step === 'verify' && (
             <form onSubmit={verifyCode} className="space-y-4">
               <div>
-                <label htmlFor="code" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
+                <label htmlFor="code" className="block text-[13px] font-medium text-text-light mb-1.5">
                   {t('Verification Code')}
                 </label>
                 <input
@@ -165,13 +165,13 @@ export default function ResetPass() {
                   required
                   minLength={6}
                   maxLength={6}
-                  className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb] tracking-widest"
+                  className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand tracking-widest"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
               >
                 {loading ? t('Verifying...') : t('Verify Code')}
               </button>
@@ -179,7 +179,7 @@ export default function ResetPass() {
                 type="button"
                 onClick={resendCode}
                 disabled={loading}
-                className="w-full text-sm text-[#9299ad] hover:text-white"
+                className="w-full text-sm text-text-secondary hover:text-text-primary"
               >
                 {t('Resend Code')}
               </button>
@@ -189,7 +189,7 @@ export default function ResetPass() {
           {step === 'reset' && (
             <form onSubmit={resetPassword} className="space-y-4">
               <div>
-                <label htmlFor="password" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
+                <label htmlFor="password" className="block text-[13px] font-medium text-text-light mb-1.5">
                   {t('New Password')}
                 </label>
                 <PasswordInput
@@ -202,11 +202,11 @@ export default function ResetPass() {
                   autoComplete="new-password"
                   visible={showPassword}
                   onToggleVisibility={() => setShowPassword((prev) => !prev)}
-                  className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                  className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                 />
               </div>
               <div>
-                <label htmlFor="verifyPassword" className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5">
+                <label htmlFor="verifyPassword" className="block text-[13px] font-medium text-text-light mb-1.5">
                   {t('Confirm New Password')}
                 </label>
                 <PasswordInput
@@ -219,13 +219,13 @@ export default function ResetPass() {
                   autoComplete="new-password"
                   visible={showPassword}
                   onToggleVisibility={() => setShowPassword((prev) => !prev)}
-                  className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                  className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
               >
                 {loading ? t('Resetting...') : t('Reset Password')}
               </button>
@@ -238,7 +238,7 @@ export default function ResetPass() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="text-sm text-[#9299ad] hover:text-white"
+              className="text-sm text-text-secondary hover:text-text-primary"
             >
               {t('Back to Login')}
             </button>

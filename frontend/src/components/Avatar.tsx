@@ -23,11 +23,11 @@ export default function Avatar({ name, src, size = "w-10 h-10", online }: Avatar
       src={src}
       alt={name}
       onError={() => setImgError(true)}
-      className={`${baseClasses} object-cover border border-[#2A2B35]`}
+      className={`${baseClasses} object-cover border border-border-subtle`}
     />
   ) : (
     <div
-      className={`${baseClasses} bg-[#1A1B22] border border-[#2A2B35] text-[#F4F4F7]`}
+      className={`${baseClasses} bg-bg-elevated border border-border-subtle text-text-primary`}
       aria-label={`Avatar for ${name}`}
     >
       {initials}
@@ -44,8 +44,8 @@ export default function Avatar({ name, src, size = "w-10 h-10", online }: Avatar
       <span
         title={online ? 'Online' : 'Offline'}
         aria-label={online ? 'Online' : 'Offline'}
-        className={`absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full ring-2 ring-[#14151C] ${
-          online ? 'bg-emerald-500' : 'bg-[#5D5E6B]'
+        className={`absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full ring-2 ring-bg-surface ${
+          online ? 'bg-emerald-500' : 'bg-text-muted'
         }`}
       />
     </span>

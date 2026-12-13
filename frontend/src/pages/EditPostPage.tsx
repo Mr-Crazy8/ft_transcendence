@@ -5,8 +5,10 @@ import { useAuth, useAuthReady } from "../api/api";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import PostComposer from "../components/post/PostComposer";
 import { parsePostContentForEdit } from "../utils/postContent";
+import { useI18n } from "../i18n";
 
 export default function EditPostPage() {
+  const { t } = useI18n();
   const { postId: paramPostId } = useParams<{ postId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,7 +23,7 @@ export default function EditPostPage() {
   const [apiPost, setApiPost] = useState<ApiPost | null>(null);
   const [loading, setLoading] = useState(postId !== undefined);
   const [error, setError] = useState<string | null>(
-    postId === undefined ? "Invalid post ID." : null,
+    postId === undefined ? t("Invalid post ID.") : null,
   );
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function EditPostPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load post");
+          setError(err instanceof Error ? err.message : t("Failed to load post"));
         }
       })
       .finally(() => {
@@ -60,21 +62,21 @@ export default function EditPostPage() {
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-3xl py-8">
-        <p className="text-sm text-[#9E9EA7]">Loading post...</p>
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4">
+        <p className="text-sm text-text-secondary">{t("Loading post...")}</p>
       </section>
     );
   }
 
   if (error || !apiPost || !parsed) {
     return (
-      <section className="mx-auto max-w-3xl py-8 space-y-4">
-        <p className="text-sm text-[#EF4444]">{error ?? "Post not found."}</p>
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4 space-y-4">
+        <p className="text-sm text-[#EF4444]">{error ?? t("Post not found.")}</p>
         <Link
           to="/feed"
-          className="inline-block px-3.5 py-1.5 text-xs font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+          className="inline-block px-3.5 py-1.5 text-xs font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
         >
-          Back to feed
+          {t("Back to feed")}
         </Link>
       </section>
     );
@@ -82,13 +84,13 @@ export default function EditPostPage() {
 
   if (user && apiPost.author.id !== user.id) {
     return (
-      <section className="mx-auto max-w-3xl py-8 space-y-4">
+      <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4 space-y-4">
         <p className="text-sm text-[#EF4444]">
           You don&apos;t have permission to edit this post.
         </p>
         <Link
           to={`/post/${apiPost.id}`}
-          className="inline-block px-3.5 py-1.5 text-xs font-medium text-gray-200 bg-[#161822] hover:bg-[#1E212E] border border-[#2E3344] rounded-md transition-colors"
+          className="inline-block px-3.5 py-1.5 text-xs font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
         >
           View post
         </Link>

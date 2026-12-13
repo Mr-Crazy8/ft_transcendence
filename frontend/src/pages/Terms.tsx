@@ -4,20 +4,20 @@ import Footer from '../components/footer'
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mt-8">
-    <h2 className="text-lg font-semibold text-[#F4F4F7]">{title}</h2>
-    <div className="mt-2 space-y-3 text-sm leading-relaxed text-[#9E9EA7]">{children}</div>
+    <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
+    <div className="mt-2 space-y-3 text-sm leading-relaxed text-text-secondary">{children}</div>
   </section>
 )
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-bg-base text-text-primary antialiased selection:bg-brand selection:text-white">
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-white">Terms of Service</h1>
-        <p className="mt-2 text-sm text-[#5D5E6B]">Last updated: 8 December 2026</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-text-primary">Terms of Service</h1>
+        <p className="mt-2 text-sm text-text-muted">Last updated: 8 December 2026</p>
 
-        <p className="mt-6 text-sm leading-relaxed text-[#9E9EA7]">
+        <p className="mt-6 text-sm leading-relaxed text-text-secondary">
           These terms govern your use of FD Transcendence, a knowledge-sharing social network
           created as a student project for the 42 curriculum.
         </p>

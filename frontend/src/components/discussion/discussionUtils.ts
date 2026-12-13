@@ -33,7 +33,7 @@ export const SORT_LABELS: Record<CommentSort, string> = {
 }
 
 /** Shared keyboard-focus ring for every interactive element. */
-export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40'
+export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
 
 // ─── time ────────────────────────────────────────────────────────────────────
 

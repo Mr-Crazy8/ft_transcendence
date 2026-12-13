@@ -48,13 +48,14 @@ from slowapi.util import get_remote_address
 from modules.interview.verification import has_passed_interview
 from rate_limit import limiter
 from io import BytesIO
-
+import re
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 MAX_PIXELS = 25_000_000
 # main.py mounts this same folder at /uploads
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+# UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
 
@@ -159,12 +160,12 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
 #     delete_session(response)
 #     return True
 
-@router.get("/users/{user_id:int}", status_code=200)
-def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
-    person = db.get(user, user_id)
-    if person is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {"id": person.id, "username":person.username}
+# @router.get("/users/{user_id:int}", status_code=200)
+# def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
+#     person = db.get(user, user_id)
+#     if person is None:
+#         raise HTTPException(status_code=404, detail="User not found")
+#     return {"id": person.id, "username":person.username}
 
 
 # def _has_passed_interview(db: Session, user_id: int) -> bool:
@@ -422,7 +423,7 @@ def oauth_login():
 def oath_callback(code: str | None = None, state: str | None = None, oauth_state: str | None = Cookie(None), oauth_verifier: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
     if error or not code or not state:
         return oauth_fail("oauth_cancelled")
-    if not oauth_state or oauth_state != state or not oauth_verifier:
+    if not oauth_state or not secrets.compare_digest(oauth_state, state) or not oauth_verifier:
         return oauth_fail("csrf")
     try:
         access_token = ex_code_for_token(code, oauth_verifier)
@@ -446,12 +447,15 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
     if email_taken:
         return oauth_fail("email_in_use")
     
-    base = info["name"].replace(" ", "_")[:17]
+    # base = info["name"].replace(" ", "_")[:17]
+    base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17] or "user"
     username = base
     n = 1
     while db.execute(select(user).where(user.username == username)).scalar_one_or_none():
         n += 1
-        username = f"{base}_{n}"[:20]
+        suffix = f"_{n}"
+        username = base[: 20 - len(suffix)] + suffix
+        # username = f"{base}_{n}"[:20]
     
     new_user = make_user(
         email=info["email"],

@@ -27,10 +27,24 @@ from modules.interview.failure_service import (  # noqa: E402
 )
 
 
+def _create_sqlite_schema(engine):
+    pg_indexes = []
+    for table in Base.metadata.tables.values():
+        for idx in list(table.indexes):
+            if idx.dialect_options.get("postgresql"):
+                pg_indexes.append((table, idx))
+                table.indexes.remove(idx)
+    try:
+        Base.metadata.create_all(engine)
+    finally:
+        for table, idx in pg_indexes:
+            table.indexes.add(idx)
+
+
 class InterviewFailureFlowTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:")
-        Base.metadata.create_all(self.engine)
+        _create_sqlite_schema(self.engine)
         self.SessionLocal = sessionmaker(bind=self.engine)
         self.db = self.SessionLocal()
 

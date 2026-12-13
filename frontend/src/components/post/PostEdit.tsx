@@ -49,7 +49,7 @@ export default function CreatePostEditor({
   return (
     <div>
       {/* Title Canvas */}
-      <div className="mb-6">
+      <div className="mb-2">
         <textarea
           id="post-title"
           ref={(el) => {
@@ -68,15 +68,22 @@ export default function CreatePostEditor({
             }
           }}
           placeholder="Give your idea a title..."
-          className="w-full bg-transparent border-0 px-0 py-0 text-[36px] font-[Newsreader,Georgia,serif] font-normal text-[#f4f4f6] placeholder-[#505466] focus:ring-0 focus:outline-none resize-none leading-tight"
+          className="w-full bg-transparent border-0 px-0 py-0 text-3xl sm:text-[38px] font-[Newsreader,Georgia,serif] font-normal tracking-tight text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none resize-none leading-[1.2]"
         />
       </div>
 
-      {/* Inline Toolbar (between Title and Body, matching HTML) */}
+      {/* Inline Toolbar */}
       {toolbar}
 
       {/* Body Canvas */}
-      <div className="mt-6 space-y-4">
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            blockRefs?.current[blocks.length - 1]?.focus();
+          }
+        }}
+        className="mt-4 min-h-[280px] space-y-5 cursor-text"
+      >
         {blocks.map((block, index) => (
           <div key={index} className="group relative flex items-start gap-2">
             <div className="flex-1 min-w-0">
@@ -98,8 +105,8 @@ export default function CreatePostEditor({
                       ? "Share an insight, challenge an assumption, or explain something only experience could teach you..."
                       : "Continue writing..."
                   }
-                  rows={index === 0 && blocks.length === 1 ? 6 : 1}
-                  className="w-full overflow-hidden bg-transparent border-0 px-0 pt-1 text-[15px] leading-[1.8] text-gray-200 placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none font-normal"
+                  rows={index === 0 && blocks.length === 1 ? 8 : 1}
+                  className="w-full overflow-hidden bg-transparent border-0 px-0 pt-1 text-[17px] leading-[1.8] text-text-primary placeholder-text-muted focus:ring-0 focus:outline-none resize-none font-normal"
                 />
               )}
 
@@ -119,7 +126,7 @@ export default function CreatePostEditor({
                     }
                   }}
                   placeholder="Section heading..."
-                  className="w-full bg-transparent border-0 px-0 py-1 text-[24px] font-[Newsreader,Georgia,serif] text-[#f4f4f6] placeholder-[#505466] focus:ring-0 focus:outline-none"
+                  className="w-full bg-transparent border-0 px-0 py-1 text-[25px] font-[Newsreader,Georgia,serif] text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none"
                 />
               )}
 
@@ -138,7 +145,7 @@ export default function CreatePostEditor({
                   onKeyDown={(e) => handleBodyTab(e, index, block.text)}
                   placeholder="Quote text..."
                   rows={1}
-                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-4 py-1 text-[15px] italic leading-[1.8] text-[#C4C9D5] placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
+                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
                 />
               )}
             </div>

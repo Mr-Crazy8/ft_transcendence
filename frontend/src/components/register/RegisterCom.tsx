@@ -51,15 +51,15 @@ export default function RegisterCom() {
   }
   return (
     <section className="lg:col-span-5 flex justify-center lg:justify-end">
-      <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
+      <div className="w-full max-w-[460px] bg-bg-surface border border-border-subtle rounded-2xl p-6 sm:p-10 shadow-2xl relative">
         <div className="mb-7">
           <h2
             id="register-heading"
-            className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3"
+            className="font-serif text-3xl sm:text-4xl font-normal text-text-primary mb-3"
           >
             {t('Create your account')}
           </h2>
-          <p className="text-gray-400 text-xs sm:text-sm">
+          <p className="text-text-secondary text-xs sm:text-sm">
             {t('Your knowledge is the starting point.')}
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function RegisterCom() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#6366f1] hover:bg-[#5254e0] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full bg-brand hover:bg-brand-hover text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? t('Creating Account...') : t('Create Account')}
             </button>

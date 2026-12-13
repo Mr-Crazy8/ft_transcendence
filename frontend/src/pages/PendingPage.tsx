@@ -10,12 +10,12 @@ export default function PendingPage() {
             <SectionHeader
                 title="Interview Submitted"
             />
-            <div className="mt-8 space-y-4 text-[#C4C9D5]">
+            <div className="mt-8 space-y-4 text-text-light">
                 <p className="text-lg">
                     Thank you for completing the interview. We'll review your answers and get back to you within 3-5 bussinsess days.
                 </p>
                 <button
-                    className="w-full py-3 bg-[#6C63FF] text-white rounded-lg font-medium text-sm hover:bg-[#5254e0] transition-colors"
+                    className="w-full py-3 bg-brand text-white rounded-lg font-medium text-sm hover:bg-brand-hover transition-colors"
                     onClick={() => navigate('/')}
                     >
                     Go back to homepage

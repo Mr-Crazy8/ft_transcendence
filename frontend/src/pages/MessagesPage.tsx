@@ -283,7 +283,7 @@ export default function MessagesPage() {
         setMessages((prev) => prev.filter((m) => !(m.client_id === msg.client_id && m.status !== undefined)))
     }
 
-    if (!user) return <p className="p-6 text-sm text-[#9E9EA7]">{t('Sign in to view messages.')}</p>
+    if (!user) return <p className="p-6 text-sm text-text-secondary">{t('Sign in to view messages.')}</p>
 
     const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
     const conversationTitle = selectedConversation ? conversationName(selectedConversation, currentUserId, t) : null
@@ -299,7 +299,7 @@ export default function MessagesPage() {
     return (
         <div className="flex flex-col md:flex-row h-[calc(100vh-4rem)] overflow-hidden -mx-4 sm:-mx-6">
             <div
-                className={`${selectedConversationId ? 'hidden md:block' : 'flex-1 md:flex-none'} w-full md:w-80 h-full overflow-y-auto shrink-0 min-h-0 border-b md:border-b-0 md:border-e border-[#2A2B35]`}
+                className={`${selectedConversationId ? 'hidden md:block' : 'flex-1 md:flex-none'} w-full md:w-80 h-full overflow-y-auto shrink-0 min-h-0 border-b md:border-b-0 md:border-e border-border-subtle`}
             >
                 <ConversationListPane
                     conversations={conversations}
@@ -309,26 +309,26 @@ export default function MessagesPage() {
                 />
             </div>
             <div
-                className={`${selectedConversationId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 flex-col h-full bg-[#14151C]`}
+                className={`${selectedConversationId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 flex-col h-full bg-bg-surface`}
             >
-                <div className="p-4 shrink-0 border-b border-[#2A2B35] bg-[#1A1B22] flex items-center justify-between gap-3">
+                <div className="p-4 shrink-0 border-b border-border-subtle bg-bg-elevated flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
                             onClick={() => setSelectedConversationId(null)}
                             aria-label={t('Back to conversations')}
-                            className="md:hidden p-1.5 -ms-1.5 rounded-md text-[#9E9EA7] hover:text-[#F4F4F7] hover:bg-[#23242E] cursor-pointer"
+                            className="md:hidden p-1.5 -ms-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer"
                         >
                             <svg className="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
-                        <h1 className="text-sm font-semibold text-[#F4F4F7] truncate">
+                        <h1 className="text-sm font-semibold text-text-primary truncate">
                             {conversationTitle ?? t('Select a conversation')}
                         </h1>
                     </div>
                     {selectedConversation && otherParticipants.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-[#9E9EA7] shrink-0">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary shrink-0">
                             <span
                                 className={`w-2 h-2 rounded-full ${isPeerOnline ? 'bg-emerald-400' : 'bg-[#5D5E6B]'}`}
                                 aria-hidden="true"
@@ -355,7 +355,7 @@ export default function MessagesPage() {
                         />
                     ))}
                     {conversationMessages.length === 0 && (
-                        <div className="text-center text-xs text-[#5D5E6B] py-8">
+                        <div className="text-center text-xs text-text-muted py-8">
                             {t('NO messages yet. Start the conversation!')}
                         </div>
                     )}
@@ -372,7 +372,7 @@ export default function MessagesPage() {
                 {selectedConversationId && (
                     <div className="shrink-0">
                         {isFailed ? (
-                            <div className="p-4 border-t border-[#2A2B35] bg-[#1A1B22] text-xs text-amber-300 text-center">
+                            <div className="p-4 border-t border-border-subtle bg-bg-elevated text-xs text-amber-300 text-center">
                                 {t('Read-only mode: pass the verification interview to send messages.')}
                             </div>
                         ) : (

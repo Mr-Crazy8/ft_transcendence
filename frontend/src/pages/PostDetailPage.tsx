@@ -18,9 +18,11 @@ import {
 import type { Author, CommentNode, CommentSort, FlatComment } from "../components/discussion/discussionUtils";
 import { apiCommentToFlat, apiPostToPost, postApi } from "../api/postApi";
 import { useAuth } from "../api/api";
+import { expertiseLabel } from "../api/functions";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import { getInitials } from "../components/ui/Avatar";
 import type { Post } from "../types/posts";
+import { useI18n } from "../i18n";
 
 function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode {
     void _parentId;
@@ -28,6 +30,7 @@ function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode
 }
 
 export default function PostDetailPage() {
+    const { t } = useI18n();
     const { postId: paramPostId } = useParams<{ postId: string }>();
     const { hash } = useLocation();
     const navigate = useNavigate();
@@ -48,7 +51,7 @@ export default function PostDetailPage() {
                       id: authUser.id,
                       username: authUser.username,
                       initials: getInitials(authUser.username),
-                      title: authUser.expertise ?? undefined,
+                      title: expertiseLabel(authUser.expertise) || undefined,
                       verified: Boolean(authUser.interview_passed),
                       avatarUrl: authUser.avatar_url,
                   }
@@ -72,7 +75,7 @@ export default function PostDetailPage() {
                 setComments(buildTree(apiComments.map(apiCommentToFlat)));
             })
             .catch((err) => {
-                if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load post");
+                if (!cancelled) setError(err instanceof Error ? err.message : t("Failed to load post"));
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -129,14 +132,14 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Loading post...</p></section>;
-    if (error) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
-    if (!post) return <section className="mx-auto max-w-3xl py-8"><p className="text-sm text-[#9E9EA7]">Post not found.</p></section>;
+    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">Loading post...</p></section>;
+    if (error) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
+    if (!post) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">Post not found.</p></section>;
 
     const isOwner = authUser?.id === post.author.id;
 
     return (
-        <section className="mx-auto max-w-3xl space-y-12 py-8">
+        <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
                 <div className="flex items-center justify-between gap-4">
                     <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
@@ -148,7 +151,7 @@ export default function PostDetailPage() {
                         />
                     )}
                 </div>
-                <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7]">
+                <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary">
                     {post.title}
                 </h1>
                 <ArticleBody body={post.body} />
@@ -160,7 +163,9 @@ export default function PostDetailPage() {
                     verified={post.author.verified}
                     key={post.author.id}
                 />
-                <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                <div className="mt-6">
+                    <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                </div>
             </div>
             <DiscussionSection
                 comments={sortedComments}

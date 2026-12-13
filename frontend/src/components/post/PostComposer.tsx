@@ -11,6 +11,7 @@ import CreatePostAuthorStrip from "./CreatePostAuth";
 import CreatePostToolbar from "./PostTool";
 import CreatePostEditor from "./PostEdit";
 import { renderInlineMarkdown } from "./renderInlineMarkdown";
+import { useI18n } from "../../i18n";
 
 type BlockType = PostBlock["type"];
 
@@ -135,21 +136,22 @@ export default function PostComposer({
     });
   };
 
+  const { t } = useI18n();
   const handleSubmit = async () => {
     if (!title.trim()) {
-      setError("Title is required.");
+      setError(t("Title is required."));
       return;
     }
 
     const content = currentSerialized;
 
     if (content.length < POST_CONTENT_MIN_LENGTH) {
-      setError(`Write at least ${POST_CONTENT_MIN_LENGTH} characters.`);
+      setError(t("Write at least {n} characters.", { n: POST_CONTENT_MIN_LENGTH }));
       return;
     }
 
     if (content.length > POST_CONTENT_MAX_LENGTH) {
-      setError(`Post must be ${POST_CONTENT_MAX_LENGTH} characters or fewer.`);
+      setError(t("Post must be {n} characters or fewer.", { n: POST_CONTENT_MAX_LENGTH }));
       return;
     }
 
@@ -163,40 +165,46 @@ export default function PostComposer({
     try {
       await onSubmit(content);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save post");
+      setError(err instanceof Error ? err.message : t("Failed to save post"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleBack = () => {
-    if (isDirty && !window.confirm("Discard unsaved changes?")) {
+    if (isDirty && !window.confirm(t("Discard unsaved changes?"))) {
       return;
     }
     onBack?.();
   };
 
   return (
-    <main className="flex-1 px-8 lg:px-12 py-8 max-w-6xl mx-auto">
-      <div className="max-w-3xl mx-auto py-4 px-4">
-        <CreatePostTopBar
-          topic={topic}
-          submitting={submitting}
-          preview={preview}
-          onTogglePreview={() => setPreview((prev) => !prev)}
-          onPublish={() => {
-            void handleSubmit();
-          }}
-          backLabel={backLabel}
-          onBack={onBack ? handleBack : undefined}
-          submitLabel={submitLabel}
-          submittingLabel={submittingLabel}
-          submitDisabled={isTooLong || (requireChange && !isDirty)}
-        />
+    <section className="w-full max-w-3xl mx-auto py-8 sm:py-10 px-2 sm:px-4">
+      <CreatePostTopBar
+        topic={topic}
+        submitting={submitting}
+        preview={preview}
+        onTogglePreview={() => setPreview((prev) => !prev)}
+        onPublish={() => {
+          void handleSubmit();
+        }}
+        backLabel={backLabel}
+        onBack={onBack ? handleBack : undefined}
+        submitLabel={submitLabel}
+        submittingLabel={submittingLabel}
+        submitDisabled={isTooLong || (requireChange && !isDirty)}
+      />
 
-        {error && <p className="mb-6 text-sm text-[#EF4444]">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
-        <CreatePostAuthorStrip user={user} topic={topic} />
+      <CreatePostAuthorStrip user={user} topic={topic} />
 
         {!preview ? (
           <>
@@ -215,10 +223,11 @@ export default function PostComposer({
                 />
               }
             />
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-[#6E7488]">
+              <span>{readMinutes > 0 ? `${readMinutes} min read` : "Draft"}</span>
               <span
-                className={`text-xs ${
-                  isTooLong ? "text-[#EF4444]" : "text-[#63687b]"
+                className={`tabular-nums ${
+                  isTooLong ? "text-[#EF4444] font-medium" : ""
                 }`}
               >
                 {charCount} / {POST_CONTENT_MAX_LENGTH}
@@ -228,27 +237,24 @@ export default function PostComposer({
         ) : (
           <div className="space-y-6">
             <article className="prose prose-invert max-w-none">
-              <h1 className="font-[Newsreader,Georgia,serif] text-3xl font-normal tracking-tight text-[#F4F4F7] mb-4">
-                {title}
+              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6">
+                {title || "Untitled post"}
               </h1>
-              <div className="text-sm text-[#9E9EA7] mb-6">
-                {topic} · {readMinutes} min read
-              </div>
-              <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
+              <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (
                   <div key={index}>
                     {block.type === "paragraph" && (
-                      <p className="whitespace-pre-line text-[18px] text-[#E2E5EA] leading-relaxed font-normal">
+                      <p className="whitespace-pre-line text-[17px] text-text-primary leading-[1.8] font-normal">
                         {renderInlineMarkdown(block.text)}
                       </p>
                     )}
                     {block.type === "heading" && (
-                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[26px] font-normal tracking-tight text-white">
+                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[25px] font-normal tracking-tight text-text-primary">
                         {renderInlineMarkdown(block.text)}
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed whitespace-pre-line">
+                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}
@@ -258,7 +264,6 @@ export default function PostComposer({
             </article>
           </div>
         )}
-      </div>
-    </main>
+    </section>
   );
 }
