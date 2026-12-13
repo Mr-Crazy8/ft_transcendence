@@ -730,6 +730,18 @@ const ar: Record<string, string> = {
   "File isn't allowed": 'الملف غير مسموح به',
   'File exceeds 5 MB': 'حجم الملف يتجاوز 5 ميغابايت',
   'Could not save avatar': 'تعذّر حفظ الصورة الشخصية',
+
+  // Pydantic Validation Errors
+  'Field required': 'هذا الحقل مطلوب',
+  'String should have at least {n} characters': 'يجب أن يحتوي النص على {n} أحرف على الأقل',
+  'String should have at most {n} characters': 'يجب ألا يتجاوز النص {n} حرفاً',
+  'Please enter a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',
+  'Username may only contain letters, numbers, underscores, and hyphens.':
+    'يمكن أن يحتوي اسم المستخدم على أحرف وأرقام وشرطات سفلية وواصلات فقط.',
+  'Invalid format.': 'تنسيق غير صالح.',
+  'Input should be a valid string': 'يجب أن يكون الإدخال نصاً صالحاً',
+  'Input should be a valid integer': 'يجب أن يكون الإدخال رقماً صحيحاً',
+  'Input should be greater than 0': 'يجب أن تكون القيمة أكبر من 0',
 }
 
 const fr: Record<string, string> = {
@@ -1457,6 +1469,18 @@ const fr: Record<string, string> = {
   "File isn't allowed": 'Ce fichier n’est pas autorisé',
   'File exceeds 5 MB': 'Le fichier dépasse 5 Mo',
   'Could not save avatar': 'Impossible d’enregistrer l’avatar',
+
+  // Pydantic Validation Errors
+  'Field required': 'Ce champ est obligatoire',
+  'String should have at least {n} characters': 'Le texte doit contenir au moins {n} caractères',
+  'String should have at most {n} characters': 'Le texte doit contenir au maximum {n} caractères',
+  'Please enter a valid email address.': 'Veuillez saisir une adresse e-mail valide.',
+  'Username may only contain letters, numbers, underscores, and hyphens.':
+    'Le nom d’utilisateur ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets.',
+  'Invalid format.': 'Format invalide.',
+  'Input should be a valid string': 'L’entrée doit être une chaîne de caractères valide',
+  'Input should be a valid integer': 'L’entrée doit être un entier valide',
+  'Input should be greater than 0': 'La valeur doit être supérieure à 0',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

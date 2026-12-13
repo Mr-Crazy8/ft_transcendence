@@ -323,7 +323,7 @@ export default function SettingsPage()
               className="flex-1 bg-bg-elevated text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors"
             />
             <button type="submit" disabled={busy !== null}
-              className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-text-primary text-xs font-medium disabled:opacity-40 transition-colors">
+              className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-50 transition-colors">
               {busy === 'delete' ? 'Deleting...' : 'Delete'}
             </button>
           </form>

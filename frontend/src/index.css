@@ -35,10 +35,10 @@
 }
 
 html.dark {
-  --color-brand: #818cf8;
-  --color-brand-hover: #6366f1;
-  --color-brand-active: #4f46e5;
-  --color-brand-light: #a5b4fc;
+  --color-brand: #6366F1;
+  --color-brand-hover: #4F46E5;
+  --color-brand-active: #4338CA;
+  --color-brand-light: #818CF8;
   --color-accent: #38bdf8;
   --color-accent-hover: #0ea5e9;
 

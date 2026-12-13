@@ -127,7 +127,7 @@ export default function AccountSection({
           <button
             type="submit"
             disabled={busy !== null || newUsername === user.username}
-            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-text-primary text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 self-start sm:self-auto"
+            className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-55 disabled:cursor-not-allowed transition-colors shrink-0 self-start sm:self-auto"
           >
             {busy === 'username' ? t('Saving...') : t('Save')}
           </button>
@@ -160,7 +160,7 @@ export default function AccountSection({
           <button
             type="submit"
             disabled={busy !== null || newBio.trim() === (user.bio ?? '')}
-            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-text-primary text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-55 disabled:cursor-not-allowed transition-colors"
           >
             {busy === 'bio' ? t('Saving...') : t('Save')}
           </button>
@@ -222,7 +222,7 @@ export default function AccountSection({
           <button
             type="submit"
             disabled={busy !== null}
-            className="px-4 py-2 rounded-md bg-[#5552f6] hover:bg-[#4743eb] text-text-primary text-xs font-medium disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-55 transition-colors"
           >
             {busy === 'password' ? t('Updating...') : t('Change password')}
           </button>

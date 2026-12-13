@@ -1,4 +1,5 @@
 import { api } from '../api/api'
+import { apiError } from './functions'
 import { translate } from '../i18n'
 
 export class ApiError extends Error {
@@ -18,7 +19,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     const res = await api(`/api${endpoint}`, { ...options, headers })
     if (res.status === 204) return null as T
     const data = await res.json().catch(() => null)
-    if (!res.ok) throw new ApiError(res.status, data?.detail || res.statusText || translate('An error occurred'), data)
+    if (!res.ok) throw new ApiError(res.status, apiError(data ?? {}, res.statusText || translate('An error occurred')), data)
     return data as T
 }
 

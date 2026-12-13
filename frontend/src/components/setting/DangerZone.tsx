@@ -194,7 +194,7 @@ export default function DangerZone({
               </div>
 
               {/* Warning callout */}
-              <div className="rounded-xl bg-[#ea5a65]/8 border border-[#ea5a65]/25 p-3.5 text-xs text-[#f4a5ab] leading-relaxed">
+              <div className="rounded-xl bg-[#ea5a65]/8 border border-[#ea5a65]/25 p-3.5 text-xs text-red-700 dark:text-[#f4a5ab] leading-relaxed">
                 {t('All of your profile data, posts, messages, and active sessions will be permanently erased immediately.')}
               </div>
 
@@ -320,7 +320,7 @@ export default function DangerZone({
                   <button
                     type="submit"
                     disabled={!canSubmit}
-                    className="px-4 py-2 rounded-lg bg-[#b3323d] hover:bg-[#c73a46] text-text-primary text-xs font-medium disabled:opacity-40 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     {busy === 'delete' ? t('Deleting...') : t('Permanently Delete')}
                   </button>
