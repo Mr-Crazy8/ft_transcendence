@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
+from validation import MAX_INT32, reject_nul_bytes
 
 # Same bound is enforced by the REST schema and by the socket handler
 # (socket_handlers.send_message validates through MessageCreate).
@@ -12,6 +13,7 @@ class MessageCreate(BaseModel):
     @field_validator("content")
     @classmethod
     def _strip_and_check(cls, v: str) -> str:
+        reject_nul_bytes(v, "Message")
         v = v.strip()
         if not v:
             raise ValueError("Message cannot be empty")
@@ -27,7 +29,7 @@ class MessageResponse(BaseModel):
         from_attributes = True
 
 class ConversationCreate(BaseModel):
-    recipient_id: int
+    recipient_id: int = Field(ge=1, le=MAX_INT32)
 
 
 class ConversationParticipantResponse(BaseModel):

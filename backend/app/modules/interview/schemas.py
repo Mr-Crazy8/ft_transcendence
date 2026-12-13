@@ -1,16 +1,27 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import datetime
+from validation import MAX_INT32, reject_nul_bytes
 
 class OrderLine(BaseModel):
     quantity: int 
 # to know the number of question that responde by user 
 
 class StartSessionRequest(BaseModel):
-    field: str
+    field: str = Field(min_length=1, max_length=100)
+
+    @field_validator("field")
+    @classmethod
+    def _no_nul(cls, v: str) -> str:
+        return reject_nul_bytes(v, "Field")
 
 class SubmitAnswerRequest(BaseModel):
-    question_id: int
-    answer_text: str
+    question_id: int = Field(ge=1, le=MAX_INT32)
+    answer_text: str = Field(max_length=10000)
+
+    @field_validator("answer_text")
+    @classmethod
+    def _no_nul(cls, v: str) -> str:
+        return reject_nul_bytes(v, "Answer")
 
 class AnswerOut(BaseModel):
     id: int
