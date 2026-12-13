@@ -105,10 +105,10 @@ if not TOTP_ENCRYPTION_KEY:
         "python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
     )
 
-COOKIE_SECURE = os.getenv("COOKIE_SECURE")
-
-if not COOKIE_SECURE:
+cookie = os.getenv("COOKIE_SECURE")
+if not cookie:
     raise RuntimeError("COOKIE_SECURE is not set -- check backend/.env")
+COOKIE_SECURE = cookie.strip().lower() in ("true", "1", "yes")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
