@@ -313,6 +313,28 @@ class NotificationService:
             db.refresh(notification)
         return notification
 
+
+async def notify_users(db, user_ids, content):
+    ids = list(user_ids)
+    if not ids:
+        return []
+    notifications = [Notification(user_id=uid, content=content) for uid in ids]
+    db.add_all(notifications)
+    db.commit()
+    for notification in notifications:
+        payload = {
+            "id": notification.id,
+            "user_id": notification.user_id,
+            "content": notification.content,
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat() if notification.created_at else None,
+        }
+        try:
+            await sio.emit("notification:new", payload, to=f"user_{notification.user_id}")
+        except Exception as e:
+            print(f"[Notify] Could not push notification to user {notification.user_id}: {e}")
+    return notifications
+
     @staticmethod
     def mark_all_read(db, user_id: int) -> int:
         result = db.execute(
@@ -330,6 +352,28 @@ class NotificationService:
         db.commit()
         db.refresh(notification)
         return notification
+
+
+async def notify_users(db, user_ids, content):
+    ids = list(user_ids)
+    if not ids:
+        return []
+    notifications = [Notification(user_id=uid, content=content) for uid in ids]
+    db.add_all(notifications)
+    db.commit()
+    for notification in notifications:
+        payload = {
+            "id": notification.id,
+            "user_id": notification.user_id,
+            "content": notification.content,
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat() if notification.created_at else None,
+        }
+        try:
+            await sio.emit("notification:new", payload, to=f"user_{notification.user_id}")
+        except Exception as e:
+            print(f"[Notify] Could not push notification to user {notification.user_id}: {e}")
+    return notifications
 
 #UserService
 #Step 4 — notify_user (standalone async function, not a class method)
@@ -393,3 +437,25 @@ async def notify_user(db, user_id, content):
         print(f"[Notify] Could not push notification to user {user_id}: {e}")
 
     return notification
+
+
+async def notify_users(db, user_ids, content):
+    ids = list(user_ids)
+    if not ids:
+        return []
+    notifications = [Notification(user_id=uid, content=content) for uid in ids]
+    db.add_all(notifications)
+    db.commit()
+    for notification in notifications:
+        payload = {
+            "id": notification.id,
+            "user_id": notification.user_id,
+            "content": notification.content,
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat() if notification.created_at else None,
+        }
+        try:
+            await sio.emit("notification:new", payload, to=f"user_{notification.user_id}")
+        except Exception as e:
+            print(f"[Notify] Could not push notification to user {notification.user_id}: {e}")
+    return notifications

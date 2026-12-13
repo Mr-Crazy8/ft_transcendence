@@ -9,8 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
 from datetime import datetime, timezone
-from modules.chat.service import create_notifications, notify_user, push_notifications
-from modules.friends.service import list_friends
+from modules.chat.service import create_notifications, notify_user, push_notifications,notify_users
+from modules.friends.service import _accepted_friend_ids, list_friends
 from modules.interview.verification import has_passed_interview
 from validation import MAX_OFFSET, PositiveId
 
@@ -51,8 +51,7 @@ async def create_post(request: Request, payload: post_content, current_user: use
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} created a new post")
+    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} created a new post")
     return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
@@ -91,8 +90,7 @@ async def delete_posts(request: Request, post_id: PositiveId, current_user: user
         raise HTTPException(status_code=403, detail="Error")
     db.delete(post)
     db.commit()
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} deleted a post")
+    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
 @limiter.limit("20/minute")
@@ -113,8 +111,7 @@ async def edit_post(request: Request, payload: post_content, post_id: PositiveId
     post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} updated a post")
+    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} updated a post")
     return serialize_post(db, post)
 
 

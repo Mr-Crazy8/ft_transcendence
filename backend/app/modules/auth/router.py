@@ -26,7 +26,7 @@ import secrets
 from modules.auth.email import mail_sender, send_delete_code_email
 from modules.chat.socket_handlers import revoke_user_sockets
 from fastapi.responses import RedirectResponse
-from modules.auth.tokens import ac_token, decode_token, make_2fa_token
+from modules.auth.tokens import ac_token, decode_token, make_2fa_token, REFRESH_MAX_AGE
 from modules.auth.totp import (
     build_otpauth_uri,
     build_qr_data_uri,
@@ -84,7 +84,7 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
     access = ac_token(check.id, check.token, cr=True)
     refresh = ac_token(check.id, check.token, cr=False)
 
-    response.set_cookie("refresh", refresh, max_age= 60 * 60 * 12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
+    response.set_cookie("refresh", refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
 #    return True    
     return {"access_token":access, "token_type":"bearer"}
 
@@ -101,8 +101,10 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
     db_user = db.get(user, uid)
     if db_user is None or db_user.token != tv:
         raise HTTPException(status_code=401, detail="Session revoked")
-    set_refresh_cookie_simple(response, uid, tv)
-    return {"access_token": ac_token(uid, tv, cr=True), "token_type":"bearer"}
+    db_user.token += 1
+    db.commit()
+    set_refresh_cookie_simple(response, uid, db_user.token)
+    return {"access_token": ac_token(uid, db_user.token, cr=True), "token_type":"bearer"}
 
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
@@ -557,9 +559,10 @@ def chenge_pass(request: Request, data: change_pass, response: Response, backgro
     new_access = ac_token(current_user.id, current_user.token, cr=True)
 
     #return True
-    response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
+    # response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
     # Runs after the response is sent: other devices lose their sockets; this tab
     # reconnects with the new access token it just received.
+    response.set_cookie("refresh", new_refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"access_token": new_access, "token_type": "bearer"}
 
