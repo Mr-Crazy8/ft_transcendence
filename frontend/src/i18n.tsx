@@ -695,6 +695,41 @@ const ar: Record<string, string> = {
   'Could not load sent requests ({status})': 'تعذّر تحميل الطلبات المرسلة ({status})',
   'Could not cancel friend request ({status})': 'تعذّر إلغاء طلب الصداقة ({status})',
   'Could not load that profile ({status})': 'تعذّر تحميل ذلك الملف الشخصي ({status})',
+
+  // Backend Auth & Account Errors
+  'Not authenticated': 'غير مصادق عليه',
+  'Invalid or expired token': 'الرمز غير صالح أو منتهي الصلاحية',
+  'User no longer exists': 'لم يعد المستخدم موجوداً',
+  'Session revoked': 'تم إلغاء الجلسة',
+  'Too many failed 2FA attempts. Please try again later.':
+    'محاولات تحقق ثنائي فاشلة كثيرة جداً. يرجى المحاولة لاحقاً.',
+  'Invalid': 'غير صالح',
+  'Password too long': 'كلمة المرور طويلة جداً',
+  'Password is too long': 'كلمة المرور طويلة جداً',
+  'Invalid email or password': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+  'No refresh token': 'لا يوجد رمز تحديث',
+  'Invalid refresh token': 'رمز التحديث غير صالح',
+  'Email or username Already in Use.': 'البريد الإلكتروني أو اسم المستخدم مستخدم بالفعل.',
+  'Two-factor authentication is enabled. Use your 6-digit authenticator code instead.':
+    'المصادقة الثنائية مفعّلة. استخدم رمز تطبيق المصادقة المكوّن من 6 أرقام بدلاً من ذلك.',
+  'Please wait before requesting another verification code.':
+    'يرجى الانتظار قبل طلب رمز تحقق آخر.',
+  "Couldn't generate verification code": 'تعذّر إنشاء رمز التحقق',
+  'Type "Delete Account" and confirm': 'اكتب "Delete Account" وأكّد',
+  'Invalid or expired verification code': 'رمز التحقق غير صالح أو منتهي الصلاحية',
+  'Verification code has expired. Request a new code.':
+    'انتهت صلاحية رمز التحقق. اطلب رمزاً جديداً.',
+  "Couldn't delete account": 'تعذّر حذف الحساب',
+  'Username already taken': 'اسم المستخدم محجوز بالفعل',
+  'Could not update bio': 'تعذّر تحديث النبذة التعريفية',
+  'Bio contains invalid control characters': 'تحتوي النبذة التعريفية على أحرف تحكم غير صالحة',
+  'Bio must be at most 300 characters': 'يجب ألا تتجاوز النبذة التعريفية 300 حرف',
+  'Invalid Password': 'كلمة المرور غير صحيحة',
+  'Invalid image file': 'ملف صورة غير صالح',
+  "File type isn't allowed": 'نوع الملف غير مسموح به',
+  "File isn't allowed": 'الملف غير مسموح به',
+  'File exceeds 5 MB': 'حجم الملف يتجاوز 5 ميغابايت',
+  'Could not save avatar': 'تعذّر حفظ الصورة الشخصية',
 }
 
 const fr: Record<string, string> = {
@@ -1387,6 +1422,41 @@ const fr: Record<string, string> = {
   'Could not load sent requests ({status})': 'Impossible de charger les demandes envoyées ({status})',
   'Could not cancel friend request ({status})': 'Impossible d’annuler la demande d’ami ({status})',
   'Could not load that profile ({status})': 'Impossible de charger ce profil ({status})',
+
+  // Backend Auth & Account Errors
+  'Not authenticated': 'Non authentifié',
+  'Invalid or expired token': 'Jeton invalide ou expiré',
+  'User no longer exists': 'L’utilisateur n’existe plus',
+  'Session revoked': 'Session révoquée',
+  'Too many failed 2FA attempts. Please try again later.':
+    'Trop de tentatives 2FA échouées. Veuillez réessayer plus tard.',
+  'Invalid': 'Invalide',
+  'Password too long': 'Mot de passe trop long',
+  'Password is too long': 'Mot de passe trop long',
+  'Invalid email or password': 'E-mail ou mot de passe invalide',
+  'No refresh token': 'Aucun jeton de rafraîchissement',
+  'Invalid refresh token': 'Jeton de rafraîchissement invalide',
+  'Email or username Already in Use.': 'E-mail ou nom d’utilisateur déjà utilisé.',
+  'Two-factor authentication is enabled. Use your 6-digit authenticator code instead.':
+    'L’authentification à deux facteurs est activée. Utilisez plutôt votre code à 6 chiffres.',
+  'Please wait before requesting another verification code.':
+    'Veuillez patienter avant de demander un autre code de vérification.',
+  "Couldn't generate verification code": 'Impossible de générer le code de vérification',
+  'Type "Delete Account" and confirm': 'Tapez « Delete Account » et confirmez',
+  'Invalid or expired verification code': 'Code de vérification invalide ou expiré',
+  'Verification code has expired. Request a new code.':
+    'Le code de vérification a expiré. Demandez un nouveau code.',
+  "Couldn't delete account": 'Impossible de supprimer le compte',
+  'Username already taken': 'Nom d’utilisateur déjà pris',
+  'Could not update bio': 'Impossible de mettre à jour la biographie',
+  'Bio contains invalid control characters': 'La biographie contient des caractères de contrôle invalides',
+  'Bio must be at most 300 characters': 'La biographie doit contenir au maximum 300 caractères',
+  'Invalid Password': 'Mot de passe invalide',
+  'Invalid image file': 'Fichier image invalide',
+  "File type isn't allowed": 'Ce type de fichier n’est pas autorisé',
+  "File isn't allowed": 'Ce fichier n’est pas autorisé',
+  'File exceeds 5 MB': 'Le fichier dépasse 5 Mo',
+  'Could not save avatar': 'Impossible d’enregistrer l’avatar',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }
