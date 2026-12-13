@@ -18,7 +18,7 @@ export default function Home() {
     return <Navigate to={user.interview_passed ? '/feed' : '/interview'} replace />
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-bg-base text-text-primary antialiased selection:bg-brand selection:text-white">
       <Header />
       <main>
         <HeroSection />

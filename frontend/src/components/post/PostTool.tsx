@@ -7,13 +7,13 @@ interface CreatePostToolbarProps {
 
 export default function CreatePostToolbar({ onAddBlock, onFormatInline }: CreatePostToolbarProps) {
   const btnClass =
-    "h-8 w-8 inline-flex items-center justify-center rounded-md text-[#8E95A8] hover:text-[#F4F4F7] hover:bg-[#1C1F2B] transition-colors cursor-pointer";
+    "h-8 w-8 inline-flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors cursor-pointer";
 
   return (
     <div
       role="toolbar"
       aria-label="Formatting options"
-      className="sticky top-16 z-30 my-4 inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#222532] bg-[#13151E]/95 p-1 backdrop-blur"
+      className="sticky top-16 z-30 my-4 inline-flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-bg-surface/95 p-1 backdrop-blur"
     >
       <button
         type="button"
@@ -65,7 +65,7 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
         </svg>
       </button>
 
-      <span aria-hidden="true" className="mx-1 h-4 w-px bg-[#252836]" />
+      <span aria-hidden="true" className="mx-1 h-4 w-px bg-bg-elevated" />
 
       <button
         type="button"

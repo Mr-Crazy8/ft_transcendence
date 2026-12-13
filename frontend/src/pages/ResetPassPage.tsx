@@ -153,22 +153,22 @@ export default function ResetPassPage() {
         }
     }
 
-    const inputCls = "w-full bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-3.5 py-2.5 text-[14px] text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:ring-1 focus:ring-[#6C63FF] focus:border-[#6C63FF] transition-colors"
-    const buttonCls = "w-full bg-[#6C63FF] hover:bg-[#7F77FF] disabled:opacity-50 text-white font-medium rounded-lg py-2.5 transition-colors"
+    const inputCls = "w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand transition-colors"
+    const buttonCls = "w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5 transition-colors"
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#0E0F13] text-[#F4F4F7] antialiased">
+        <div className="min-h-screen flex flex-col bg-bg-base text-text-primary antialiased">
         <NexusHeader />
         <main className="flex-1 flex items-center justify-center px-4 py-16">
-            <div className="w-full max-w-md bg-[#14151C] border border-[#2A2B35] rounded-xl p-6">
+            <div className="w-full max-w-md bg-bg-surface border border-border-subtle rounded-xl p-6">
 
-                <h1 className="font-['Newsreader', Georgia, serif] text-2xl text-[#F4F4F7] mb-2">
+                <h1 className="font-['Newsreader', Georgia, serif] text-2xl text-text-primary mb-2">
                     {step === 'email' && 'Forgot Password'}
                     {step === 'verify' && 'Verify Your Email'}
                     {step === 'reset' && 'Reset Password'}
                 </h1>
 
-                <p className="text-sm text-[#9E9EA7] mb-6">
+                <p className="text-sm text-text-secondary mb-6">
                     {step === 'email' &&
                         'Enter your email address and we will send you a verification code.'}
 
@@ -188,7 +188,7 @@ export default function ResetPassPage() {
                             <div
                                 key={s}
                                 className={`h-1.5 flex-1 rounded-full ${
-                                    active ? 'bg-[#6C63FF]' : 'bg-[#2A2B35]'
+                                    active ? 'bg-brand' : 'bg-border-subtle'
                                 }`}
                             />
                         )
@@ -199,7 +199,7 @@ export default function ResetPassPage() {
                 {step === 'email' && (
                     <form onSubmit={sendCode} className="space-y-4">
                         <div>
-                            <label htmlFor="email" className="block text-[13px] font-medium text-[#C4C9D5] mb-1.5">
+                            <label htmlFor="email" className="block text-[13px] font-medium text-text-light mb-1.5">
                                 Email Address
                             </label>
                             <input
@@ -223,7 +223,7 @@ export default function ResetPassPage() {
                 {step === 'verify' && (
                     <form onSubmit={verifyCode} className="space-y-4">
                         <div>
-                            <label htmlFor="code" className="block text-[13px] font-medium text-[#C4C9D5] mb-1.5">
+                            <label htmlFor="code" className="block text-[13px] font-medium text-text-light mb-1.5">
                                 Verification Code
                             </label>
                             <input
@@ -248,7 +248,7 @@ export default function ResetPassPage() {
                             type="button"
                             onClick={resendCode}
                             disabled={loading}
-                            className="w-full text-sm text-[#9E9EA7] hover:text-white transition-colors"
+                            className="w-full text-sm text-text-secondary hover:text-text-primary transition-colors"
                         >
                             Resend Code
                         </button>
@@ -258,7 +258,7 @@ export default function ResetPassPage() {
                 {step === 'reset' && (
                     <form onSubmit={resetPassword} className="space-y-4">
                         <div>
-                            <label htmlFor="password" className="block text-[13px] font-medium text-[#C4C9D5] mb-1.5">
+                            <label htmlFor="password" className="block text-[13px] font-medium text-text-light mb-1.5">
                                 New Password
                             </label>
                             <input
@@ -275,7 +275,7 @@ export default function ResetPassPage() {
                         </div>
 
                         <div>
-                            <label htmlFor="verifyPassword" className="block text-[13px] font-medium text-[#C4C9D5] mb-1.5">
+                            <label htmlFor="verifyPassword" className="block text-[13px] font-medium text-text-light mb-1.5">
                                 Confirm New Password
                             </label>
                             <input
@@ -309,7 +309,7 @@ export default function ResetPassPage() {
                     <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="text-sm text-[#9E9EA7] hover:text-white transition-colors"
+                        className="text-sm text-text-secondary hover:text-text-primary transition-colors"
                     >
                         Back to Login
                     </button>

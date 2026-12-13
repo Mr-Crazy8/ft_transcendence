@@ -110,19 +110,19 @@ export default function LoginCom() {
   if (twoFaToken) {
     return (
       <section className="lg:col-span-5 flex justify-center lg:justify-end">
-        <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
+        <div className="w-full max-w-[460px] bg-bg-surface border border-border-subtle rounded-2xl p-6 sm:p-10 shadow-2xl relative">
           <div className="mb-7">
-            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3">
+            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-text-primary mb-3">
               {t('Two-Factor Verification')}
             </h2>
-            <p className="text-gray-400 text-xs sm:text-sm">
+            <p className="text-text-secondary text-xs sm:text-sm">
               {t('Enter the 6-digit code from your authenticator app to finish logging in.')}
             </p>
           </div>
 
           <form onSubmit={handleTwoFaSubmit} className="space-y-5">
             <div>
-              <label htmlFor="twofa-code" className="block text-xs font-medium text-gray-300 mb-2">
+              <label htmlFor="twofa-code" className="block text-xs font-medium text-text-light mb-2">
                 {t('Verification code')}
               </label>
               <input
@@ -136,7 +136,7 @@ export default function LoginCom() {
                 value={twoFaCode}
                 onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 dir="ltr"
-                className="w-full px-4 py-3 rounded-lg bg-[#0E0F13] border border-[#2A2B35] text-center text-lg tracking-[0.35em] font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#6366f1]"
+                className="w-full px-4 py-3 rounded-lg bg-bg-base border border-border-subtle text-center text-lg tracking-[0.35em] font-mono text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
               />
             </div>
 
@@ -150,7 +150,7 @@ export default function LoginCom() {
               <button
                 type="submit"
                 disabled={loading || twoFaCode.length !== 6}
-                className="w-full bg-[#6366f1] hover:bg-[#5254e0] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-brand hover:bg-brand-hover text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? t('Verifying...') : t('Verify & Log In')}
               </button>
@@ -162,7 +162,7 @@ export default function LoginCom() {
                   setTwoFaCode('')
                   setError(null)
                 }}
-                className="w-full py-2.5 text-xs font-medium text-gray-400 hover:text-gray-200 transition-colors cursor-pointer"
+                className="w-full py-2.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
               >
                 {t('Back to login')}
               </button>
@@ -175,12 +175,12 @@ export default function LoginCom() {
 
   return (
     <section className="lg:col-span-5 flex justify-center lg:justify-end">
-      <div className="w-full max-w-[460px] bg-[#161820] border border-[#242834] rounded-2xl p-6 sm:p-10 shadow-2xl relative">
+      <div className="w-full max-w-[460px] bg-bg-surface border border-border-subtle rounded-2xl p-6 sm:p-10 shadow-2xl relative">
         <div className="mb-7">
-          <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white mb-3">
+          <h2 className="font-serif text-3xl sm:text-4xl font-normal text-text-primary mb-3">
             {t('Welcome back.')}
           </h2>
-          <p className="text-gray-400 text-xs sm:text-sm">
+          <p className="text-text-secondary text-xs sm:text-sm">
             {t('Enter your email and password to log in to your account.')}
           </p>
         </div>
@@ -216,7 +216,7 @@ export default function LoginCom() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#6366f1] hover:bg-[#5254e0] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full bg-brand hover:bg-brand-hover text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? t('Logging in…') : t('Log In')}
             </button>

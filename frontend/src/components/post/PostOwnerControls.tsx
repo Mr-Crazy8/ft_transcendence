@@ -47,7 +47,7 @@ export default function PostOwnerControls({ postId, onDeleted, size = 'sm' }: Po
                 <Link
                     to={`/post/${postId}/edit`}
                     state={{ from: location.pathname }}
-                    className={`${pad} font-medium text-gray-300 border border-[#2E3344] hover:bg-[#1E212E] rounded-md transition-colors`}
+                    className={`${pad} font-medium text-text-light border border-border-subtle hover:bg-bg-elevated rounded-md transition-colors`}
                 >
                     {t('Edit')}
                 </Link>

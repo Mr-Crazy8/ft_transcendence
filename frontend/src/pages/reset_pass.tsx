@@ -161,16 +161,16 @@ export default function ResetPass() {
         <div>
         <Header />
         <main className="min-h-screen flex items-center justify-center px-4">
-            <div className="w-full max-w-md bg-[#141620] border border-[#292e3d] rounded-xl p-6">
+            <div className="w-full max-w-md bg-bg-surface border border-border-subtle rounded-xl p-6">
 
 
-                <h1 className="text-2xl font-bold text-white mb-2">
+                <h1 className="text-2xl font-bold text-text-primary mb-2">
                     {step === 'email' && 'Forgot Password'}
                     {step === 'verify' && 'Verify Your Email'}
                     {step === 'reset' && 'Reset Password'}
                 </h1>
 
-                <p className="text-sm text-[#9299ad] mb-6">
+                <p className="text-sm text-text-secondary mb-6">
                     {step === 'email' &&
                         'Enter your email address and we will send you a verification code.'}
 
@@ -191,7 +191,7 @@ export default function ResetPass() {
                             <div
                                 key={s}
                                 className={`h-1.5 flex-1 rounded-full ${
-                                    active ? 'bg-[#675cfb]' : 'bg-[#292e3d]'
+                                    active ? 'bg-brand' : 'bg-bg-elevated'
                                 }`}
                             />
                         )
@@ -205,7 +205,7 @@ export default function ResetPass() {
                         <div>
                             <label
                                 htmlFor="email"
-                                className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
+                                className="block text-[13px] font-medium text-text-light mb-1.5"
                             >
                                 Email Address
                             </label>
@@ -218,14 +218,14 @@ export default function ResetPass() {
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                                 autoComplete="email"
-                                className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                                className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
                         >
                             {loading ? 'Sending...' : 'Send Verification Code'}
                         </button>
@@ -238,7 +238,7 @@ export default function ResetPass() {
                         <div>
                             <label
                                 htmlFor="code"
-                                className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
+                                className="block text-[13px] font-medium text-text-light mb-1.5"
                             >
                                 Verification Code
                             </label>
@@ -255,14 +255,14 @@ export default function ResetPass() {
                                 required
                                 minLength={6}
                                 maxLength={6}
-                                className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb] tracking-widest"
+                                className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand tracking-widest"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
                         >
                             {loading ? 'Verifying...' : 'Verify Code'}
                         </button>
@@ -271,7 +271,7 @@ export default function ResetPass() {
                             type="button"
                             onClick={resendCode}
                             disabled={loading}
-                            className="w-full text-sm text-[#9299ad] hover:text-white"
+                            className="w-full text-sm text-text-secondary hover:text-text-primary"
                         >
                             Resend Code
                         </button>
@@ -284,7 +284,7 @@ export default function ResetPass() {
                         <div>
                             <label
                                 htmlFor="password"
-                                className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
+                                className="block text-[13px] font-medium text-text-light mb-1.5"
                             >
                                 New Password
                             </label>
@@ -298,14 +298,14 @@ export default function ResetPass() {
                                 required
                                 minLength={8}
                                 autoComplete="new-password"
-                                className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                                className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                             />
                         </div>
 
                         <div>
                             <label
                                 htmlFor="verifyPassword"
-                                className="block text-[13px] font-medium text-[#c0c5d2] mb-1.5"
+                                className="block text-[13px] font-medium text-text-light mb-1.5"
                             >
                                 Confirm New Password
                             </label>
@@ -319,14 +319,14 @@ export default function ResetPass() {
                                 required
                                 minLength={8}
                                 autoComplete="new-password"
-                                className="w-full bg-[#1b1d28] border border-[#292e3d] rounded-lg px-3.5 py-2.5 text-[14px] text-white placeholder-[#51576b] focus:outline-none focus:ring-1 focus:ring-[#675cfb] focus:border-[#675cfb]"
+                                className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-3.5 py-2.5 text-[14px] text-text-primary placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-[#675cfb] hover:bg-[#5549e8] disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
+                            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-medium rounded-lg py-2.5"
                         >
                             {loading ? 'Resetting...' : 'Reset Password'}
                         </button>
@@ -349,7 +349,7 @@ export default function ResetPass() {
                     <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="text-sm text-[#9299ad] hover:text-white"
+                        className="text-sm text-text-secondary hover:text-text-primary"
                     >
                         Back to Login
                     </button>

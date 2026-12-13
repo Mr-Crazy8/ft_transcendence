@@ -44,7 +44,7 @@ export default function FeedPage() {
             })
             .catch((err) => {
                 if (!cancelled) {
-                    setError(err instanceof Error ? err.message : "Failed to load posts");
+                    setError(err instanceof Error ? err.message : t("Failed to load posts"));
                 }
             })
             .finally(() => {
@@ -68,7 +68,7 @@ export default function FeedPage() {
                 setHasMore(data.length === PAGE_SIZE);
             })
             .catch((err) => {
-                setLoadMoreError(err instanceof Error ? err.message : "Failed to load posts");
+                setLoadMoreError(err instanceof Error ? err.message : t("Failed to load posts"));
             })
             .finally(() => setLoadingMore(false));
     }, [loadingMore, hasMore, offset]);
@@ -87,7 +87,7 @@ export default function FeedPage() {
     return (
         <section className="mx-auto w-full max-w-4xl py-6">
             {/* Composer bar */}
-            <div className="flex items-center justify-between gap-4 border-b border-[#2A2B35] pb-5">
+            <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-5">
                 <button
                     type="button"
                     disabled={isFailed}
@@ -101,7 +101,7 @@ export default function FeedPage() {
                         src={user?.avatar_url}
                         size="w-9 h-9"
                     />
-                    <span className="text-sm text-[#9E9EA7] group-hover:text-[#F4F4F7] transition-colors truncate">
+                    <span className="text-sm text-text-secondary group-hover:text-text-primary transition-colors truncate">
                         {t("Share an insight, question, or reflection...")}
                     </span>
                 </button>
@@ -111,7 +111,7 @@ export default function FeedPage() {
                     disabled={isFailed}
                     title={isFailed ? t("Read-only mode: pass the verification interview to publish posts, comment, or message.") : undefined}
                     onClick={handleWriteClick}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#6C63FF] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#7F77FF] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                 >
                     <svg
                         className="w-4 h-4"
@@ -130,11 +130,11 @@ export default function FeedPage() {
                 </button>
             </div>
 
-            {loading && <p className="py-8 text-sm text-[#9E9EA7]">{t("Loading posts...")}</p>}
+            {loading && <p className="py-8 text-sm text-text-secondary">{t("Loading posts...")}</p>}
             {error && <p className="py-8 text-sm text-[#EF4444]">{error}</p>}
 
             {!loading && !error && posts.length === 0 && (
-                <p className="py-8 text-sm text-[#9E9EA7]">
+                <p className="py-8 text-sm text-text-secondary">
                     {t("No posts yet. Create the first one!")}
                 </p>
             )}
@@ -161,12 +161,12 @@ export default function FeedPage() {
                             type="button"
                             onClick={loadMore}
                             disabled={loadingMore}
-                            className="rounded-lg border border-[#2A2B35] bg-[#14151C] px-5 py-2 text-sm font-medium text-[#F4F4F7] transition-colors hover:border-[#3F404E] hover:bg-[#1A1B22] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="rounded-lg border border-border-subtle bg-bg-surface px-5 py-2 text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-bg-elevated cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loadingMore ? t("Loading posts...") : loadMoreError ? t("Retry") : t("Load more")}
                         </button>
                     ) : (
-                        <p className="text-xs text-[#5D5E6B]">{t("You're all caught up.")}</p>
+                        <p className="text-xs text-text-muted">{t("You're all caught up.")}</p>
                     )}
                 </div>
             )}

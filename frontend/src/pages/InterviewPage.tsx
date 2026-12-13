@@ -7,6 +7,7 @@ import { InterviewApiError, interviewApi, type SessionOut } from '../api/intervi
 import Button from '../components/ui/Button'
 import ProgressBar from '../components/ui/ProgressBar'
 import SectionHeader from '../components/ui/SectionHeader'
+import { translate } from '../i18n'
 
 const SESSION_STORAGE_KEY = 'interview_session_id'
 
@@ -110,7 +111,7 @@ export default function InterviewPage() {
                 })
                 return
             }
-            setError(err instanceof Error ? err.message : 'Failed to start interview')
+            setError(err instanceof Error ? err.message : translate('Failed to start interview'))
         } finally {
             setStarting(false)
         }
@@ -123,7 +124,7 @@ export default function InterviewPage() {
     if (!ready || loadingSession) {
         return (
             <section className="mx-auto max-w-3xl py-8">
-                <p className="text-sm text-[#9E9EA7]">Loading interview...</p>
+                <p className="text-sm text-text-secondary">Loading interview...</p>
             </section>
         )
     }
@@ -133,13 +134,13 @@ export default function InterviewPage() {
             <section className="mx-auto max-w-3xl py-8 space-y-6">
                 <SectionHeader title="AI Expertise Interview" />
 
-                <div className="bg-[#1A1B22] border border-[#2A2B35] rounded-lg p-6 space-y-5">
-                    <p className="text-sm text-[#C4C9D5] leading-relaxed">
+                <div className="bg-bg-elevated border border-border-subtle rounded-lg p-6 space-y-5">
+                    <p className="text-sm text-text-light leading-relaxed">
                         You will be asked 3 tailored questions based on your area of expertise.
                         Your answers are saved after each step.
                     </p>
                     <div>
-                        <label htmlFor="interview-field" className="block text-sm font-medium text-[#F4F4F7] mb-2">
+                        <label htmlFor="interview-field" className="block text-sm font-medium text-text-primary mb-2">
                             Area of expertise
                         </label>
                         <select
@@ -147,7 +148,7 @@ export default function InterviewPage() {
                             value={field}
                             onChange={(e) => setField(e.target.value)}
                             disabled={starting}
-                            className="w-full bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"
+                            className="w-full bg-bg-surface border border-border-subtle rounded-lg px-4 py-3 text-text-primary focus:border-brand focus:outline-none transition-colors"
                         >
                             {Object.entries(EXPERTISE_LABELS).map(([key, label]) => (
                                 <option key={key} value={key}>
@@ -205,7 +206,7 @@ export default function InterviewPage() {
                 setCurrentStep((prev) => prev + 1)
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save answer')
+            setError(err instanceof Error ? err.message : translate('Failed to save answer'))
         } finally {
             setSubmitting(false)
         }
@@ -234,13 +235,13 @@ export default function InterviewPage() {
             )}
 
             <div className="space-y-6">
-                <div className="bg-[#1A1B22] border border-[#2A2B35] rounded-lg p-6">
-                    <p className="text-lg leading-relaxed text-[#F4F4F7]">
+                <div className="bg-bg-elevated border border-border-subtle rounded-lg p-6">
+                    <p className="text-lg leading-relaxed text-text-primary">
                         {currentQuestion.question_text}
                     </p>
                 </div>
                 <div>
-                    <label htmlFor="answer" className="block text-sm font-medium text-[#F4F4F7] mb-2">
+                    <label htmlFor="answer" className="block text-sm font-medium text-text-primary mb-2">
                         Your answer
                     </label>
                     <textarea
@@ -248,12 +249,12 @@ export default function InterviewPage() {
                         value={answers[currentQuestion.id] || ''}
                         onChange={(e) => handleAnswerChange(e.target.value)}
                         disabled={submitting}
-                        className="w-full min-h-[160px] resize-none bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors"
+                        className="w-full min-h-[160px] resize-none bg-bg-surface border border-border-subtle rounded-lg px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none transition-colors"
                         placeholder="Type your answer here"
                         rows={6}
                     />
                 </div>
-                <div className="flex justify-between pt-4 border-t border-[#2A2B35]">
+                <div className="flex justify-between pt-4 border-t border-border-subtle">
                     {currentStep > 0 ? (
                         <Button type="button" variant="ghost" onClick={handleBack} disabled={submitting}>
                             Back

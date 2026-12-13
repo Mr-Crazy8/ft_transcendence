@@ -11,6 +11,7 @@ import CreatePostAuthorStrip from "./CreatePostAuth";
 import CreatePostToolbar from "./PostTool";
 import CreatePostEditor from "./PostEdit";
 import { renderInlineMarkdown } from "./renderInlineMarkdown";
+import { useI18n } from "../../i18n";
 
 type BlockType = PostBlock["type"];
 
@@ -135,21 +136,22 @@ export default function PostComposer({
     });
   };
 
+  const { t } = useI18n();
   const handleSubmit = async () => {
     if (!title.trim()) {
-      setError("Title is required.");
+      setError(t("Title is required."));
       return;
     }
 
     const content = currentSerialized;
 
     if (content.length < POST_CONTENT_MIN_LENGTH) {
-      setError(`Write at least ${POST_CONTENT_MIN_LENGTH} characters.`);
+      setError(t("Write at least {n} characters.", { n: POST_CONTENT_MIN_LENGTH }));
       return;
     }
 
     if (content.length > POST_CONTENT_MAX_LENGTH) {
-      setError(`Post must be ${POST_CONTENT_MAX_LENGTH} characters or fewer.`);
+      setError(t("Post must be {n} characters or fewer.", { n: POST_CONTENT_MAX_LENGTH }));
       return;
     }
 
@@ -163,14 +165,14 @@ export default function PostComposer({
     try {
       await onSubmit(content);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save post");
+      setError(err instanceof Error ? err.message : t("Failed to save post"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleBack = () => {
-    if (isDirty && !window.confirm("Discard unsaved changes?")) {
+    if (isDirty && !window.confirm(t("Discard unsaved changes?"))) {
       return;
     }
     onBack?.();
@@ -221,7 +223,7 @@ export default function PostComposer({
                 />
               }
             />
-            <div className="mt-6 pt-4 border-t border-[#1F222D] flex items-center justify-between text-xs text-[#6E7488]">
+            <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-[#6E7488]">
               <span>{readMinutes > 0 ? `${readMinutes} min read` : "Draft"}</span>
               <span
                 className={`tabular-nums ${
@@ -235,24 +237,24 @@ export default function PostComposer({
         ) : (
           <div className="space-y-6">
             <article className="prose prose-invert max-w-none">
-              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7] mb-6">
+              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6">
                 {title || "Untitled post"}
               </h1>
-              <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
+              <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (
                   <div key={index}>
                     {block.type === "paragraph" && (
-                      <p className="whitespace-pre-line text-[17px] text-[#E2E5EA] leading-[1.8] font-normal">
+                      <p className="whitespace-pre-line text-[17px] text-text-primary leading-[1.8] font-normal">
                         {renderInlineMarkdown(block.text)}
                       </p>
                     )}
                     {block.type === "heading" && (
-                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[25px] font-normal tracking-tight text-white">
+                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[25px] font-normal tracking-tight text-text-primary">
                         {renderInlineMarkdown(block.text)}
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-[#C4C9D5] leading-[1.8] whitespace-pre-line">
+                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}

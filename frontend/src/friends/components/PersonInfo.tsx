@@ -17,12 +17,12 @@ export function PersonInfo({ person }: PersonInfoProps) {
         <img
           src={person.avatar_url}
           alt={person.username}
-          className="w-12 h-12 rounded-full border border-[#2b2e3b] object-cover shrink-0"
+          className="w-12 h-12 rounded-full border border-border-subtle object-cover shrink-0"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="w-12 h-12 rounded-full bg-[#1e2028] border border-[#2b2e3b] flex items-center justify-center font-medium text-zinc-200 text-sm shrink-0"
+          className="w-12 h-12 rounded-full bg-bg-elevated border border-border-subtle flex items-center justify-center font-medium text-zinc-200 text-sm shrink-0"
         >
           {initials}
         </div>
@@ -66,13 +66,13 @@ export function PersonInfo({ person }: PersonInfoProps) {
 //             </p>
 
 //             {person.role && (
-//                 <p className="mt-1 text-xs text-gray-400">
+//                 <p className="mt-1 text-xs text-text-secondary">
 //                 {person.role}
 //                 </p>
 //             )}
 
 //             {person.organization && (
-//                 <p className="text-xs text-gray-400">
+//                 <p className="text-xs text-text-secondary">
 //                 {person.organization}
 //                 </p>
 //             )}

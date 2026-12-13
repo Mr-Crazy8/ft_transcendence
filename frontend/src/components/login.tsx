@@ -48,19 +48,19 @@ export default function LoginCom()
 
     return (
         <section className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="w-full max-w-[460px] bg-[#14151C] border border-[#2A2B35] rounded-2xl p-8 sm:p-10 shadow-2xl relative">
+            <div className="w-full max-w-[460px] bg-bg-surface border border-border-subtle rounded-2xl p-8 sm:p-10 shadow-2xl relative">
               <div className="mb-7">
-                <h2 className="font-['Newsreader', Georgia, serif] text-3xl sm:text-4xl font-normal text-[#F4F4F7] mb-3">
+                <h2 className="font-['Newsreader', Georgia, serif] text-3xl sm:text-4xl font-normal text-text-primary mb-3">
                   Welcome back.
                 </h2>
-                <p className="text-[#9E9EA7] text-xs sm:text-sm">
+                <p className="text-text-secondary text-xs sm:text-sm">
                   Enter your email and password to log in to your account.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label htmlFor="email" className="block text-xs font-semibold text-[#C4C9D5] mb-2">
+                  <label htmlFor="email" className="block text-xs font-semibold text-text-light mb-2">
                     Email address
                   </label>
                   <input
@@ -72,12 +72,12 @@ export default function LoginCom()
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-3 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-all duration-150"
+                    className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all duration-150"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="block text-xs font-semibold text-[#C4C9D5] mb-2">
+                  <label htmlFor="password" className="block text-xs font-semibold text-text-light mb-2">
                     Password
                   </label>
                   <input
@@ -89,7 +89,7 @@ export default function LoginCom()
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full bg-[#1A1B22] border border-[#2A2B35] rounded-lg px-4 py-3 text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-all duration-150"
+                    className="w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all duration-150"
                   />
                 </div>
 
@@ -103,7 +103,7 @@ export default function LoginCom()
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#6C63FF] hover:bg-[#7F77FF] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full bg-brand hover:bg-brand-hover text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm hover:shadow transition duration-150 ease-in-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {loading ? 'Logging in...' : 'Log In'}
                   </button>
@@ -113,22 +113,22 @@ export default function LoginCom()
 
                 <div className="pt-2 flex items-center justify-center gap-4 text-xs">
                   <div>
-                    <span className="text-[#9E9EA7]">New here? </span>
+                    <span className="text-text-secondary">New here? </span>
                     <button
                       type="button"
                       onClick={() => navigate('/register')}
-                      className="text-[#C4C9D5] hover:text-white font-medium underline underline-offset-4 decoration-[#5D5E6B] hover:decoration-white transition-colors cursor-pointer"
+                      className="text-text-light hover:text-text-primary font-medium underline underline-offset-4 decoration-border-strong hover:decoration-text-primary transition-colors cursor-pointer"
                     >
                       Create an account
                     </button>
                   </div>
 
                   <div>
-                    <span className="text-[#9E9EA7]">Reset Password? </span>
+                    <span className="text-text-secondary">Reset Password? </span>
                     <button
                       type="button"
                       onClick={() => navigate('/reset_pass')}
-                      className="text-[#C4C9D5] hover:text-white font-medium underline underline-offset-4 decoration-[#5D5E6B] hover:decoration-white transition-colors cursor-pointer"
+                      className="text-text-light hover:text-text-primary font-medium underline underline-offset-4 decoration-border-strong hover:decoration-text-primary transition-colors cursor-pointer"
                     >
                       Reset
                     </button>

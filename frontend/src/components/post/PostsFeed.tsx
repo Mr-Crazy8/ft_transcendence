@@ -5,10 +5,12 @@ import { useNavigate } from "react-router-dom";
 import PostCard from "./PostCard";
 import { apiPostToPost, postApi } from "../../api/postApi";
 import type { Post } from "../../types/posts";
+import { useI18n } from "../../i18n";
 
 type Props = { currentUserId: number; username?: string; refreshKey?: number; onCountChange?: (count: number) => void}
 
 export default function PostsFeed({currentUserId, username, refreshKey  = 0, onCountChange}: Props){
+    const { t } = useI18n()
     const navigate = useNavigate()
     const [posts, setPosts] = useState<Post[]>([])
     const [loading, setLoading] = useState(true)
@@ -31,7 +33,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
       })
       .catch((err) => {
         if (alive)
-          setError(err instanceof Error ? err.message : 'Could not load posts.')
+          setError(err instanceof Error ? err.message : t('Could not load posts.'))
       })
       .finally(() => {
         if (alive)
@@ -54,7 +56,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   if (loading)
   {
     return  (
-        <div className="bg-[#13141B] border border-[#202330] rounded-xl p-10 text-center text-[13px] text-gray-500">
+        <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 text-center text-[13px] text-text-muted">
             Loading posts
         </div>
     )
@@ -63,9 +65,9 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   if (error)
   {
     return (
-        <div className="bg-[#13141B] border border-[#202330] rounded-xl p-10 text-center space-y-3">
+        <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 text-center space-y-3">
             <p className="text-[13px] text-[#ea5a65]">{error}</p>
-            <button type="button" onClick={() => setReloadKey(k => k + 1)} className="px-4 py-2 rounded-md bg-[#6C63FF] hover:bg-[#5854f0] text-white text-[12.5px] font-medium transition-colors">
+            <button type="button" onClick={() => setReloadKey(k => k + 1)} className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-[12.5px] font-medium transition-colors">
                 Try again
             </button>
         </div>
@@ -75,11 +77,11 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   if (posts.length === 0)
   {
     return (
-        <div className="bg-[#13141B] border border-[#202330] rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[240px]">
-            <h3 className="text-2xl font-['Newsreader', Georgia, serif] text-white tracking-tight font-medium">
+        <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[240px]">
+            <h3 className="text-2xl font-['Newsreader', Georgia, serif] text-text-primary tracking-tight font-medium">
                {username ? 'Nothing published yet.' : 'No posts yet.'}
             </h3>
-            <p className="mt-2 text-[13px] text-gray-400 leading-relaxed max-w-sm">
+            <p className="mt-2 text-[13px] text-text-secondary leading-relaxed max-w-sm">
                 {username ? 'Your perspective starts here. Write your first post above and it will appear on your profile.' : 'Be the first to share something worth reading.'}
             </p>
         </div>

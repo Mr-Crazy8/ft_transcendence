@@ -15,7 +15,7 @@ type Props = {
 }
 
 const inputClass =
-  'w-full bg-[#1e212b] border border-[#2d313f] rounded-lg px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none transition-all duration-150'
+  'w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none transition-all duration-150'
 
 export default function AuthInput({
   id,
@@ -32,7 +32,7 @@ export default function AuthInput({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-semibold text-gray-300 mb-2">
+      <label htmlFor={id} className="block text-xs font-semibold text-text-light mb-2">
         {t(label)}
       </label>
       {type === 'password' ? (

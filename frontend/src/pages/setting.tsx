@@ -216,20 +216,20 @@ export default function Setting() {
   }
 
   if (loading)
-    return <p className="py-8 text-sm text-gray-400">{t('Loading...')}</p>
+    return <p className="py-8 text-sm text-text-secondary">{t('Loading...')}</p>
 
   if (!user) return null
 
   return (
     <section className="w-full max-w-2xl mx-auto py-8 space-y-6">
             <header className="space-y-1">
-              <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-gray-500">
-                {t('ACCOUNT /')} <Link to="/profile" className="hover:text-gray-300">{t('PUBLIC PROFILE')}</Link>
+              <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-text-muted">
+                {t('ACCOUNT /')} <Link to="/profile" className="hover:text-text-light">{t('PUBLIC PROFILE')}</Link>
               </p>
-              <h1 className="text-3xl sm:text-[34px] font-normal tracking-tight text-white font-serif pt-1">
+              <h1 className="text-3xl sm:text-[34px] font-normal tracking-tight text-text-primary font-serif pt-1">
                 {t('Settings')}
               </h1>
-              <p className="text-xs sm:text-[13px] text-gray-400 pt-0.5">
+              <p className="text-xs sm:text-[13px] text-text-secondary pt-0.5">
                 {t('Manage your account, security, and preferences.')}
               </p>
             </header>

@@ -36,14 +36,14 @@ export default function ConversationListPane({ conversations, currentUserId, sel
 
 
     return (
-        <div className="flex flex-col h-full bg-[#14151C] p-4">
+        <div className="flex flex-col h-full bg-bg-surface p-4">
             <div className="mb-4">
                 <input 
                     type="text"
                     placeholder={t('Search conversations...')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-3 py-2 rounded-md bg-[#1a1b22] border border-[#2a2b35] text-sm text-[#F4F4F7] placeholder-[#5D5E6B] focus:outline-none focus:border-[#6C63FF]"
+                    className="w-full px-3 py-2 rounded-md bg-bg-elevated border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
                 />
             </div>
             <div className="flex-1 overflow-y-auto space-y-1">
@@ -70,7 +70,7 @@ export default function ConversationListPane({ conversations, currentUserId, sel
                     })}
                 {
                     filteredConversations.length === 0 && (
-                        <div className="text-center text-xs text-[#5D5E6B] py-8">
+                        <div className="text-center text-xs text-text-muted py-8">
                             {conversations.length === 0 ? t("No conversations yet") : t("No conversation found")}
                         </div>
                     )}

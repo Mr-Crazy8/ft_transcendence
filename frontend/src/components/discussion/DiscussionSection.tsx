@@ -51,7 +51,7 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
     }, [open])
 
     return (
-        <div ref={wrapperRef} className="relative flex items-center space-x-2 text-[12px] text-[#788195]">
+        <div ref={wrapperRef} className="relative flex items-center space-x-2 text-[12px] text-text-secondary">
             <span id={labelId}>Sort by:</span>
             <button
                 ref={triggerRef}
@@ -61,10 +61,10 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
                 aria-labelledby={labelId}
                 aria-controls={open ? listId : undefined}
                 onClick={() => setOpen((v) => !v)}
-                className={`inline-flex items-center space-x-1 rounded px-2 py-1 text-white transition-colors hover:bg-[#14161f] cursor-pointer ${FOCUS_RING}`}
+                className={`inline-flex items-center space-x-1 rounded px-2 py-1 text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer ${FOCUS_RING}`}
             >
                 <span className="font-medium">{SORT_LABELS[value]}</span>
-                <ChevronDownIcon className="h-3.5 w-3.5 text-[#8e98ab]" />
+                <ChevronDownIcon className="h-3.5 w-3.5 text-text-secondary" />
             </button>
 
             {open && (
@@ -72,7 +72,7 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
                     id={listId}
                     role="listbox"
                     aria-labelledby={labelId}
-                    className="absolute right-0 top-full z-20 mt-1 w-44 rounded-md border border-[#1e212b] bg-[#12141c] p-1"
+                    className="absolute right-0 top-full z-20 mt-1 w-44 rounded-md border border-[#1e212b] bg-bg-surface p-1"
                 >
                     {SORT_ORDER.map((option) => (
                         <li key={option} role="option" aria-selected={option === value}>
@@ -83,8 +83,8 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
                                     setOpen(false)
                                     triggerRef.current?.focus()
                                 }}
-                                className={`block w-full rounded px-3 py-1.5 text-left text-[12.5px] transition-colors hover:bg-[#1a1d28] hover:text-white cursor-pointer ${FOCUS_RING} ${
-                                    option === value ? 'text-white' : 'text-[#8e98ab]'
+                                className={`block w-full rounded px-3 py-1.5 text-left text-[12.5px] transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer ${FOCUS_RING} ${
+                                    option === value ? 'text-text-primary' : 'text-text-secondary'
                                 }`}
                             >
                                 {SORT_LABELS[option]}
@@ -119,16 +119,16 @@ export default function DiscussionSection({
             id="comments"
             aria-labelledby="discussion-heading"
             data-purpose="discussion-container"
-            className="mx-auto max-w-3xl space-y-8 text-[#e1e4ea]"
+            className="mx-auto max-w-3xl space-y-8 text-text-primary"
         >
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                    <h3 id="discussion-heading" className="text-lg font-medium text-white">
+                    <h3 id="discussion-heading" className="text-lg font-medium text-text-primary">
                         Discussion
                     </h3>
                     <span
-                        className="rounded-full bg-[#1c202c] px-2.5 py-0.5 text-[12px] font-medium text-[#8e98ab]"
+                        className="rounded-full bg-bg-elevated px-2.5 py-0.5 text-[12px] font-medium text-text-secondary"
                         aria-label={`${totalCount} comments`}
                     >
                         {totalCount}
@@ -144,7 +144,7 @@ export default function DiscussionSection({
 
             {/* Comments */}
             {comments.length === 0 ? (
-                <div className="rounded-lg border border-[#1c1e27] bg-[#0d0e12] p-8 text-center text-[13px] text-[#8e98ab]">
+                <div className="rounded-lg border border-border-subtle bg-bg-base p-8 text-center text-[13px] text-text-secondary">
                     No comments yet. Start the discussion.
                 </div>
             ) : (

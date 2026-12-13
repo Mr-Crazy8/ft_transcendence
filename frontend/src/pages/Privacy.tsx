@@ -4,41 +4,41 @@ import Footer from '../components/footer'
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mt-8">
-    <h2 className="text-lg font-semibold text-[#F4F4F7]">{title}</h2>
-    <div className="mt-2 space-y-3 text-sm leading-relaxed text-[#9E9EA7]">{children}</div>
+    <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
+    <div className="mt-2 space-y-3 text-sm leading-relaxed text-text-secondary">{children}</div>
   </section>
 )
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-slate-200 antialiased selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-bg-base text-text-primary antialiased selection:bg-brand selection:text-white">
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-white">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-[#5D5E6B]">Last updated: 8 December 2026</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-text-primary">Privacy Policy</h1>
+        <p className="mt-2 text-sm text-text-muted">Last updated: 8 December 2026</p>
 
-        <p className="mt-6 text-sm leading-relaxed text-[#9E9EA7]">
+        <p className="mt-6 text-sm leading-relaxed text-text-secondary">
           FD Transcendence is a student project built for the 42 curriculum. This page explains
           what data the application stores, why it needs it, and how you can remove it.
         </p>
 
         <Section title="1. Data we collect">
           <p>
-            <span className="text-[#F4F4F7]">Account data:</span> username, email address, a bcrypt
+            <span className="text-text-primary">Account data:</span> username, email address, a bcrypt
             hash of your password, and — if you sign in with Google — your Google account ID and
             verified email address. You may also upload an avatar image.
           </p>
           <p>
-            <span className="text-[#F4F4F7]">Content you create:</span> posts, comments, likes,
+            <span className="text-text-primary">Content you create:</span> posts, comments, likes,
             friend requests, conversations, direct messages and notifications.
           </p>
           <p>
-            <span className="text-[#F4F4F7]">Verification interview:</span> the field you select,
+            <span className="text-text-primary">Verification interview:</span> the field you select,
             the generated questions, your answers, and the pass/fail result. Answers are sent to an
             AI model for evaluation (see section 4).
           </p>
           <p>
-            <span className="text-[#F4F4F7]">Security data:</span> expiry timestamps and hashed
+            <span className="text-text-primary">Security data:</span> expiry timestamps and hashed
             one-time codes for password reset and account deletion, and an encrypted authenticator
             secret if you enable two-factor authentication. Rate limiting is applied in memory to
             your IP address on sign-in, registration, posting, search, chat and interview requests,
@@ -66,17 +66,17 @@ export default function Privacy() {
 
         <Section title="4. Third-party services">
           <p>
-            <span className="text-[#F4F4F7]">Google OAuth:</span> if you choose Google sign-in,
+            <span className="text-text-primary">Google OAuth:</span> if you choose Google sign-in,
             Google shares your basic profile and verified email with us. Google's own privacy policy
             applies to that exchange.
           </p>
           <p>
-            <span className="text-[#F4F4F7]">Cloudflare Workers AI:</span> interview questions and
+            <span className="text-text-primary">Cloudflare Workers AI:</span> interview questions and
             your answers are sent to Cloudflare's AI API to grade the interview. Do not include
             sensitive personal information in your answers.
           </p>
           <p>
-            <span className="text-[#F4F4F7]">Email delivery:</span> an SMTP provider processes the
+            <span className="text-text-primary">Email delivery:</span> an SMTP provider processes the
             address and message needed to send verification and reset codes.
           </p>
         </Section>

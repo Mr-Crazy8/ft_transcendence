@@ -177,7 +177,7 @@ export default function SettingsPage()
     }
 
     if (!user)
-        return <div className="mx-auto max-w-2xl py-16 text-center text-[#9E9EA7]">Loading...</div>
+        return <div className="mx-auto max-w-2xl py-16 text-center text-text-secondary">Loading...</div>
 
     const initials = user.username.substring(0,2).toUpperCase()
 
@@ -185,23 +185,23 @@ export default function SettingsPage()
       <section className="mx-auto max-w-2xl py-8 space-y-6">
 
         <header className="space-y-1">
-          <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-[#5D5E6B]">
-            Account / <button type="button" onClick={() => navigate('/profile')} className="hover:text-[#9E9EA7]">Public profile</button>
+          <p className="text-[10px] tracking-[0.16em] uppercase font-semibold text-text-muted">
+            Account / <button type="button" onClick={() => navigate('/profile')} className="hover:text-text-secondary">Public profile</button>
           </p>
-          <h1 className="font-['Newsreader', Georgia, serif] text-3xl sm:text-[34px] font-normal tracking-tight text-[#F4F4F7] pt-1">
+          <h1 className="font-['Newsreader', Georgia, serif] text-3xl sm:text-[34px] font-normal tracking-tight text-text-primary pt-1">
             Settings
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#9E9EA7] pt-0.5">
+          <p className="text-xs sm:text-[13px] text-text-secondary pt-0.5">
             Manage your account, security, and preferences.
           </p>
         </header>
 
-        <div className="bg-[#14151C] border border-[#2A2B35] rounded-xl p-6 sm:p-7 space-y-8 shadow-xl">
+        <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-7 space-y-8 shadow-xl">
 
           {/* Avatar row */}
-          <div className="pb-4 border-b border-[#2A2B35]">
+          <div className="pb-4 border-b border-border-subtle">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#1A1B22] border border-[#2A2B35] flex items-center justify-center text-lg font-normal text-[#F4F4F7] overflow-hidden shrink-0">
+              <div className="w-16 h-16 rounded-full bg-bg-elevated border border-border-subtle flex items-center justify-center text-lg font-normal text-text-primary overflow-hidden shrink-0">
                 {user.avatar_url ? (
                   <img src={user.avatar_url} alt={user.username} className="w-full h-full object-cover" />
                 ) : (
@@ -209,8 +209,8 @@ export default function SettingsPage()
                 )}
               </div>
               <div className="space-y-1 flex-1 min-w-0">
-                <h2 className="text-xs font-medium text-[#F4F4F7]">Profile picture</h2>
-                <p className="text-[11px] text-[#5D5E6B] truncate">{user.email}</p>
+                <h2 className="text-xs font-medium text-text-primary">Profile picture</h2>
+                <p className="text-[11px] text-text-muted truncate">{user.email}</p>
               </div>
             </div>
             <form onSubmit={uploadAvatar} className="flex items-center gap-3 mt-3">
@@ -218,12 +218,12 @@ export default function SettingsPage()
                 type="file"
                 accept="image/png,image/jpeg"
                 onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
-                className="flex-1 text-[11px] text-[#9E9EA7] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-[#1A1B22] file:text-[#F4F4F7] hover:file:bg-[#272b38] file:cursor-pointer"
+                className="flex-1 text-[11px] text-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-medium file:bg-bg-elevated file:text-text-primary hover:file:bg-bg-elevated file:cursor-pointer"
               />
               <button
                 type="submit"
                 disabled={!avatarFile || busy !== null}
-                className="px-3 py-1.5 rounded-md bg-[#6C63FF] hover:bg-[#7F77FF] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
+                className="px-3 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
               >
                 {busy === 'avatar' ? 'Uploading...' : 'Upload'}
               </button>
@@ -238,8 +238,8 @@ export default function SettingsPage()
           {/* Username section */}
           <form onSubmit={changeUsername} className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-[#F4F4F7] mb-1">Username</h3>
-              <p className="text-[11px] text-[#5D5E6B] mb-3">3–20 characters. This is your public handle.</p>
+              <h3 className="text-sm font-medium text-text-primary mb-1">Username</h3>
+              <p className="text-[11px] text-text-muted mb-3">3–20 characters. This is your public handle.</p>
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -247,10 +247,10 @@ export default function SettingsPage()
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
                 required minLength={3} maxLength={20}
-                className="flex-1 bg-[#1A1B22] text-xs text-[#F4F4F7] border border-[#2A2B35] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-colors"
+                className="flex-1 bg-bg-elevated text-xs text-text-primary border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors"
               />
               <button type="submit" disabled={busy !== null || newUsername === user.username}
-                className="px-4 py-2 rounded-md bg-[#6C63FF] hover:bg-[#7F77FF] text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
                 {busy === 'username' ? 'Saving...' : 'Save'}
               </button>
             </div>
@@ -261,13 +261,13 @@ export default function SettingsPage()
             )}
           </form>
 
-          <div className="border-t border-[#2A2B35]"></div>
+          <div className="border-t border-border-subtle"></div>
 
           {/* Password section */}
           <form onSubmit={changePassword} className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-[#F4F4F7] mb-1">Password</h3>
-              <p className="text-[11px] text-[#5D5E6B] mb-3">Changing your password logs out all other devices.</p>
+              <h3 className="text-sm font-medium text-text-primary mb-1">Password</h3>
+              <p className="text-[11px] text-text-muted mb-3">Changing your password logs out all other devices.</p>
             </div>
             <input
               type="password"
@@ -275,7 +275,7 @@ export default function SettingsPage()
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required minLength={8} autoComplete="current-password"
-              className="w-full bg-[#1A1B22] text-xs text-[#F4F4F7] placeholder-[#5D5E6B] border border-[#2A2B35] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-colors"
+              className="w-full bg-bg-elevated text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors"
             />
             <input
               type="password"
@@ -283,7 +283,7 @@ export default function SettingsPage()
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required minLength={8} autoComplete="new-password"
-              className="w-full bg-[#1A1B22] text-xs text-[#F4F4F7] placeholder-[#5D5E6B] border border-[#2A2B35] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-colors"
+              className="w-full bg-bg-elevated text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors"
             />
             <input
               type="password"
@@ -291,7 +291,7 @@ export default function SettingsPage()
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required minLength={8} autoComplete="new-password"
-              className="w-full bg-[#1A1B22] text-xs text-[#F4F4F7] placeholder-[#5D5E6B] border border-[#2A2B35] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF] transition-colors"
+              className="w-full bg-bg-elevated text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors"
             />
             <div className="flex items-center justify-between pt-1">
               <div className="text-[11px]">
@@ -300,7 +300,7 @@ export default function SettingsPage()
                 )}
               </div>
               <button type="submit" disabled={busy !== null}
-                className="px-4 py-2 rounded-md bg-[#6C63FF] hover:bg-[#7F77FF] text-white text-xs font-medium disabled:opacity-40 transition-colors">
+                className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-40 transition-colors">
                 {busy === 'password' ? 'Updating...' : 'Change password'}
               </button>
             </div>
@@ -308,10 +308,10 @@ export default function SettingsPage()
         </div>
 
         {/* Danger zone */}
-        <div className="bg-[#14151C] border border-[#ea5a65]/30 rounded-xl p-6 sm:p-7 space-y-4 shadow-xl">
+        <div className="bg-bg-surface border border-[#ea5a65]/30 rounded-xl p-6 sm:p-7 space-y-4 shadow-xl">
           <div>
             <h3 className="text-sm font-medium text-[#ea5a65] mb-1">Delete account</h3>
-            <p className="text-[11px] text-[#5D5E6B]">Permanently removes your account, all posts, and pending resets. This cannot be undone.</p>
+            <p className="text-[11px] text-text-muted">Permanently removes your account, all posts, and pending resets. This cannot be undone.</p>
           </div>
           <form onSubmit={deleteAccount} className="flex items-center gap-3">
             <input
@@ -320,10 +320,10 @@ export default function SettingsPage()
               value={deletePassword}
               onChange={(e) => setDeletePassword(e.target.value)}
               required minLength={8}
-              className="flex-1 bg-[#1A1B22] text-xs text-[#F4F4F7] placeholder-[#5D5E6B] border border-[#2A2B35] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors"
+              className="flex-1 bg-bg-elevated text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-[#ea5a65] focus:ring-1 focus:ring-[#ea5a65] transition-colors"
             />
             <button type="submit" disabled={busy !== null}
-              className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-white text-xs font-medium disabled:opacity-40 transition-colors">
+              className="px-4 py-2 rounded-md bg-[#b3323d] hover:bg-[#c73a46] text-text-primary text-xs font-medium disabled:opacity-40 transition-colors">
               {busy === 'delete' ? 'Deleting...' : 'Delete'}
             </button>
           </form>

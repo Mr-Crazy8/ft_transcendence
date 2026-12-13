@@ -23,7 +23,7 @@ type CreatedApiKey = {
 }
 
 const inputBase =
-  'bg-[#12141a] text-xs text-gray-200 placeholder-gray-500 border border-[#232733] rounded-md px-3.5 py-2.5 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors'
+  'bg-bg-surface text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors'
 
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString() : null
@@ -142,19 +142,16 @@ export default function ApiKeysSection() {
   }
 
   return (
-    <div className="bg-[#101217] border border-[#1d202b] rounded-xl p-6 sm:p-7 space-y-6 shadow-xl">
+    <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-7 space-y-6 shadow-xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-gray-200">{t('Public API Keys')}</h2>
-          <p className="text-xs text-gray-500 mt-1">
-            {t('Authenticate requests to /api/v1/posts using the X-API-Key header.')}
-          </p>
+          <h2 className="text-sm font-medium text-text-primary">{t('Public API Keys')}</h2>
         </div>
         <a
           href="/docs"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2"
+          className="text-xs text-brand hover:text-brand-light underline underline-offset-2"
         >
           {t('API Docs')}
         </a>
@@ -185,7 +182,7 @@ export default function ApiKeysSection() {
         <button
           type="submit"
           disabled={busy !== null}
-          className="px-4 py-2.5 text-xs font-medium rounded-md bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition-colors shrink-0"
+          className="px-4 py-2.5 text-xs font-medium rounded-md bg-brand hover:bg-brand-hover disabled:opacity-50 text-white transition-colors shrink-0"
         >
           {busy === 'create' ? t('Creating...') : t('Create key')}
         </button>
@@ -200,19 +197,19 @@ export default function ApiKeysSection() {
             <button
               type="button"
               onClick={() => setCreatedKey(null)}
-              className="text-[11px] text-gray-400 hover:text-gray-200"
+              className="text-[11px] text-text-secondary hover:text-text-primary"
             >
               {t('Dismiss')}
             </button>
           </div>
           <div className="flex items-center gap-2">
-            <code className="flex-1 text-xs bg-[#0b0d12] border border-[#232733] rounded px-3 py-2 text-emerald-200 break-all select-all">
+            <code className="flex-1 text-xs bg-bg-elevated border border-border-subtle rounded px-3 py-2 text-emerald-700 break-all select-all">
               {createdKey.api_key}
             </code>
             <button
               type="button"
               onClick={copySecret}
-              className="px-3 py-2 text-xs rounded-md bg-[#1c202b] hover:bg-[#252a38] text-gray-200 border border-[#2c3140] shrink-0"
+              className="px-3 py-2 text-xs rounded-md bg-bg-elevated hover:bg-bg-elevated text-text-primary border border-border-subtle shrink-0"
             >
               {copied ? t('Copied') : t('Copy')}
             </button>
@@ -228,23 +225,23 @@ export default function ApiKeysSection() {
 
       <div className="space-y-2">
         {loading ? (
-          <p className="text-xs text-gray-500">{t('Loading API keys...')}</p>
+          <p className="text-xs text-text-muted">{t('Loading API keys...')}</p>
         ) : keys.length === 0 ? (
-          <p className="text-xs text-gray-500">{t('No API keys yet.')}</p>
+          <p className="text-xs text-text-muted">{t('No API keys yet.')}</p>
         ) : (
           keys.map((k) => (
             <div
               key={k.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#12141a] border border-[#1d202b]"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-surface border border-border-subtle"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-gray-200 truncate">{k.name}</span>
-                  <code className="text-[11px] text-gray-400 bg-[#1a1d26] px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-medium text-text-primary truncate">{k.name}</span>
+                  <code className="text-[11px] text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded">
                     {k.key_prefix}…
                   </code>
                 </div>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-text-muted">
                   {t('Created')} {formatDate(k.created_at)}
                   {k.last_used_at ? ` · ${t('Last used')} ${formatDate(k.last_used_at)}` : ''}
                   {k.expires_at ? ` · ${t('Expires')} ${formatDate(k.expires_at)}` : ''}

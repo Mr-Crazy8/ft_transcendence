@@ -28,11 +28,11 @@ export default function CreatePostTopBar({
   const handleBack = onBack ?? (() => navigate("/feed"));
 
   return (
-    <div className="flex items-center justify-between gap-4 pb-4 mb-7 border-b border-[#1F222D]">
+    <div className="flex items-center justify-between gap-4 pb-4 mb-7 border-b border-border-subtle">
       <button
         type="button"
         onClick={handleBack}
-        className="text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
+        className="text-xs font-medium -text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
       >
         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
@@ -46,8 +46,8 @@ export default function CreatePostTopBar({
           onClick={onTogglePreview}
           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             preview
-              ? "bg-[#1A1D28] text-white border border-[#2A2E3F]"
-              : "text-[#9CA3AF] hover:text-white hover:bg-[#161822]"
+              ? "bg-bg-elevated text-text-primary border border-border-subtle"
+              : "-text-secondary hover:text-text-primary hover:bg-bg-surface"
           }`}
         >
           {preview ? "Back to editor" : "Preview"}
@@ -57,7 +57,7 @@ export default function CreatePostTopBar({
           type="button"
           disabled={submitting || submitDisabled}
           onClick={onPublish}
-          className="bg-[#5d55fa] hover:bg-[#5249f0] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors shadow-sm cursor-pointer"
+          className="bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors shadow-sm cursor-pointer"
         >
           {submitting ? submittingLabel : submitLabel}
         </button>
