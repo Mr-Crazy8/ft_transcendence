@@ -11,9 +11,13 @@ type ConversationListPaneProps = {
     currentUserId: number | null
     selectedConversationId: number | null
     onSelectConversation: (id: number) => void
+    // Paging: the inbox is loaded one page at a time.
+    hasMore?: boolean
+    loadingMore?: boolean
+    onLoadMore?: () => void
 }
 
-export default function ConversationListPane({ conversations, currentUserId, selectedConversationId, onSelectConversation } : ConversationListPaneProps) {
+export default function ConversationListPane({ conversations, currentUserId, selectedConversationId, onSelectConversation, hasMore = false, loadingMore = false, onLoadMore } : ConversationListPaneProps) {
     const { t } = useI18n()
     const onlineUsers = useOnlineUsers()
     const [searchQuery, setSearchQuery] = useState('')
@@ -59,6 +63,17 @@ export default function ConversationListPane({ conversations, currentUserId, sel
                         <div className="text-center text-xs text-text-muted py-8">
                             {conversations.length === 0 ? t("No conversations yet") : t("No conversation found")}
                         </div>
+                    )}
+                {
+                    hasMore && onLoadMore && (
+                        <button
+                            type="button"
+                            onClick={onLoadMore}
+                            disabled={loadingMore}
+                            className="w-full mt-2 py-2 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-bg-elevated disabled:opacity-60 cursor-pointer"
+                        >
+                            {loadingMore ? t("Loading...") : t("Load more")}
+                        </button>
                     )}
             </div>
         </div>

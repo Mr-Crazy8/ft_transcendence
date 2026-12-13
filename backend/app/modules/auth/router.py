@@ -139,7 +139,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
 
 
 @router.post("/logout")
-def logout(response: Response, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
+def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
     payload = None
     if authorization and authorization.startswith("Bearer "):
         payload = decode_token(authorization.removeprefix("Bearer "), "access")
@@ -151,6 +151,9 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
         if db_user is not None and db_user.token == payload["tv"]:
             db_user.token += 1
             db.commit()
+            # The token-version bump kills every token of this user, so their open
+            # sockets must go too (they were authenticated with the old version).
+            background.add_task(revoke_user_sockets, db_user.id)
     delete_session(response)
     return True
 
@@ -324,12 +327,13 @@ async def delete(
 
 @router.post("/reset-password", status_code=200)
 @limiter.limit("5/minute")
-def reset_password(request: Request,data: reset, db: Session = Depends(get_db)):
+def reset_password(request: Request,data: reset, background: BackgroundTasks, db: Session = Depends(get_db)):
     found , row = Checker(db, data.email, data.code)
     found.password = hash_pass(data.password)
     found.token += 1
     db.delete(row)
     db.commit()
+    background.add_task(revoke_user_sockets, found.id)
     return True
     # pass
     # if not check_pass(data.current_password, current_user.password):
@@ -543,7 +547,7 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
 
 @router.post("/change-password", status_code=200)
 @limiter.limit("5/minute")
-def chenge_pass(request: Request, data: change_pass, response: Response, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def chenge_pass(request: Request, data: change_pass, response: Response, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=401, detail="Invalid Password")
     current_user.password = hash_pass(data.n_password)
@@ -554,6 +558,9 @@ def chenge_pass(request: Request, data: change_pass, response: Response, current
 
     #return True
     response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
+    # Runs after the response is sent: other devices lose their sockets; this tab
+    # reconnects with the new access token it just received.
+    background.add_task(revoke_user_sockets, current_user.id)
     return {"access_token": new_access, "token_type": "bearer"}
 
 
@@ -678,6 +685,8 @@ def setup_2fa(
 def verify_2fa_setup(
     request: Request,
     payload: TwoFACodePayload,
+    response: Response,
+    background: BackgroundTasks,
     current_user: user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -693,8 +702,18 @@ def verify_2fa_setup(
 
     reset_totp_failures(current_user)
     current_user.totp_enabled = True
+    # Turning 2FA on ends every other session (they never passed the second factor):
+    # bump the token version, give this tab fresh tokens, and drop all open sockets.
+    current_user.token += 1
     db.commit()
-    return {"totp_enabled": True}
+
+    set_refresh_cookie_simple(response, current_user.id, current_user.token)
+    background.add_task(revoke_user_sockets, current_user.id)
+    return {
+        "totp_enabled": True,
+        "access_token": ac_token(current_user.id, current_user.token, cr=True),
+        "token_type": "bearer",
+    }
 
 
 @router.post("/2fa/login", status_code=200)
@@ -755,6 +774,7 @@ def disable_2fa(
     request: Request,
     payload: TwoFADisablePayload,
     response: Response,
+    background: BackgroundTasks,
     current_user: user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -789,6 +809,7 @@ def disable_2fa(
         samesite="lax",
         path="/auth",
     )
+    background.add_task(revoke_user_sockets, current_user.id)
     return {
         "totp_enabled": False,
         "access_token": new_access,

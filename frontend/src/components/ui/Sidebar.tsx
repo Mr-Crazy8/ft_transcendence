@@ -59,11 +59,8 @@ export default function Sidebar() {
     const userId = user?.id ?? null
 
     const refreshUnreadMessages = useCallback(() => {
-        chatApi.fetchConversations()
-            .then((convs) => {
-                const total = convs.reduce((sum, c) => sum + (c.unread_count ?? 0), 0)
-                setUnreadMessages(total)
-            })
+        chatApi.fetchUnreadCount()
+            .then((res) => setUnreadMessages(res.unread_count ?? 0))
             .catch(() => {})
     }, [])
 

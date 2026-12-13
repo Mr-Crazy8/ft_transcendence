@@ -35,7 +35,19 @@ class SocketManager {
             this.authRetryUsed = false;
             devLog('[socket] connected');
         });
-        socket.on('disconnect', (reason) => devLog('[socket] disconnected:', reason));
+        socket.on('disconnect', (reason) => {
+            devLog('[socket] disconnected:', reason);
+            // The server kicks every socket of a user when their session changes
+            // (password change, 2FA on/off, logout elsewhere). Socket.IO does not
+            // reconnect by itself after a server kick, so try again once with the
+            // current token: a tab that just got a new token stays live, and a tab
+            // whose token is now stale gets a connect_error -> one refresh attempt,
+            // then stays disconnected.
+            if (reason === 'io server disconnect' && getAccessToken()) {
+                this.authRetryUsed = false;
+                socket.connect();
+            }
+        });
         socket.on('connect_error', (err) => {
             // Only log when there is something to say (the server's auth rejection
             // used to log an empty "Socket error:" line on every page load).

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from databases import get_db
@@ -30,10 +30,15 @@ async def get_presence(
     return {"online_user_ids": get_online_friend_ids(db, current_user.id)}
 
 
-@router.get("/conversations", response_model=list[ConversationResponse])
-async def get_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    conversations = ConversationService.get_all(db, user_id=current_user.id)
+def _conversation_responses(db: Session, conversations, user_id: int) -> list[ConversationResponse]:
+    """Build inbox rows with a fixed number of queries, however many conversations there are.
 
+    Participants must already be loaded (ConversationService.list_page / get_with_participants);
+    the last message and the unread count of every conversation come from one query each.
+    """
+    ids = [conversation.id for conversation in conversations]
+    last_messages = ConversationService.last_messages(db, ids)
+    unread_counts = MessageService.unread_counts(db, ids, user_id)
     return [
         ConversationResponse(
             id=conversation.id,
@@ -43,13 +48,28 @@ async def get_conversations(db: Session = Depends(get_db), current_user: User = 
                 ConversationParticipantResponse.model_validate(participant)
                 for participant in conversation.participants
             ],
-            last_message=conversation.last_message,
-            unread_count=MessageService.unread_count(db, conversation.id, current_user.id),
+            last_message=last_messages.get(conversation.id),
+            unread_count=unread_counts.get(conversation.id, 0),
         )
         for conversation in conversations
     ]
 
- 
+
+@router.get("/conversations", response_model=list[ConversationResponse])
+async def get_conversations(
+    limit: int = Query(30, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=1_000_000),  # upper bound stops BIGINT overflow at the DB
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    conversations = ConversationService.list_page(db, current_user.id, limit=limit, offset=offset)
+    return _conversation_responses(db, conversations, current_user.id)
+
+
+@router.get("/unread-count")
+async def get_unread_count(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Total unread messages over all conversations (sidebar badge), without loading the inbox."""
+    return {"unread_count": MessageService.total_unread(db, current_user.id)}
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
@@ -57,21 +77,11 @@ async def get_conversation(conversation_id: PositiveId, db: Session = Depends(ge
     
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
-    conversation = ConversationService.get_by_id(db, conversation_id)
+    conversation = ConversationService.get_with_participants(db, conversation_id)
 
     if conversation is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-    return ConversationResponse(
-        id=conversation.id,
-        created_at=conversation.created_at,
-        updated_at=conversation.updated_at,
-        participants=[
-            ConversationParticipantResponse.model_validate(participant)
-            for participant in conversation.participants
-        ],
-        last_message=conversation.last_message,
-        unread_count=MessageService.unread_count(db, conversation.id, current_user.id),
-        )
+    return _conversation_responses(db, [conversation], current_user.id)[0]
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
@@ -131,19 +141,17 @@ async def mark_notification_as_read(request: Request, notification_id: PositiveI
 @router.post("/conversations", response_model=ConversationResponse)
 @limiter.limit("20/minute")
 async def create_conversation(request: Request, payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
+    # Validate before touching the conversations table: without these checks a self-chat
+    # raised ValueError and an unknown id raised a foreign-key IntegrityError, both 500s.
+    if payload.recipient_id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot start a conversation with yourself")
+    if db.get(User, payload.recipient_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
     conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
-    return ConversationResponse(
-        id=conversation.id,
-        created_at=conversation.created_at,
-        updated_at=conversation.updated_at,
-        participants=[
-            ConversationParticipantResponse.model_validate(participant)
-            for participant in conversation.participants
-        ],
-        last_message=conversation.last_message,
-        unread_count=0,
-    )
+    conversation = ConversationService.get_with_participants(db, conversation.id)
+    return _conversation_responses(db, [conversation], current_user.id)[0]
 
 
 #Summary of What You Will Build for Chat

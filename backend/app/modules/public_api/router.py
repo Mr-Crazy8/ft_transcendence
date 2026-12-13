@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -7,6 +7,8 @@ from databases import get_db
 from rate_limit import limiter
 from modules.auth.models import user
 from modules.auth.session import get_current_user
+from modules.chat.service import create_notifications, push_notifications
+from modules.friends.service import accepted_friend_ids
 from modules.posts.model import Post
 from modules.public_api.dependencies import (
     MAX_API_KEYS_PER_USER,
@@ -122,6 +124,12 @@ def _get_post_or_404(db: Session, post_id: int) -> Post:
     return post
 
 
+def _notify_friends(db: Session, background: BackgroundTasks, author: user, content: str) -> None:
+    """Same friend notifications as the REST /posts routes: save in one commit, push after the response."""
+    payloads = create_notifications(db, accepted_friend_ids(db, author.id), content)
+    background.add_task(push_notifications, payloads)
+
+
 def _require_post_owner(post: Post, api_user: user, action: str) -> None:
     if post.author_id != api_user.id:
         raise HTTPException(
@@ -180,6 +188,7 @@ def api_get_post(
 def api_create_post(
     request: Request,
     payload: PublicPostCreate,
+    background: BackgroundTasks,
     api_user: user = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
@@ -187,6 +196,7 @@ def api_create_post(
     db.add(post)
     db.commit()
     db.refresh(post)
+    _notify_friends(db, background, api_user, f"{api_user.username} created a new post")
     return post
 
 
@@ -201,15 +211,19 @@ def api_update_post(
     request: Request,
     post_id: PositiveId,
     payload: PublicPostUpdate,
+    background: BackgroundTasks,
     api_user: user = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
     post = _get_post_or_404(db, post_id)
     _require_post_owner(post, api_user, "edit")
+    changed = payload.content != post.content
     post.content = payload.content
     post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post)
+    if changed:
+        _notify_friends(db, background, api_user, f"{api_user.username} updated a post")
     return post
 
 
@@ -223,6 +237,7 @@ def api_update_post(
 def api_delete_post(
     request: Request,
     post_id: PositiveId,
+    background: BackgroundTasks,
     api_user: user = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
@@ -230,3 +245,4 @@ def api_delete_post(
     _require_post_owner(post, api_user, "delete")
     db.delete(post)
     db.commit()
+    _notify_friends(db, background, api_user, f"{api_user.username} deleted a post")

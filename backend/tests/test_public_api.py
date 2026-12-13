@@ -17,9 +17,10 @@ if str(APP_DIR) not in sys.path:
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from unittest.mock import AsyncMock, patch  # noqa: E402
 from slowapi import Limiter, _rate_limit_exceeded_handler  # noqa: E402
 from slowapi.errors import RateLimitExceeded  # noqa: E402
-from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy import create_engine, event  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
@@ -27,6 +28,8 @@ from databases import Base, get_db  # noqa: E402
 from rate_limit import limiter  # noqa: E402
 from modules.auth.models import InterviewStatus, user as User  # noqa: E402
 from modules.auth.session import get_current_user  # noqa: E402
+from modules.chat.models import Notification  # noqa: E402
+from modules.friends.models import Friendships  # noqa: E402
 from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E402, F401
 from modules.public_api.dependencies import hash_api_key, public_api_limiter, rate_limit_by_api_key  # noqa: E402
 from modules.public_api.models import ApiKey  # noqa: E402
@@ -34,7 +37,16 @@ from modules.public_api.router import keys_router, public_router  # noqa: E402
 
 
 def _create_sqlite_schema(engine):
-    tables = [User.__table__, Post.__table__, PostLike.__table__, Comment.__table__, CommentLike.__table__, ApiKey.__table__]
+    # friendships has a Postgres expression index on least()/greatest(); give SQLite the same functions.
+    @event.listens_for(engine, "connect")
+    def _sqlite_least_greatest(dbapi_connection, _record):
+        dbapi_connection.create_function("least", 2, min, deterministic=True)
+        dbapi_connection.create_function("greatest", 2, max, deterministic=True)
+
+    tables = [
+        User.__table__, Post.__table__, PostLike.__table__, Comment.__table__, CommentLike.__table__, ApiKey.__table__,
+        Friendships.__table__, Notification.__table__,
+    ]
     pg_indexes = []
     for table in tables:
         for idx in list(table.indexes):
@@ -215,6 +227,38 @@ class PublicApiTests(unittest.TestCase):
             self.client.get(f"/api/v1/posts/{post_id}", headers={"X-API-Key": alice_key}).status_code,
             404,
         )
+
+    def _notifications_for(self, recipient: User) -> list[str]:
+        self.db.expire_all()
+        return [n.content for n in self.db.query(Notification).filter_by(user_id=recipient.id).order_by(Notification.id)]
+
+    def test_post_create_update_delete_notify_friends(self):
+        carol = User(username="carol", email="carol@example.com", password="hashed_password")
+        self.db.add(carol)
+        self.db.commit()
+        # Bob is Alice's friend; Carol only has a pending request, so she must not be notified.
+        self.db.add_all([
+            Friendships(requester_id=self.alice.id, receiver_id=self.bob.id, status="accepted"),
+            Friendships(requester_id=carol.id, receiver_id=self.alice.id, status="pending"),
+        ])
+        self.db.commit()
+        alice_key = self._create_key_for(self.alice, name="alice-key")["api_key"]
+        headers = {"X-API-Key": alice_key}
+
+        with patch("modules.chat.service.sio.emit", new_callable=AsyncMock) as emit:
+            post_id = self.client.post("/api/v1/posts", headers=headers, json={"content": "First version"}).json()["id"]
+            self.client.put(f"/api/v1/posts/{post_id}", headers=headers, json={"content": "First version"})  # no change
+            self.client.put(f"/api/v1/posts/{post_id}", headers=headers, json={"content": "Second version"})
+            self.assertEqual(self.client.delete(f"/api/v1/posts/{post_id}", headers=headers).status_code, 204)
+
+        self.assertEqual(
+            self._notifications_for(self.bob),
+            ["alice created a new post", "alice updated a post", "alice deleted a post"],
+        )
+        self.assertEqual(self._notifications_for(carol), [])
+        self.assertEqual(self._notifications_for(self.alice), [])
+        self.assertEqual(emit.await_count, 3)
+        self.assertEqual(emit.await_args.kwargs["to"], f"user_{self.bob.id}")
 
     def test_expired_key_and_failed_interview_guard(self):
         created = self._create_key_for(self.alice, name="expiring")
