@@ -1203,8 +1203,16 @@ const fr: Record<string, string> = {
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }
 
-const stored =
-  typeof localStorage !== 'undefined' ? localStorage.getItem('fd-lang') : null
+let stored: string | null = null
+
+try {
+  if (typeof window !== 'undefined') {
+    stored = window.localStorage.getItem('fd-lang')
+  }
+} catch {
+  // Browser storage may be unavailable.
+}
+
 let lang: Lang = stored === 'ar' || stored === 'fr' ? stored : 'en'
 
 // Read before React mounts so the first paint already has the right direction.

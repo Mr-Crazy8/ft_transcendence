@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef} from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { loadCurrentUser, useAuth, useAuthReady } from '../api/api'
 import { useInterviewCooldown } from '../hooks/useInterviewCooldown'
 import { EXPERTISE_LABELS, expertiseLabel } from '../api/functions'
-import { InterviewApiError, interviewApi, type SessionOut } from '../api/interviewApi'
+import { InterviewApiError, interviewApi, readInterviewEvents, type SessionOut } from '../api/interviewApi'
 import Button from '../components/ui/Button'
 import ProgressBar from '../components/ui/ProgressBar'
 import SectionHeader from '../components/ui/SectionHeader'
@@ -24,6 +24,21 @@ export default function InterviewPage() {
     const [starting, setStarting] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
+
+    const [preview, setPreview] = useState('')
+    const activeRequest = useRef<AbortController | null>(null)
+
+    const [grade, setGrade] = useState<boolean | null>(null)
+    const [gradeMessage, setGradeMessage] = useState<string | null>(null)
+
+    const [readyQuestion, setReadyQuestion] = useState('')
+    const [draftAnswer, setDraftAnswer] = useState('')
+    const [history, setHistory] = useState<{ question: string; answer: string }[]>([])
+    const savedQuestionIds = useRef<{ sessionId: number; questionId: number} | null>(null)
+    useEffect(() => {
+        return () => activeRequest.current?.abort()
+    }, [])
+
 
     useEffect(() => {
         if (!ready) return
@@ -88,38 +103,181 @@ export default function InterviewPage() {
         }
     }, [ready, user, navigate])
 
-    const handleStart = async () => {
-        setError(null)
+    const handleStart = async (previousQuestions: string[] = []) => {
+        if (activeRequest.current)
+            return
+        const controller = new AbortController()
+        activeRequest.current = controller
         setStarting(true)
+        setPreview('')
+        setError(null)
         try {
             const topic = expertiseLabel(field)
-            const created = await interviewApi.startSession(topic)
-            sessionStorage.setItem(SESSION_STORAGE_KEY, String(created.id))
-            setSession(created)
-            setAnswers({})
-            setCurrentStep(0)
+            const sessionId = previousQuestions.length > 0
+                ? savedQuestionIds.current?.sessionId
+                : undefined
+            if (previousQuestions.length > 0 && sessionId === undefined) {
+                throw new Error('Missing the interview ID for the next question.')
+            }
+            const res = await interviewApi.startSessionStream(
+                topic,
+                controller.signal,
+                previousQuestions,
+                sessionId,
+            )
+            if(!res.body)
+                throw new Error('The question stream is missing.')
+            for await (const event of readInterviewEvents(res.body)) {
+                if(controller.signal.aborted)
+                    return
+                const [eventLine, dataLine] = event.split(/\r?\n/)
+                if(!dataLine?.startsWith('data: ')) {
+                    throw new Error('Invalid question stream event.')
+                }
+                const data = JSON.parse(dataLine.slice(6))
+                if (eventLine === 'event: started')
+                    continue
+                if (eventLine === 'event: delta' && typeof data?.text === 'string') {
+                    const fragment = data.text
+                    setPreview(previous => previous + fragment)
+                    continue ;
+                }
+                if(eventLine == 'event: error') {
+                    throw new Error(data?.message || 'Could not prepare the interview.')
+                }
+                if (eventLine === 'event: completed') {
+                    if (
+                        data?.question_number !== previousQuestions.length + 1 ||
+                        typeof data.question_text !== 'string' ||
+                        !data.question_text.trim()
+                    )
+                        throw new Error('The question is incomplete.')
+                    const question = data.question_text.trim()
+                    setPreview(question)
+                    const { session_id, question_id } = data
+
+                    if (
+                        !Number.isSafeInteger(session_id) ||
+                        session_id < 1 ||
+                        !Number.isSafeInteger(question_id) ||
+                        question_id < 1
+                    ) {
+                        throw new Error('Missing saved IDs for this question.')
+                    }
+
+                    const currentIds = savedQuestionIds.current
+                    if (data.question_number === 1) {
+                        savedQuestionIds.current = {
+                            sessionId: session_id,
+                            questionId: question_id,
+                        }
+                    } else {
+                        if (!currentIds || currentIds.sessionId !== session_id) {
+                            throw new Error('The question belongs to a different interview.')
+                        }
+
+                        savedQuestionIds.current = {
+                            sessionId: currentIds.sessionId,
+                            questionId: question_id,
+                        }
+                    }
+                    setReadyQuestion(question)
+                    return
+                }
+                throw new Error('Unexpected question stream event.')
+            }
+            throw new Error('The stream closed before the interview was ready.')
         } catch (err) {
-            if (err instanceof InterviewApiError && err.status === 429) {
-                const detail = err.detail as { retry_after?: string } | null
-                await loadCurrentUser()
-                navigate('/interview/failed', {
-                    replace: true,
-                    state: {
-                        retryAfter: detail?.retry_after ?? undefined,
-                    },
-                })
+            if (controller.signal.aborted)
+                return;
+            if(err instanceof InterviewApiError && err.status === 429) {
+                const detail = err.detail as { retry_after?: string} | null
+                if (detail?.retry_after) {
+                    await loadCurrentUser()
+                    if(!controller.signal.aborted) {
+                        navigate('/interview/failed', {
+                            replace: true,
+                            state: { retryAfter: detail.retry_after},
+                        })
+                    }
+                    return
+                }
+                setError('too many requests. Please try again shortly.')
                 return
             }
             setError(err instanceof Error ? err.message : 'Failed to start interview')
         } finally {
-            setStarting(false)
+            activeRequest.current = null
+            if(!controller.signal.aborted)
+                setStarting(false)
         }
     }
 
-    if (ready && isLocked) {
+  const submitCurrentAnswer = async () => {
+        const answer = draftAnswer.trim()
+        if (activeRequest.current || submitting || !readyQuestion || !answer) return
+
+        const ids = savedQuestionIds.current
+        if (!ids) {
+            setError('Missing saved IDs for this question.')
+            return
+        }
+
+        const nextHistory = [...history, { question: readyQuestion, answer }]
+        setSubmitting(true)
+        setError(null)
+
+        try {
+            const result = await interviewApi.submitAnswer(
+                ids.sessionId,
+                ids.questionId,
+                answer,
+            )
+
+            if (result.session_status === 'passed' || result.session_status === 'failed') {
+                sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                await loadCurrentUser()
+                navigate(
+                    result.session_status === 'passed'
+                        ? '/interview/success'
+                        : '/interview/failed',
+                    { replace: true },
+                )
+                return
+            }
+
+            if (result.session_status === 'completed') {
+                setHistory(nextHistory)
+                setReadyQuestion('')
+                setDraftAnswer('')
+                setGrade(result.passed)
+                setGradeMessage(result.message)
+                setError(result.passed === null ? result.message : null)
+                return
+            }
+
+            if (result.session_status !== 'in_progress') {
+                throw new Error('Unexpected interview status.')
+            }
+
+            setHistory(nextHistory)
+            setReadyQuestion('')
+            setDraftAnswer('')
+            setPreview('')
+
+            if (nextHistory.length < 3) {
+                void handleStart(nextHistory.map(item => item.question))
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not save your answer.')
+        } finally {
+            setSubmitting(false)
+        }
+    }
+    if (ready && !loadingSession && isLocked && session?.status !== 'completed') {
         return <Navigate to="/interview/failed" replace />
     }
-
+    
     if (!ready || loadingSession) {
         return (
             <section className="mx-auto max-w-3xl py-8">
@@ -136,7 +294,7 @@ export default function InterviewPage() {
                 <div className="bg-[#1A1B22] border border-[#2A2B35] rounded-lg p-6 space-y-5">
                     <p className="text-sm text-[#C4C9D5] leading-relaxed">
                         You will be asked 3 tailored questions based on your area of expertise.
-                        Your answers are saved after each step.
+                        Answer each question to continue.
                     </p>
                     <div>
                         <label htmlFor="interview-field" className="block text-sm font-medium text-[#F4F4F7] mb-2">
@@ -146,7 +304,7 @@ export default function InterviewPage() {
                             id="interview-field"
                             value={field}
                             onChange={(e) => setField(e.target.value)}
-                            disabled={starting}
+                            disabled={starting || Boolean(readyQuestion) || history.length > 0}
                             className="w-full bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] focus:border-[#6C63FF] focus:outline-none transition-colors"
                         >
                             {Object.entries(EXPERTISE_LABELS).map(([key, label]) => (
@@ -156,14 +314,39 @@ export default function InterviewPage() {
                             ))}
                         </select>
                     </div>
+                        {preview && !error && (
+                            <p className="whitespace-pre-wrap text-sm text-[#C4C9D5]">
+                                {preview}
+                            </p>
+                        )}
                     {error && (
                         <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
                             {error}
                         </div>
                     )}
-                    <Button type="button" onClick={() => void handleStart()} disabled={starting}>
-                        {starting ? 'Generating questions...' : 'Start Interview'}
-                    </Button>
+                    {readyQuestion ? (
+                        <div>
+                            <label htmlFor="stream-answer">Your answer</label>
+                            <textarea
+                                id="stream-answer"
+                                className="mt-2 w-full rounded-lg bg-[#14151C] p-3"
+                                value={draftAnswer}
+                                onChange={e => setDraftAnswer(e.target.value)}
+                                disabled={submitting}
+                                maxLength={4000}
+                                rows={4}
+                            />
+                            <Button type="button" disabled={starting || submitting || !draftAnswer.trim()} onClick={submitCurrentAnswer}>
+                                {history.length === 2 ? 'Finish Interview' : 'Submit Answer'}
+                            </Button>
+                        </div>
+                    ) : history.length === 3 ? (
+                        <p>Interview complete.</p>
+                    ) : (
+                        <Button type="button" onClick={() => void handleStart(history.map(item => item.question))} disabled={starting}>
+                            {starting ? 'Generating question...' : error ? 'Retry question' : 'Start Interview'}
+                        </Button>
+                    )}
                 </div>
             </section>
         )
@@ -172,7 +355,33 @@ export default function InterviewPage() {
         return(
             <section className="mx-auto max-w-3xl py-8">
                 <SectionHeader title="Practice complete" />
-                <p>Your three answers have been saved.</p>
+                <p>
+                {grade === true
+                ? 'AI evaluation: passed.'
+                : grade === false
+                ? 'AI evaluation: not passed.'
+                : gradeMessage ?? 'Your answers are saved. the AI grade is unavailable.'}
+                </p>
+
+                {error && <p role="alert">{error}</p>}
+                <Button
+                    type="button"
+                    disabled={submitting}
+                    onClick={async () => {
+                        setSubmitting(true)
+                        setError(null)
+                        const refreshed = await loadCurrentUser()
+                        if (!refreshed) {
+                            setError('Could not refresh your account. Please try again.')
+                            setSubmitting(false)
+                            return
+                        }
+                        sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                        navigate('/feed', { replace: true })
+                    }}
+                >
+                    {submitting ? 'Opening feed...' : 'Continue to feed'}
+                </Button>
             </section>
         )
     }
@@ -192,29 +401,25 @@ export default function InterviewPage() {
         setSubmitting(true)
         try {
             const res = await interviewApi.submitAnswer(session.id, currentQuestion.id, trimmed)
-            if(res.session_status === 'completed') {
-                setSession({...session, status: 'completed'})
+
+            if (res.session_status === 'in_progress') {
+                setCurrentStep((prev) => prev + 1)
                 return
             }
-            if (res.session_status === 'passed') {
-                sessionStorage.removeItem(SESSION_STORAGE_KEY)
-                await loadCurrentUser()
-                navigate('/interview/success')
-            } else if (res.session_status === 'failed') {
-                sessionStorage.removeItem(SESSION_STORAGE_KEY)
-                await loadCurrentUser()
-                navigate('/interview/failed', {
-                    replace: true,
-                    state: {
-                        reason: res.reason ?? undefined,
-                        feedback: res.feedback && res.feedback.length > 0 ? res.feedback : undefined,
-                        retryAfter: res.retry_after ?? undefined,
-                        failCount: typeof res.fail_count === 'number' ? res.fail_count : undefined,
-                    },
-                })
-            } else {
-                setCurrentStep((prev) => prev + 1)
+
+            if (res.session_status === 'completed') {
+                setGrade(res.passed)
+                setGradeMessage(res.message)
+                setSession({ ...session, status: 'completed' })
+                return
             }
+
+            sessionStorage.removeItem(SESSION_STORAGE_KEY)
+            await loadCurrentUser()
+            const destination = res.session_status === 'passed'
+                ? '/interview/success'
+                : '/interview/failed'
+            navigate(destination, { replace: true })
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to save answer')
         } finally {
@@ -232,7 +437,6 @@ export default function InterviewPage() {
     return (
         <section className="mx-auto max-w-3xl py-8 space-y-6">
             <ProgressBar value={progress} />
-
             <SectionHeader
                 title={`Interview - Question ${currentStep + 1} of ${questions.length}`}
                 meta={session.field}
@@ -261,6 +465,7 @@ export default function InterviewPage() {
                         disabled={submitting}
                         className="w-full min-h-[160px] resize-none bg-[#14151C] border border-[#2A2B35] rounded-lg px-4 py-3 text-[#F4F4F7] placeholder:text-[#6D7689] focus:border-[#6C63FF] focus:outline-none transition-colors"
                         placeholder="Type your answer here"
+                        maxLength={4000}
                         rows={6}
                     />
                 </div>

@@ -23,5 +23,7 @@ export const EXPERTISE_LABELS: Record<string, string> = {
 
 export function expertiseLabel(key: string | null | undefined): string
 {
-    return EXPERTISE_LABELS[key ?? ''] ?? (key ?? 'Expertise')
+    const raw = key?.trim() ?? ''
+    if (!raw) return ''
+    return EXPERTISE_LABELS[raw.toLowerCase()] ?? raw
 }

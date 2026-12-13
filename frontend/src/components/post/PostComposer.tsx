@@ -177,26 +177,32 @@ export default function PostComposer({
   };
 
   return (
-    <main className="flex-1 px-8 lg:px-12 py-8 max-w-6xl mx-auto">
-      <div className="max-w-3xl mx-auto py-4 px-4">
-        <CreatePostTopBar
-          topic={topic}
-          submitting={submitting}
-          preview={preview}
-          onTogglePreview={() => setPreview((prev) => !prev)}
-          onPublish={() => {
-            void handleSubmit();
-          }}
-          backLabel={backLabel}
-          onBack={onBack ? handleBack : undefined}
-          submitLabel={submitLabel}
-          submittingLabel={submittingLabel}
-          submitDisabled={isTooLong || (requireChange && !isDirty)}
-        />
+    <section className="w-full max-w-3xl mx-auto py-8 sm:py-10 px-2 sm:px-4">
+      <CreatePostTopBar
+        topic={topic}
+        submitting={submitting}
+        preview={preview}
+        onTogglePreview={() => setPreview((prev) => !prev)}
+        onPublish={() => {
+          void handleSubmit();
+        }}
+        backLabel={backLabel}
+        onBack={onBack ? handleBack : undefined}
+        submitLabel={submitLabel}
+        submittingLabel={submittingLabel}
+        submitDisabled={isTooLong || (requireChange && !isDirty)}
+      />
 
-        {error && <p className="mb-6 text-sm text-[#EF4444]">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
-        <CreatePostAuthorStrip user={user} topic={topic} />
+      <CreatePostAuthorStrip user={user} topic={topic} />
 
         {!preview ? (
           <>
@@ -215,10 +221,11 @@ export default function PostComposer({
                 />
               }
             />
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 pt-4 border-t border-[#1F222D] flex items-center justify-between text-xs text-[#6E7488]">
+              <span>{readMinutes > 0 ? `${readMinutes} min read` : "Draft"}</span>
               <span
-                className={`text-xs ${
-                  isTooLong ? "text-[#EF4444]" : "text-[#63687b]"
+                className={`tabular-nums ${
+                  isTooLong ? "text-[#EF4444] font-medium" : ""
                 }`}
               >
                 {charCount} / {POST_CONTENT_MAX_LENGTH}
@@ -228,27 +235,24 @@ export default function PostComposer({
         ) : (
           <div className="space-y-6">
             <article className="prose prose-invert max-w-none">
-              <h1 className="font-[Newsreader,Georgia,serif] text-3xl font-normal tracking-tight text-[#F4F4F7] mb-4">
-                {title}
+              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-[#F4F4F7] mb-6">
+                {title || "Untitled post"}
               </h1>
-              <div className="text-sm text-[#9E9EA7] mb-6">
-                {topic} · {readMinutes} min read
-              </div>
               <div className="space-y-6 text-[#C4C9D5] text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (
                   <div key={index}>
                     {block.type === "paragraph" && (
-                      <p className="whitespace-pre-line text-[18px] text-[#E2E5EA] leading-relaxed font-normal">
+                      <p className="whitespace-pre-line text-[17px] text-[#E2E5EA] leading-[1.8] font-normal">
                         {renderInlineMarkdown(block.text)}
                       </p>
                     )}
                     {block.type === "heading" && (
-                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[26px] font-normal tracking-tight text-white">
+                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[25px] font-normal tracking-tight text-white">
                         {renderInlineMarkdown(block.text)}
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-l-2 border-[#2A2B35] pl-6 italic font-normal text-[#9E9EA7] leading-relaxed whitespace-pre-line">
+                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-[#C4C9D5] leading-[1.8] whitespace-pre-line">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}
@@ -258,7 +262,6 @@ export default function PostComposer({
             </article>
           </div>
         )}
-      </div>
-    </main>
+    </section>
   );
 }

@@ -171,9 +171,11 @@ export default function PublicProfilePage() {
                                     {isOnline ? t('Online') : t('Offline')}
                                 </span>
                             </div>
-                            <p className="text-[14px] text-gray-300 font-normal">
-                                {profile.expertise ? t(expertiseLabel(profile.expertise)) : t('Member')}
-                            </p>
+                            {profile.expertise && (
+                                <p className="text-[14px] text-gray-300 font-normal">
+                                    {t(expertiseLabel(profile.expertise))}
+                                </p>
+                            )}
                             <p className="text-[12px] text-gray-500 font-normal">
                                 <bdi>{handle}</bdi> · {t('Joined {date}', { date: joinedDate })}
                             </p>
@@ -268,7 +270,7 @@ export default function PublicProfilePage() {
                         onCountChange={setPostCount}
                     />
                 </div>
-                <ExpertiseCards label={expertiseLabel(profile.expertise)} />
+                <ExpertiseCards label={expertiseLabel(profile.expertise) || undefined} />
             </div>
         </section>
     )

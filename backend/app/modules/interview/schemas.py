@@ -13,10 +13,14 @@ class StartSessionRequest(BaseModel):
         "Data Science & AI",
         "Business & Strategy",
     ]
+    question_number: int = Field(default=1, ge=1, le=3)
+    previous_questions: list[str] = Field(default_factory=list, max_length=2)
+    session_id: int | None = Field(default=None, gt=0)
 
 class SubmitAnswerRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     question_id: int
-    answer_text: str
+    answer_text: str=Field(min_length=1, max_length=4000)
 
 class AnswerOut(BaseModel):
     id: int
@@ -53,10 +57,7 @@ class SessionResultOut(BaseModel):
     message: str
     session_status: str
     answer: AnswerOut
-    retry_after: str | None = None
-    fail_count: int | None = None
-    feedback: list[str] = Field(default_factory=list)
-    reason: str | None = None
+    passed: bool | None = None
     model_config = ConfigDict(from_attributes=True)
 
 

@@ -365,9 +365,11 @@ export default function SearchPage() {
                                                             <p className="text-sm font-medium text-[#F4F4F7] truncate hover:text-indigo-400 transition-colors">
                                                                 <bdi>{u.username}</bdi>
                                                             </p>
-                                                            <p className="text-xs text-[#9E9EA7] truncate">
-                                                                {u.expertise ? t(expertiseLabel(u.expertise)) : t('Member')}
-                                                            </p>
+                                                            {u.expertise && (
+                                                                <p className="text-xs text-[#9E9EA7] truncate">
+                                                                    {t(expertiseLabel(u.expertise))}
+                                                                </p>
+                                                            )}
                                                         </div>
                                                     </Link>
 

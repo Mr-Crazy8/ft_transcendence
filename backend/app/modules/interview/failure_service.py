@@ -9,6 +9,27 @@ from modules.auth.models import InterviewStatus, user as User
 BASE_COOLDOWN_HOURS = 1
 MAX_DOUBLING_EXPONENT = 10  # Caps single wait calculation against integer/timedelta overflow
 
+FIELD_TO_EXPERTISE: dict[str, str] = {
+    "engineering": "engineering",
+    "engineering & technology": "engineering",
+    "software engineering": "engineering",
+    "product": "product",
+    "product & design": "product",
+    "datascience": "datascience",
+    "data science & ai": "datascience",
+    "business": "business",
+    "business & strategy": "business",
+}
+
+
+def normalize_expertise_key(field: str | None) -> str | None:
+    if not field or not isinstance(field, str):
+        return None
+    cleaned = field.strip()
+    if not cleaned:
+        return None
+    return FIELD_TO_EXPERTISE.get(cleaned.lower())
+
 
 def normalize_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
@@ -76,8 +97,8 @@ def record_failure(
         raise
 
 
-def record_pass(db: Session, user_id: int) -> User:
-    """Mark a user as passed and clear failure restrictions and cooldown."""
+def record_pass(db: Session, user_id: int, *, expertise: str | None = None) -> User:
+    """Mark a user as passed, persist their verified expertise, and clear failure restrictions."""
     try:
         db_user = (
             db.query(User)
@@ -88,6 +109,9 @@ def record_pass(db: Session, user_id: int) -> User:
         if db_user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+        normalized_expertise = normalize_expertise_key(expertise)
+        if normalized_expertise:
+            db_user.expertise = normalized_expertise
         db_user.interview_status = InterviewStatus.PASSED.value
         db_user.interview_fail_count = 0
         db_user.interview_retry_after = None

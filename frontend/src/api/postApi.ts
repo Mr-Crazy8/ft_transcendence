@@ -2,6 +2,7 @@ import { client } from "./client";
 import type { Post } from "../types/posts";
 import type { Author, FlatComment } from "../components/discussion/discussionUtils";
 import { timeAgo } from "../api/datetime";
+import { expertiseLabel } from "./functions";
 import { getInitials } from "../components/ui/Avatar";
 import { parseBlocksFromBody } from "../utils/postContent";
 
@@ -75,7 +76,7 @@ export function apiPostToPost(api: ApiPost): Post {
             id: api.author.id,
             name: api.author.username,
             initials: getInitials(api.author.username),
-            role: "Member",
+            role: expertiseLabel(api.author.expertise),
             verified: Boolean(api.author.verified),
         },
         body: parsedBody.length > 0 ? parsedBody : [{ type: "paragraph", text: excerptSource }],
@@ -91,7 +92,7 @@ export function apiAuthorToAuthor(api: ApiCommentAuthor): Author {
         id: api.id,
         username: api.username,
         initials: getInitials(api.username),
-        title: api.expertise ?? undefined,
+        title: api.expertise ? expertiseLabel(api.expertise) : undefined,
         verified: Boolean(api.verified),
         avatarUrl: api.avatar_url ?? null,
     }

@@ -69,7 +69,15 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                     <div className="flex flex-wrap items-center gap-2.5">
                         <CategoryLabel>{post.topic}</CategoryLabel>
                         <span aria-hidden="true" className="text-xs text-[#5D5E6B]">·</span>
-                        <span className="text-xs font-medium text-[#9E9EA7]">{post.author.name}</span>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9E9EA7]">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#2A2E3D] bg-[#181A24] text-[10px] font-semibold tracking-wider text-gray-200">
+                                {post.author.initials}
+                            </span>
+                            {post.author.name}
+                            {post.author.verified && (
+                                <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
+                            )}
+                        </span>
                         <span aria-hidden="true" className="text-xs text-[#5D5E6B]">·</span>
                         <span className="text-xs text-[#9E9EA7]">{post.readMinutes} {t('min read')}</span>
                     </div>
@@ -90,10 +98,13 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
         >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-medium text-[#F4F4F7]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#F4F4F7]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#2A2E3D] bg-[#181A24] text-[10.5px] font-semibold tracking-wider text-gray-200">
+                            {post.author.initials}
+                        </span>
                         {post.author.name}
                         {post.author.verified && (
-                        <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
+                            <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                         )}
                     </span>
                     <span aria-hidden="true" className="text-[#5D5E6B]">·</span>

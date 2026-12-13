@@ -29,10 +29,12 @@ MARK_PASSED="${MARK_PASSED:-1}"
 USER_A_NAME="${USER_A_NAME:-alice}"
 USER_A_EMAIL="${USER_A_EMAIL:-alice@test.com}"
 USER_A_PASSWORD="${USER_A_PASSWORD:-password123}"
+USER_A_EXPERTISE="${USER_A_EXPERTISE:-engineering}"
 
 USER_B_NAME="${USER_B_NAME:-bob}"
 USER_B_EMAIL="${USER_B_EMAIL:-bob@test.com}"
 USER_B_PASSWORD="${USER_B_PASSWORD:-password123}"
+USER_B_EXPERTISE="${USER_B_EXPERTISE:-product}"
 
 # -k: the mkcert certificate is not trusted by the host's curl. Only localhost
 # is targeted by default; set CURL_INSECURE=0 if you trust the CA yourself.
@@ -79,8 +81,8 @@ request() {
 }
 
 register() {
-    local name="$1" email="$2" pass="$3" code
-    code=$(request POST /auth/register "$(json_obj username "$name" email "$email" password "$pass")")
+    local name="$1" email="$2" pass="$3" expertise="$4" code
+    code=$(request POST /auth/register "$(json_obj username "$name" email "$email" password "$pass" expertise "$expertise")")
     case "$code" in
         201) echo "registered  $name <$email>" ;;
         409) echo "exists      $name <$email> (skipping; username or email already taken)" ;;
@@ -121,7 +123,7 @@ whoami_line() {
 # container (same logic as change-interview-status.sh, but idempotent and it
 # finds the compose file whatever it is called).
 mark_passed() {
-    local username="$1" compose=""
+    local username="$1" default_expertise="$2" compose=""
     for f in docker-compose.yml docker-compose.yaml docker_compose.yml compose.yml compose.yaml; do
         if [ -f "$f" ]; then compose="$f"; break; fi
     done
@@ -143,28 +145,31 @@ try:
     u = db.query(User).filter(User.username == sys.argv[1]).one_or_none()
     if u is None:
         raise SystemExit("no such user: " + sys.argv[1])
+    if not u.expertise:
+        u.expertise = sys.argv[2]
     already = db.query(InterviewSession.id).filter(
         InterviewSession.user_id == u.id, InterviewSession.status == "passed").first()
     if already:
+        db.commit()
         print("interview   " + u.username + " already passed")
     else:
         now = datetime.now(timezone.utc)
-        db.add(InterviewSession(user_id=u.id, field=u.expertise or "Manual test",
+        db.add(InterviewSession(user_id=u.id, field=u.expertise,
                                 status="passed", started_at=now, finished_at=now))
-        record_pass(db, u.id)  # commits
+        record_pass(db, u.id, expertise=u.expertise)  # commits
         print("interview   " + u.username + " marked passed")
 except Exception:
     db.rollback()
     raise
 finally:
     db.close()
-' "$username" || echo "WARN: could not mark $username passed; run: ./change-interview-status.sh $username passed" >&2
+' "$username" "$default_expertise" || echo "WARN: could not mark $username passed; run: ./change-interview-status.sh $username passed" >&2
 }
 
 echo "API: $API"
 
-register "$USER_A_NAME" "$USER_A_EMAIL" "$USER_A_PASSWORD"
-register "$USER_B_NAME" "$USER_B_EMAIL" "$USER_B_PASSWORD"
+register "$USER_A_NAME" "$USER_A_EMAIL" "$USER_A_PASSWORD" "$USER_A_EXPERTISE"
+register "$USER_B_NAME" "$USER_B_EMAIL" "$USER_B_PASSWORD" "$USER_B_EXPERTISE"
 
 TOKEN_A=$(login "$USER_A_EMAIL" "$USER_A_PASSWORD")
 TOKEN_B=$(login "$USER_B_EMAIL" "$USER_B_PASSWORD")
@@ -175,8 +180,8 @@ read -r ID_B REAL_B <<<"$(whoami_line "$TOKEN_B")"
 [ "$ID_A" != "$ID_B" ] || die "both logins resolve to the same user (id $ID_A); use two different emails"
 
 if [ "$MARK_PASSED" = "1" ]; then
-    mark_passed "$REAL_A"
-    mark_passed "$REAL_B"
+    mark_passed "$REAL_A" "$USER_A_EXPERTISE"
+    mark_passed "$REAL_B" "$USER_B_EXPERTISE"
 fi
 
 CODE=$(request POST /chat/conversations "{\"recipient_id\":$ID_B}" "$TOKEN_A")
