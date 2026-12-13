@@ -21,11 +21,14 @@ fclean: clean
 
 re: fclean db
 
+# Run every backend test file one by one and show what broke (T=part-of-a-file-name to filter):
+#   make test
+#   make test T=conversation
 test:
-ifdef T
-	docker compose -f docker-compose.yml exec backend python -m unittest discover -s /tests -k "$(T)" -v
-else
-	docker compose -f docker-compose.yml exec backend python -m unittest discover -s /tests -v
-endif
+	@bash scripts/run_tests.sh "$(T)"
 
-.PHONY: all front back db restart down clean fclean re test
+# Full check of all the fixes on the running stack: unit tests, live API + sockets, frontend, nginx.
+check:
+	@bash scripts/check_fixes.sh
+
+.PHONY: all front back db restart down clean fclean re test check

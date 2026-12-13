@@ -27,7 +27,8 @@ class MessageResponse(BaseModel):
         from_attributes = True
 
 class ConversationCreate(BaseModel):
-    recipient_id: int
+    # Bounded to the INTEGER column range so a huge id is a 422, not a database error (500).
+    recipient_id: int = Field(gt=0, le=2**31 - 1)
 
 
 class ConversationParticipantResponse(BaseModel):

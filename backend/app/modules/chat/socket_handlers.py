@@ -89,6 +89,10 @@ async def presence_sync(sid: str, _data: dict | None = None):
         return
     await sio.emit("presence:snapshot", {"online_user_ids": get_online_user_ids()}, to=sid)
 
+# Every event handler below takes `data=None`: a client may emit an event with no
+# payload at all, and Socket.IO then calls the handler with only `sid`. Without the
+# default that raised TypeError (traceback in the log, and no ack for the client).
+
 # ---------------------------------------------------------------------------
 # Helpers shared by the conversation events
 # ---------------------------------------------------------------------------
@@ -200,7 +204,7 @@ def _is_authorized_for_conversation(user_id: int, conversation_id: object, *, re
 # ---------------------------------------------------------------------------
 
 @sio.on("conversation:join")
-async def join_conversation(sid: str, data: dict):
+async def join_conversation(sid: str, data: dict | None = None):
     user_id = sid_to_user_id.get(sid)
     if not user_id or not isinstance(data, dict):
         return
@@ -214,7 +218,7 @@ async def join_conversation(sid: str, data: dict):
 
 
 @sio.on("conversation:leave")
-async def leave_conversation(sid: str, data: dict):
+async def leave_conversation(sid: str, data: dict | None = None):
     user_id = sid_to_user_id.get(sid)
     if not user_id or not isinstance(data, dict):
         return
@@ -235,7 +239,7 @@ async def leave_conversation(sid: str, data: dict):
 # ---------------------------------------------------------------------------
 
 @sio.on("message:send")
-async def send_message(sid: str, data: dict):
+async def send_message(sid: str, data: dict | None = None):
     user_id = sid_to_user_id.get(sid)
     raw = data if isinstance(data, dict) else {}
     client_id = _parse_client_id(raw.get("client_id"))
@@ -315,7 +319,7 @@ async def send_message(sid: str, data: dict):
 # Typing indicators — participant + interview gate before any emit
 # ---------------------------------------------------------------------------
 
-async def _emit_typing(sid: str, data: dict, is_typing: bool) -> None:
+async def _emit_typing(sid: str, data: dict | None, is_typing: bool) -> None:
     if not isinstance(data, dict):
         return
     user_id = sid_to_user_id.get(sid)
@@ -333,12 +337,12 @@ async def _emit_typing(sid: str, data: dict, is_typing: bool) -> None:
 
 
 @sio.on("typing:start")
-async def typing_start(sid: str, data: dict):
+async def typing_start(sid: str, data: dict | None = None):
     await _emit_typing(sid, data, True)
 
 
 @sio.on("typing:stop")
-async def typing_stop(sid: str, data: dict):
+async def typing_stop(sid: str, data: dict | None = None):
     await _emit_typing(sid, data, False)
 
 
@@ -354,7 +358,7 @@ async def typing_stop(sid: str, data: dict):
 # ---------------------------------------------------------------------------
 
 @sio.on("message:read")
-async def message_read(sid: str, data: dict):
+async def message_read(sid: str, data: dict | None = None):
     if not isinstance(data, dict):
         return {"ok": False, "code": "invalid_payload"}
     user_id = sid_to_user_id.get(sid)

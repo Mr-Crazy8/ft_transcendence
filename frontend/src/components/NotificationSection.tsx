@@ -198,7 +198,8 @@ export default function NotificationSection() {
         if (context !== 'message') return
 
         try {
-            const conversations = await chatApi.fetchConversations()
+            // A message notification is recent, so its conversation is near the top of the inbox.
+            const conversations = await chatApi.fetchConversations(100)
             const match =
                 conversations.find((c) =>
                     c.participants.some((p) => p.username === actorName && p.user_id !== user?.id)

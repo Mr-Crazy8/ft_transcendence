@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, Path, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
-from modules.chat.service import notify_user
+from modules.chat.service import create_notifications, notify_user, push_notifications
 from databases import get_db
 from modules.auth.session import get_current_user, require_not_failed
 from modules.auth.models import user as User
@@ -58,23 +58,34 @@ async def accept_request(
 @limiter.limit("30/minute")
 def decline_request(
     request: Request,
+    background: BackgroundTasks,
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
-    return service.decline_request(db, current_user.id, id)
+    friendship = service.decline_request(db, current_user.id, id)
+    payloads = create_notifications(
+        db, [friendship.requester_id], f"{current_user.username} declined your friend request"
+    )
+    background.add_task(push_notifications, payloads)
+    return friendship
 
 
 @router.delete("/requests/{id}", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("30/minute")
 def cancel_request(
     request: Request,
+    background: BackgroundTasks,
     id: int = Path(gt=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
-    service.cancel_request(db, current_user.id, id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    receiver_id = service.cancel_request(db, current_user.id, id)
+    payloads = create_notifications(
+        db, [receiver_id], f"{current_user.username} canceled their friend request"
+    )
+    background.add_task(push_notifications, payloads)
+    return Response(status_code=status.HTTP_204_NO_CONTENT, background=background)
 
 
 @router.get("", response_model=list[FriendshipListItem])
@@ -89,9 +100,14 @@ def list_friends(
 @limiter.limit("30/minute")
 def remove_friend(
     request: Request,
+    background: BackgroundTasks,
     other_user_id: int = Path(gt=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
     service.remove_friend(db, current_user.id, other_user_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    payloads = create_notifications(
+        db, [other_user_id], f"{current_user.username} removed you from their friends"
+    )
+    background.add_task(push_notifications, payloads)
+    return Response(status_code=status.HTTP_204_NO_CONTENT, background=background)

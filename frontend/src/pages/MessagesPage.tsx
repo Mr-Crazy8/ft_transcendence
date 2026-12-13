@@ -20,6 +20,19 @@ type SendAck =
     | { ok: true; message: ServerMessage }
     | { ok: false; code?: string; detail?: string }
 
+// Inbox page size (the server allows up to 100 per request).
+const CONVERSATIONS_PAGE_SIZE = 30
+const MAX_CONVERSATIONS_PAGE = 100
+
+function byRecentActivity(a: ConversationResponse, b: ConversationResponse): number {
+    return Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id
+}
+
+// Insert or replace one conversation, keeping the server's order (newest activity first).
+function upsertConversation(prev: ConversationResponse[], conv: ConversationResponse): ConversationResponse[] {
+    return [conv, ...prev.filter((c) => c.id !== conv.id)].sort(byRecentActivity)
+}
+
 type UnreadUpdate = { conversation_id?: number; user_id?: number; unread_count?: number }
 type MessageErrorPayload = { detail?: string; client_id?: string | null }
 
@@ -62,16 +75,59 @@ export default function MessagesPage() {
     const [connected, setConnected] = useState(socketManager.isConnected())
     const joinedConversationId = useRef<number | null>(null)
     const conversationsRef = useRef<ConversationResponse[]>([])
+    const [hasMoreConversations, setHasMoreConversations] = useState(false)
+    const [loadingMoreConversations, setLoadingMoreConversations] = useState(false)
+    const [conversationsLoaded, setConversationsLoaded] = useState(false)
+    // Conversation ids already fetched one by one (or being fetched), so a 403/404 is not retried in a loop.
+    const requestedConversationIds = useRef<Set<number>>(new Set())
     const isFailed = user?.interview_status === 'failed'
     // Typing indicator: what we send, and who else is typing in the open conversation.
     const typingEmitter = useTypingEmitter(isFailed ? null : selectedConversationId)
     const typingUserIds = useTypingUsers(selectedConversationId, currentUserId)
 
+    // (Re)load the top of the inbox. Keeps as many rows as are already shown (up to the
+    // server's max page) so a refresh does not collapse pages the user has loaded.
     const loadConversations = useCallback(() => {
+        const wanted = Math.min(
+            MAX_CONVERSATIONS_PAGE,
+            Math.max(CONVERSATIONS_PAGE_SIZE, conversationsRef.current.length)
+        )
         chatApi
-            .fetchConversations()
-            .then(setConversations)
+            .fetchConversations(wanted, 0)
+            .then((page) => {
+                setConversations(page)
+                setHasMoreConversations(page.length === wanted)
+                setConversationsLoaded(true)
+            })
             .catch((err) => devError('Could not load conversations:', err))
+    }, [])
+
+    const loadMoreConversations = useCallback(() => {
+        setLoadingMoreConversations(true)
+        chatApi
+            .fetchConversations(CONVERSATIONS_PAGE_SIZE, conversationsRef.current.length)
+            .then((page) => {
+                setConversations((prev) => {
+                    const known = new Set(prev.map((c) => c.id))
+                    return [...prev, ...page.filter((c) => !known.has(c.id))]
+                })
+                setHasMoreConversations(page.length === CONVERSATIONS_PAGE_SIZE)
+            })
+            .catch((err) => devError('Could not load more conversations:', err))
+            .finally(() => setLoadingMoreConversations(false))
+    }, [])
+
+    // Fetch one conversation that is not in the loaded pages (new chat, old chat
+    // opened by URL) instead of reloading the whole inbox.
+    const ensureConversation = useCallback((conversationId: number) => {
+        if (conversationsRef.current.some((c) => c.id === conversationId)) return
+        if (requestedConversationIds.current.has(conversationId)) return
+        requestedConversationIds.current.add(conversationId)
+        chatApi
+            .fetchConversation(conversationId)
+            .then((conv) => setConversations((prev) => upsertConversation(prev, conv)))
+            .catch((err) => devError('Could not load conversation:', err))
+            .finally(() => requestedConversationIds.current.delete(conversationId))
     }, [])
 
     useEffect(() => {
@@ -113,8 +169,9 @@ export default function MessagesPage() {
             }
 
             if (!conversationsRef.current.some((c) => c.id === msg.conversation_id)) {
-                // A conversation we have not loaded yet: fetch the list once.
-                loadConversations()
+                // A conversation that is not on the loaded pages: fetch just that one
+                // (its last message and unread count already include this message).
+                ensureConversation(msg.conversation_id)
                 return
             }
             setConversations((prev) => {
@@ -140,7 +197,9 @@ export default function MessagesPage() {
             )
         }
 
-        const handleNewConversation = () => loadConversations()
+        const handleNewConversation = (payload: { conversation_id?: number }) => {
+            if (typeof payload?.conversation_id === 'number') ensureConversation(payload.conversation_id)
+        }
 
         const handleConnect = () => {
             setConnected(true)
@@ -184,18 +243,22 @@ export default function MessagesPage() {
             socketManager.off('disconnect', handleDisconnect)
             socketManager.off('message:error', handleMessageError)
         }
-    }, [currentUserId, t, loadConversations])
+    }, [currentUserId, t, loadConversations, ensureConversation])
+
+    // A conversation selected by URL (?conversation=ID) may be older than the loaded pages.
+    useEffect(() => {
+        if (!conversationsLoaded || selectedConversationId === null) return
+        ensureConversation(selectedConversationId)
+    }, [conversationsLoaded, selectedConversationId, ensureConversation])
 
     useEffect(() => {
         if (selectedConversationId === null) return
-        const conversationId = selectedConversationId
         joinedConversationId.current = selectedConversationId
         socketManager.emit('conversation:join', { conversation_id: selectedConversationId })
         chatApi
             .fetchMessages(selectedConversationId)
             .then((history) => {
                 // GET .../messages also writes the read receipts server-side.
-                if (joinedConversationId.current !== conversationId) return
                 setMessages(history)
                 setConversations((prev) =>
                     prev.map((c) => (c.id === selectedConversationId ? { ...c, unread_count: 0 } : c))
@@ -306,6 +369,9 @@ export default function MessagesPage() {
                     currentUserId={currentUserId}
                     selectedConversationId={selectedConversationId}
                     onSelectConversation={setSelectedConversationId}
+                    hasMore={hasMoreConversations}
+                    loadingMore={loadingMoreConversations}
+                    onLoadMore={loadMoreConversations}
                 />
             </div>
             <div

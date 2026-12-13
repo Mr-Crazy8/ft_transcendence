@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from rate_limit import limiter
 from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
 from datetime import datetime, timezone
-from modules.chat.service import notify_user
+from modules.chat.service import create_notifications, notify_user, push_notifications
 from modules.friends.service import list_friends
 from modules.interview.verification import has_passed_interview
 
@@ -24,6 +24,22 @@ def serialize_comment(db: Session, comment: Comment) -> comment_res:
     response = comment_res.model_validate(comment)
     response.author.verified = has_passed_interview(db, comment.author_id)
     return response
+
+
+def _comment_audience(db: Session, comment: Comment, actor_id: int) -> tuple[list[int], bool]:
+    """Who hears about changes to a comment: the parent comment's author for a reply,
+    otherwise the post's author (same rule as creating it). Never the actor."""
+    if comment.parent_id is not None:
+        parent = db.get(Comment, comment.parent_id)
+        recipient = parent.author_id if parent is not None else None
+        is_reply = True
+    else:
+        post = db.get(Post, comment.post_id)
+        recipient = post.author_id if post is not None else None
+        is_reply = False
+    if recipient is None or recipient == actor_id:
+        return [], is_reply
+    return [recipient], is_reply
     
 
 @router.post("", response_model=post_response, status_code=201)
@@ -191,15 +207,21 @@ async def creat_comm(request: Request, payload: comment_create, post_id: int, cu
 
 @router.patch("/{post_id}/comments/{comment_id}", response_model=comment_res)
 @limiter.limit("30/minute")
-def edit_comm(request: Request, post_id: int, comment_id: int, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def edit_comm(request: Request, background: BackgroundTasks, post_id: int, comment_id: int, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't edit this comment")
+    changed = payload.content != comment.content
     comment.content = payload.content
     comment.edited_at = datetime.now(timezone.utc)
     db.commit()
+    if changed:
+        recipients, is_reply = _comment_audience(db, comment, current_user.id)
+        what = "their reply to your comment" if is_reply else "their comment on your post"
+        payloads = create_notifications(db, recipients, f"{current_user.username} edited {what}")
+        background.add_task(push_notifications, payloads)
     db.refresh(comment, attribute_names=["author", "edited_at", "like_count"])
     comment.liked_by_me = db.execute(
         select(CommentLike.id).where(CommentLike.comment_id == comment.id, CommentLike.user_id == current_user.id)
@@ -209,14 +231,18 @@ def edit_comm(request: Request, post_id: int, comment_id: int, payload: comment_
 
 @router.delete("/{post_id}/comments/{comment_id}", status_code=204)
 @limiter.limit("30/minute")
-def del_comm(request: Request, post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def del_comm(request: Request, background: BackgroundTasks, post_id: int, comment_id: int, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't delete this comment")
+    recipients, is_reply = _comment_audience(db, comment, current_user.id)
     db.delete(comment)
     db.commit()
+    what = "their reply to your comment" if is_reply else "their comment on your post"
+    payloads = create_notifications(db, recipients, f"{current_user.username} deleted {what}")
+    background.add_task(push_notifications, payloads)
 
 
 @router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)
