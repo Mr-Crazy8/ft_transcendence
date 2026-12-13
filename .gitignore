@@ -64,3 +64,5 @@ con/
 .agents/
 .claude/
 .shots/
+
+docs/exp.txt

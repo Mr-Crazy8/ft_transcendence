@@ -84,3 +84,40 @@ encryption (bcrypt):
 Faster calculations mean faster brute-force (SHA-256)
 
 One final security note: bcrypt is for password hashing, not reversible encryption. In a modern application, use a maintained password-hashing library, choose a cost appropriate for your hardware, and consider newer alternatives such as Argon2id where appropriate.
+
+SQLAlchemy is a Python library used to interact with relational databases.
+
+It allows you to work with database tables using Python classes and objects instead of writing SQL queries manually every time.
+
+This approach is called ORM (Object Relational Mapper).
+
+
+JWT is a stateless authentication mechanism where the server verifies a signed token instead of looking up a session in server-side storage.
+JWT is not exclusive to mobile apps. Sessions can also work with mobile apps.
+
+
+CSRF protection(cross-site request forgery )
+
+Why the "email_in_use" refusal is good: auto-linking a Google login to an existing password account by email is a well-known account-takeover pattern
+
+
+TODO:
+6. Refresh tokens are not rotated. Each /refresh extends the session another 12 h, and a stolen refresh cookie works until logout. For a school project this is acceptable. Rotation (a new token with a jti per refresh, with reuse detection) is the "production" upgrade.
+
+Put the OAuth cookies on an explicit path="/auth/google". It works today only because of the default path.
+
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0IiwidHYiOjAsInR5cGUiOiJyZWZyZXNoIiwiaWF0IjoxNzk3MDc1MzM4LCJleHAiOjE3OTcwNzY1Mzh9.QFbeLeVAnAMyJNOTF9SUsEodNVSF6sEojnxBNBi7Ogw
+
+
+400 — Bad Request
+
+401 — Unauthorized
+
+403 — Forbidden
+
+404 — Not Found
+
+500 — Internal Server Error
+
+change any
