@@ -2,12 +2,14 @@ from fastapi import APIRouter, Depends, Path, Request, Response, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from modules.chat.service import notify_user
+from modules.chat.socket_handlers import is_user_online
+from socket_manager import sio
 from databases import get_db
 from modules.auth.session import get_current_user, require_not_failed
 from modules.auth.models import user as User
 from modules.friends import service
 from modules.friends.schemas import FriendRequestCreate, FriendshipRead, FriendshipListItem
-from modules.auth.models import user as User
+from validation import PositiveId
 
 router = APIRouter(prefix="/friends", tags=["Friends"])
 
@@ -45,12 +47,22 @@ def outgoing_requests(
 @limiter.limit("30/minute")
 async def accept_request(
     request: Request,
-    id: int = Path(gt=0),
+    id: PositiveId,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.accept_request(db, current_user.id, id)
     await notify_user(db, friendship.requester_id, f"{current_user.username} accepted your friend request")
+    await sio.emit(
+        "presence:update",
+        {"user_id": current_user.id, "online": is_user_online(current_user.id)},
+        room=f"user_{friendship.requester_id}",
+    )
+    await sio.emit(
+        "presence:update",
+        {"user_id": friendship.requester_id, "online": is_user_online(friendship.requester_id)},
+        room=f"user_{current_user.id}",
+    )
     return friendship
 
 
@@ -58,7 +70,7 @@ async def accept_request(
 @limiter.limit("30/minute")
 def decline_request(
     request: Request,
-    id: int = Path(gt=0),
+    id: PositiveId,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
@@ -69,7 +81,7 @@ def decline_request(
 @limiter.limit("30/minute")
 def cancel_request(
     request: Request,
-    id: int = Path(gt=0),
+    id: PositiveId,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
@@ -87,11 +99,21 @@ def list_friends(
 
 @router.delete("/{other_user_id}", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("30/minute")
-def remove_friend(
+async def remove_friend(
     request: Request,
-    other_user_id: int = Path(gt=0),
+    other_user_id: PositiveId,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
     service.remove_friend(db, current_user.id, other_user_id)
+    await sio.emit(
+        "presence:update",
+        {"user_id": current_user.id, "online": False},
+        room=f"user_{other_user_id}",
+    )
+    await sio.emit(
+        "presence:update",
+        {"user_id": other_user_id, "online": False},
+        room=f"user_{current_user.id}",
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,8 +1,22 @@
 
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from modules.auth.models import InterviewStatus, user as User
 from modules.interview.models import InterviewSession
+
+
+def is_user_verified(current_user: User) -> bool:
+    return current_user.interview_status == InterviewStatus.PASSED.value
+
+
+def assert_user_verified(current_user: User) -> User:
+    if not is_user_verified(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Read-only mode: pass the verification interview to post or interact.",
+        )
+    return current_user
 
 
 def has_passed_interview(db: Session, user_id: int) -> bool:

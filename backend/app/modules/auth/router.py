@@ -18,7 +18,7 @@ from modules.auth.models import user, ResetPassword, AccountDeletionCode
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from modules.auth.session import delete_session, get_current_user, set_refresh_cookie_simple
+from modules.auth.session import delete_session, get_current_user, get_optional_user, set_refresh_cookie_simple
 from modules.interview.failure_service import serialize_user_interview_fields
 from modules.auth.functions import Checker, hash_pass, check_pass
 from datetime import timezone, datetime, timedelta
@@ -36,7 +36,7 @@ from modules.auth.totp import (
     generate_totp_secret,
     record_totp_failure,
     reset_totp_failures,
-    verify_totp_code,
+    verify_and_consume_totp_code,
 )
 from modules.auth.oauth import build_aut_url, challenge_for, ex_code_for_token, fetch_user, new_verifier
 from l_env import FRONTEND_URL, COOKIE_SECURE
@@ -279,7 +279,7 @@ async def delete(
     if current_user.totp_enabled and current_user.totp_secret:
         check_totp_lockout(current_user)
         secret = decrypt_totp_secret(current_user.totp_secret)
-        if not secret or not verify_totp_code(secret, data.code):
+        if not secret or not verify_and_consume_totp_code(current_user, secret, data.code):
             record_totp_failure(db, current_user)
         reset_totp_failures(current_user)
     else:
@@ -299,7 +299,13 @@ async def delete(
             raise HTTPException(status_code=401, detail="Invalid verification code")
         db.delete(row)
 
+    from modules.friends.service import get_friend_ids
+
     deleted_user_id = current_user.id
+    try:
+        friend_ids = get_friend_ids(db, deleted_user_id)
+    except SQLAlchemyError:
+        friend_ids = set()
     avatar_file = UPLOAD_AVATAR / Path(current_user.avatar_url).name if current_user.avatar_url else None
     try:
         db.delete(current_user)
@@ -312,7 +318,7 @@ async def delete(
             avatar_file.unlink(missing_ok=True)
         except OSError as e:
             print(f"[WARN] could not delete avatar {avatar_file}: {e}")
-    await revoke_user_sockets(deleted_user_id)
+    await revoke_user_sockets(deleted_user_id, friend_ids=friend_ids)
     delete_session(response)
     return True
 
@@ -437,7 +443,16 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
     if search:
         if search.totp_enabled:
             temp_token = make_2fa_token(search.id, search.token)
-            resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa_token={temp_token}")
+            resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa=1")
+            resp.set_cookie(
+                "2fa_pending",
+                temp_token,
+                max_age=300,
+                httponly=True,
+                secure=COOKIE_SECURE,
+                samesite="lax",
+                path="/auth",
+            )
             resp.delete_cookie("oauth_state")
             resp.delete_cookie("oauth_verifier")
             return resp
@@ -604,15 +619,24 @@ def add_avat(request: Request, file: UploadFile = File(...), current_user: user 
 
 
 @router.get("/users/{username}")
-def get_public_profile(username: str, db: Session = Depends(get_db)):
+def get_public_profile(
+    username: str,
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     from sqlalchemy import func
     from modules.posts.model import Post
     from modules.chat.socket_handlers import is_user_online
+    from modules.friends.service import are_friends
 
     target = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     post_count = db.scalar(select(func.count(Post.id)).where(Post.author_id == target.id)) or 0
+    can_see_online = (
+        current_user is not None
+        and (current_user.id == target.id or are_friends(db, current_user.id, target.id))
+    )
     return {
         "id": target.id,
         "username": target.username,
@@ -621,7 +645,7 @@ def get_public_profile(username: str, db: Session = Depends(get_db)):
         "bio": target.bio,
         "created_at": target.created_at,
         "post_count": post_count,
-        "is_online": is_user_online(target.id),
+        "is_online": is_user_online(target.id) if can_see_online else False,
     }
 
 
@@ -638,6 +662,7 @@ def setup_2fa(
     secret = generate_totp_secret()
     current_user.totp_secret = encrypt_totp_secret(secret)
     current_user.totp_enabled = False
+    current_user.totp_last_used_step = None
     db.commit()
 
     otpauth_uri = build_otpauth_uri(secret, current_user.email)
@@ -663,7 +688,7 @@ def verify_2fa_setup(
 
     check_totp_lockout(current_user)
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_totp_code(secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
         record_totp_failure(db, current_user)
 
     reset_totp_failures(current_user)
@@ -678,9 +703,14 @@ def login_2fa(
     request: Request,
     payload: TwoFALoginPayload,
     response: Response,
+    two_fa_cookie: str | None = Cookie(None, alias="2fa_pending"),
     db: Session = Depends(get_db),
 ):
-    token_data = decode_token(payload.temp_token, "2fa_pending")
+    raw_temp_token = payload.temp_token or two_fa_cookie
+    if not raw_temp_token:
+        raise HTTPException(status_code=401, detail="2FA session expired. Please log in again.")
+
+    token_data = decode_token(raw_temp_token, "2fa_pending")
     if token_data is None:
         raise HTTPException(status_code=401, detail="2FA session expired. Please log in again.")
 
@@ -692,7 +722,7 @@ def login_2fa(
 
     check_totp_lockout(db_user)
     secret = decrypt_totp_secret(db_user.totp_secret)
-    if not secret or not verify_totp_code(secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code):
         record_totp_failure(db, db_user)
 
     reset_totp_failures(db_user)
@@ -708,6 +738,13 @@ def login_2fa(
         secure=COOKIE_SECURE,
         samesite="lax",
         path="/auth",
+    )
+    response.delete_cookie(
+        "2fa_pending",
+        path="/auth",
+        secure=COOKIE_SECURE,
+        httponly=True,
+        samesite="lax",
     )
     return {"access_token": access, "token_type": "bearer"}
 
@@ -731,12 +768,13 @@ def disable_2fa(
             raise HTTPException(status_code=401, detail="Current password is incorrect")
 
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_totp_code(secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
         record_totp_failure(db, current_user)
 
     reset_totp_failures(current_user)
     current_user.totp_enabled = False
     current_user.totp_secret = None
+    current_user.totp_last_used_step = None
     current_user.token += 1
     db.commit()
 

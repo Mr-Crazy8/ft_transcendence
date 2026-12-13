@@ -8,8 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from databases import get_db
-from modules.auth.models import InterviewStatus, user
+from modules.auth.models import user
+from modules.interview.verification import assert_user_verified
 from modules.public_api.models import ApiKey
+
+
+MAX_API_KEYS_PER_USER = 5
 
 
 def hash_api_key(raw_key: str) -> str:
@@ -23,11 +27,40 @@ def generate_api_key() -> tuple[str, str, str]:
     return raw_key, raw_key[:12], hash_api_key(raw_key)
 
 
+def _resolve_api_key_user_id(request: Request, raw_key: str) -> int | None:
+    db_gen_fn = request.app.dependency_overrides.get(get_db, get_db)
+    db_gen = db_gen_fn()
+    try:
+        db = next(db_gen)
+        key_hash = hash_api_key(raw_key)
+        row = db.execute(
+            select(ApiKey.user_id, ApiKey.expires_at).where(
+                ApiKey.key_hash == key_hash,
+                ApiKey.is_active.is_(True),
+            )
+        ).first()
+        if row is None:
+            return None
+        user_id, expires_at = row
+        if expires_at is not None and _ensure_utc(expires_at) <= datetime.now(timezone.utc):
+            return None
+        return user_id
+    except Exception:
+        return None
+    finally:
+        try:
+            next(db_gen)
+        except StopIteration:
+            pass
+
+
 def rate_limit_by_api_key(request: Request) -> str:
-    """Rate limit per API key if present, otherwise fall back to client IP."""
+    """Rate limit per API key owner (user_id) so multiple keys cannot multiply quota; fall back to client IP."""
     api_key = request.headers.get("X-API-Key")
     if api_key:
-        return f"apikey:{hash_api_key(api_key)}"
+        user_id = _resolve_api_key_user_id(request, api_key)
+        if user_id is not None:
+            return f"apiuser:{user_id}"
     return get_remote_address(request)
 
 
@@ -84,10 +117,5 @@ def get_api_key_user(
 def require_api_key_not_failed(
     api_user: user = Depends(get_api_key_user),
 ) -> user:
-    """Prevent read-only (failed interview) users from mutating posts via API key."""
-    if api_user.interview_status == InterviewStatus.FAILED.value:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Read-only mode: pass the verification interview to post or interact.",
-        )
-    return api_user
+    """Require a verified (passed interview) user to mutate posts via API key."""
+    return assert_user_verified(api_user)

@@ -106,7 +106,7 @@ class TwoFACodePayload(BaseModel):
 
 
 class TwoFALoginPayload(BaseModel):
-    temp_token: str = Field(min_length=1)
+    temp_token: str | None = Field(default=None, min_length=1)
     code: str = Field(pattern=r"^\d{6}$")
 
 

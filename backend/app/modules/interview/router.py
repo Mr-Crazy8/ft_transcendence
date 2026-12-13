@@ -13,6 +13,7 @@ from modules.interview.schemas import (
 )
 from modules.interview import service
 from modules.interview.failure_service import get_interview_status
+from validation import PositiveId
 
 
 router = APIRouter(prefix="/interview", tags=["Interview"])
@@ -35,7 +36,7 @@ def create_session(
 
 @router.get("/sessions/{session_id}", response_model=SessionOut)
 def read_session(
-   session_id: int,
+   session_id: PositiveId,
    db: Session = Depends(get_db),
    current_user: User = Depends(get_current_user),
 ):
@@ -45,7 +46,7 @@ def read_session(
 @limiter.limit("10/minute")
 def save_answer(
    request: Request,
-   session_id: int,
+   session_id: PositiveId,
    payload: SubmitAnswerRequest,
    db: Session = Depends(get_db),
    current_user: User = Depends(get_current_user),

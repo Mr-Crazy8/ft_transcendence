@@ -14,15 +14,16 @@ export default function LoginCom() {
   const [loading, setLoading] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(searchParams.get('error'))
-  const [twoFaToken, setTwoFaToken] = useState<string | null>(() => searchParams.get('2fa_token'))
+  const [twoFaToken, setTwoFaToken] = useState<string | null>(null)
+  const [twoFaPending, setTwoFaPending] = useState<boolean>(() => searchParams.get('2fa') === '1')
   const [twoFaCode, setTwoFaCode] = useState('')
   const navigate = useNavigate()
 
-  // Strip ?2fa_token=... from the address bar after capturing it in component state
+  // Strip ?2fa=1 from the address bar after entering 2FA mode
   useEffect(() => {
-    if (searchParams.has('2fa_token')) {
+    if (searchParams.has('2fa')) {
       const next = new URLSearchParams(searchParams)
-      next.delete('2fa_token')
+      next.delete('2fa')
       setSearchParams(next, { replace: true })
     }
   }, [searchParams, setSearchParams])
@@ -62,6 +63,7 @@ export default function LoginCom() {
       const data = await res.json()
       if (data?.requires_2fa && typeof data?.temp_token === 'string') {
         setTwoFaToken(data.temp_token)
+        setTwoFaPending(true)
         setTwoFaCode('')
         return
       }
@@ -76,7 +78,7 @@ export default function LoginCom() {
 
   const handleTwoFaSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!twoFaToken) return
+    if (!twoFaPending && !twoFaToken) return
     setError(null)
     const cleaned = twoFaCode.replace(/\s+/g, '')
     if (!/^\d{6}$/.test(cleaned)) {
@@ -86,10 +88,11 @@ export default function LoginCom() {
 
     setLoading(true)
     try {
+      const payload = twoFaToken ? { temp_token: twoFaToken, code: cleaned } : { code: cleaned }
       const res = await api('/auth/2fa/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ temp_token: twoFaToken, code: cleaned }),
+        body: JSON.stringify(payload),
       })
 
       if (!res.ok) {
@@ -107,7 +110,7 @@ export default function LoginCom() {
     }
   }
 
-  if (twoFaToken) {
+  if (twoFaPending || twoFaToken) {
     return (
       <section className="lg:col-span-5 flex justify-center lg:justify-end">
         <div className="w-full max-w-[460px] bg-bg-surface border border-border-subtle rounded-2xl p-6 sm:p-10 shadow-2xl relative">
@@ -159,6 +162,7 @@ export default function LoginCom() {
                 type="button"
                 onClick={() => {
                   setTwoFaToken(null)
+                  setTwoFaPending(false)
                   setTwoFaCode('')
                   setError(null)
                 }}

@@ -24,10 +24,11 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from databases import Base, get_db  # noqa: E402
+from rate_limit import limiter  # noqa: E402
 from modules.auth.models import InterviewStatus, user as User  # noqa: E402
 from modules.auth.session import get_current_user  # noqa: E402
 from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E402, F401
-from modules.public_api.dependencies import hash_api_key, rate_limit_by_api_key  # noqa: E402
+from modules.public_api.dependencies import hash_api_key, public_api_limiter, rate_limit_by_api_key  # noqa: E402
 from modules.public_api.models import ApiKey  # noqa: E402
 from modules.public_api.router import keys_router, public_router  # noqa: E402
 
@@ -49,6 +50,8 @@ def _create_sqlite_schema(engine):
 
 class PublicApiTests(unittest.TestCase):
     def setUp(self):
+        limiter.reset()
+        public_api_limiter.reset()
         self.engine = create_engine(
             "sqlite:///:memory:",
             connect_args={"check_same_thread": False},
@@ -63,12 +66,14 @@ class PublicApiTests(unittest.TestCase):
             email="alice@example.com",
             password="hashed_password",
             expertise="engineering",
+            interview_status=InterviewStatus.PASSED.value,
         )
         self.bob = User(
             username="bob",
             email="bob@example.com",
             password="hashed_password",
             expertise="design",
+            interview_status=InterviewStatus.PASSED.value,
         )
         self.db.add_all([self.alice, self.bob])
         self.db.commit()
@@ -185,7 +190,7 @@ class PublicApiTests(unittest.TestCase):
             self.client.put(
                 f"/api/v1/posts/{post_id}",
                 headers={"X-API-Key": bob_key},
-                json={"content": "Hijacked"},
+                json={"content": "Hijacked content!"},
             ).status_code,
             403,
         )
