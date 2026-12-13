@@ -36,7 +36,9 @@ export default function LoginCom() {
       if (me.ok) {
         const meData = await me.json()
         setCurrentUser(meData)
-        nextPath = meData.interview_passed ? '/feed' : '/interview'
+        nextPath = (meData.interview_passed || meData.interview_status === 'failed')
+          ? '/feed'
+          : '/interview'
       }
     } catch { /* session still works; profile will fetch it */ }
     navigate(nextPath)
