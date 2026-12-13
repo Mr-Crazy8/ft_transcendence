@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
 import bcrypt
+import re
 from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, select
 
 
@@ -46,7 +47,7 @@ class update_bio(BaseModel):
         if v is None:
             return None
         cleaned = v.replace("\r\n", "\n").replace("\r", "\n").strip()
-        if any(ord(ch) < 32 and ch != "\n" for ch in cleaned) or "\x7f" in cleaned:
+        if re.search(r"[\x00-\x09\x0b-\x1f\x7f]", cleaned):
             raise ValueError("Bio contains invalid control characters")
         if len(cleaned) > 300:
             raise ValueError("Bio must be at most 300 characters")

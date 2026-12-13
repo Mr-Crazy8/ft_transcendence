@@ -13,8 +13,8 @@ down:
 clean: down
 	docker compose -f docker-compose.yml down --rmi all
 
-cleans:
-	docker system prune -a --volumes
+cleans: down
+	docker system prune -a --volumes --force
 
 # only fclean (and re) deletes the database volume
 fclean: clean

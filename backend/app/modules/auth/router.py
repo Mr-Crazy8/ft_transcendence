@@ -55,6 +55,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 MAX_PIXELS = 25_000_000
 # main.py mounts this same folder at /uploads
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+# UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
 
@@ -159,12 +160,12 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
 #     delete_session(response)
 #     return True
 
-@router.get("/users/{user_id:int}", status_code=200)
-def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
-    person = db.get(user, user_id)
-    if person is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {"id": person.id, "username":person.username}
+# @router.get("/users/{user_id:int}", status_code=200)
+# def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
+#     person = db.get(user, user_id)
+#     if person is None:
+#         raise HTTPException(status_code=404, detail="User not found")
+#     return {"id": person.id, "username":person.username}
 
 
 # def _has_passed_interview(db: Session, user_id: int) -> bool:
