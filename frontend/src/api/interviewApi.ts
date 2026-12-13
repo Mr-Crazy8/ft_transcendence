@@ -52,9 +52,11 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
         const message =
             typeof rawDetail === 'string'
                 ? rawDetail
-                : typeof rawDetail?.message === 'string'
-                  ? rawDetail.message
-                  : res.statusText || translate('Request failed')
+                : Array.isArray(rawDetail) && typeof rawDetail[0]?.msg === 'string'
+                  ? rawDetail[0].msg
+                  : typeof rawDetail?.message === 'string'
+                    ? rawDetail.message
+                    : res.statusText || translate('Request failed')
         throw new InterviewApiError(message, res.status, rawDetail)
     }
     return data as T

@@ -21,13 +21,7 @@ class StartSessionRequest(BaseModel):
 class SubmitAnswerRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     question_id: int = Field(ge=1, le=MAX_INT32)
-    answer_text: str=Field(min_length=1, max_length=4000)
-    field: str = Field(min_length=1, max_length=100)
-
-    @field_validator("field")
-    @classmethod
-    def _no_nul(cls, v: str) -> str:
-        return reject_nul_bytes(v, "Field")
+    answer_text: str = Field(min_length=1, max_length=4000)
 
     @field_validator("answer_text")
     @classmethod
