@@ -10,7 +10,7 @@ from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
 from datetime import datetime, timezone
 from modules.chat.service import create_notifications, notify_user, push_notifications,notify_users
-from modules.friends.service import _accepted_friend_ids, list_friends
+from modules.friends.service import accepted_friend_ids, list_friends
 from modules.interview.verification import has_passed_interview
 from validation import MAX_OFFSET, PositiveId
 

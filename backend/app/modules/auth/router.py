@@ -528,6 +528,8 @@ def update_my_username(request: Request, data: update_username, current_user: us
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
 def update_my_bio(request: Request, data: update_bio, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not has_passed_interview(db, current_user.id):
+        raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
     try:
         db.commit()

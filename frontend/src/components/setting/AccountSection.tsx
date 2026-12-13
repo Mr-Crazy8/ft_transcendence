@@ -9,6 +9,7 @@ type Props = {
     email: string
     avatar_url: string | null
     bio: string | null
+    interview_passed?: boolean
   }
   newUsername: string
   newBio: string
@@ -139,10 +140,12 @@ export default function AccountSection({
         )}
       </form>
 
-      <div className="border-t border-border-subtle" />
+      {user.interview_passed && (
+        <>
+          <div className="border-t border-border-subtle" />
 
-      {/* Bio */}
-      <form onSubmit={changeBio} className="space-y-3">
+          {/* Bio */}
+          <form onSubmit={changeBio} className="space-y-3">
         <div>
           <h3 className="text-sm font-medium text-text-primary mb-1">{t('Bio')}</h3>
           <p className="text-[11px] text-text-muted mb-3">{t('Up to 300 characters. Shown on your public profile.')}</p>
@@ -171,6 +174,8 @@ export default function AccountSection({
           </p>
         )}
       </form>
+        </>
+      )}
 
       <div className="border-t border-border-subtle" />
 

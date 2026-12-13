@@ -16,6 +16,7 @@ type User = {
   avatar_url: string | null
   expertise: string | null
   bio: string | null
+  interview_passed?: boolean
   totp_enabled?: boolean
   has_password?: boolean
 }
@@ -259,7 +260,7 @@ export default function Setting() {
               }
             />
 
-            <ApiKeysSection />
+            {user.interview_passed && <ApiKeysSection />}
 
             <DangerZone
               userEmail={user.email}
