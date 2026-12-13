@@ -92,7 +92,7 @@ def revoke_api_key(
 
 
 # 2) Public API routes (API-key authenticated + rate-limited)
-public_router = APIRouter(prefix="/api", tags=["Public API"])
+public_router = APIRouter(prefix="/api/v1", tags=["Public API"])
 
 
 def _get_post_or_404(db: Session, post_id: int) -> Post:

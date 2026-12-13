@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(
     title="FD Transcendence API",
-    description="Includes a secured Public API under `/api/*` authenticated via `X-API-Key`.",
+    description="Includes a secured Public API under `/api/v1/*` authenticated via `X-API-Key`.",
     version="1.0.0",
 )
 

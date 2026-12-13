@@ -26,21 +26,22 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from databases import Base, get_db  # noqa: E402
 from modules.auth.models import InterviewStatus, user as User  # noqa: E402
 from modules.auth.session import get_current_user  # noqa: E402
-from modules.posts.model import Post  # noqa: E402, F401
+from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E402, F401
 from modules.public_api.dependencies import hash_api_key, rate_limit_by_api_key  # noqa: E402
 from modules.public_api.models import ApiKey  # noqa: E402
 from modules.public_api.router import keys_router, public_router  # noqa: E402
 
 
 def _create_sqlite_schema(engine):
+    tables = [User.__table__, Post.__table__, PostLike.__table__, Comment.__table__, CommentLike.__table__, ApiKey.__table__]
     pg_indexes = []
-    for table in Base.metadata.tables.values():
+    for table in tables:
         for idx in list(table.indexes):
             if idx.dialect_options.get("postgresql"):
                 pg_indexes.append((table, idx))
                 table.indexes.remove(idx)
     try:
-        Base.metadata.create_all(engine)
+        Base.metadata.create_all(engine, tables=tables)
     finally:
         for table, idx in pg_indexes:
             table.indexes.add(idx)
@@ -140,19 +141,19 @@ class PublicApiTests(unittest.TestCase):
         del_resp = self.client.delete(f"/api-keys/{created['id']}")
         self.assertEqual(del_resp.status_code, 204)
 
-        unauth_resp = self.client.get("/api/posts", headers={"X-API-Key": created["api_key"]})
+        unauth_resp = self.client.get("/api/v1/posts", headers={"X-API-Key": created["api_key"]})
         self.assertEqual(unauth_resp.status_code, 401)
 
     def test_public_posts_crud_and_ownership(self):
         # Missing API key -> 401
-        self.assertEqual(self.client.get("/api/posts").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/posts").status_code, 401)
 
         alice_key = self._create_key_for(self.alice, name="alice-key")["api_key"]
         bob_key = self._create_key_for(self.bob, name="bob-key")["api_key"]
 
         # Create post as Alice
         create_resp = self.client.post(
-            "/api/posts",
+            "/api/v1/posts",
             headers={"X-API-Key": alice_key},
             json={"content": "  Hello from the Public API!  "},
         )
@@ -164,38 +165,38 @@ class PublicApiTests(unittest.TestCase):
 
         # Blank content -> 422
         blank_resp = self.client.post(
-            "/api/posts",
+            "/api/v1/posts",
             headers={"X-API-Key": alice_key},
             json={"content": "   "},
         )
         self.assertEqual(blank_resp.status_code, 422)
 
         # List & get single
-        list_resp = self.client.get("/api/posts", headers={"X-API-Key": bob_key})
+        list_resp = self.client.get("/api/v1/posts", headers={"X-API-Key": bob_key})
         self.assertEqual(list_resp.status_code, 200)
         self.assertEqual(len(list_resp.json()["items"]), 1)
 
-        get_resp = self.client.get(f"/api/posts/{post_id}", headers={"X-API-Key": bob_key})
+        get_resp = self.client.get(f"/api/v1/posts/{post_id}", headers={"X-API-Key": bob_key})
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(get_resp.json()["id"], post_id)
 
         # Bob cannot edit or delete Alice's post -> 403
         self.assertEqual(
             self.client.put(
-                f"/api/posts/{post_id}",
+                f"/api/v1/posts/{post_id}",
                 headers={"X-API-Key": bob_key},
                 json={"content": "Hijacked"},
             ).status_code,
             403,
         )
         self.assertEqual(
-            self.client.delete(f"/api/posts/{post_id}", headers={"X-API-Key": bob_key}).status_code,
+            self.client.delete(f"/api/v1/posts/{post_id}", headers={"X-API-Key": bob_key}).status_code,
             403,
         )
 
         # Alice can edit & delete her post
         put_resp = self.client.put(
-            f"/api/posts/{post_id}",
+            f"/api/v1/posts/{post_id}",
             headers={"X-API-Key": alice_key},
             json={"content": "Edited via Public API"},
         )
@@ -203,10 +204,10 @@ class PublicApiTests(unittest.TestCase):
         self.assertEqual(put_resp.json()["content"], "Edited via Public API")
         self.assertIsNotNone(put_resp.json()["edited_at"])
 
-        del_resp = self.client.delete(f"/api/posts/{post_id}", headers={"X-API-Key": alice_key})
+        del_resp = self.client.delete(f"/api/v1/posts/{post_id}", headers={"X-API-Key": alice_key})
         self.assertEqual(del_resp.status_code, 204)
         self.assertEqual(
-            self.client.get(f"/api/posts/{post_id}", headers={"X-API-Key": alice_key}).status_code,
+            self.client.get(f"/api/v1/posts/{post_id}", headers={"X-API-Key": alice_key}).status_code,
             404,
         )
 
@@ -216,7 +217,7 @@ class PublicApiTests(unittest.TestCase):
         row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
         self.db.commit()
 
-        expired_resp = self.client.get("/api/posts", headers={"X-API-Key": created["api_key"]})
+        expired_resp = self.client.get("/api/v1/posts", headers={"X-API-Key": created["api_key"]})
         self.assertEqual(expired_resp.status_code, 401)
 
         # Failed interview user can read via API key, but cannot mutate posts -> 403
@@ -226,12 +227,12 @@ class PublicApiTests(unittest.TestCase):
         self.db.commit()
 
         self.assertEqual(
-            self.client.get("/api/posts", headers={"X-API-Key": bob_key}).status_code,
+            self.client.get("/api/v1/posts", headers={"X-API-Key": bob_key}).status_code,
             200,
         )
         self.assertEqual(
             self.client.post(
-                "/api/posts",
+                "/api/v1/posts",
                 headers={"X-API-Key": bob_key},
                 json={"content": "Should be blocked"},
             ).status_code,

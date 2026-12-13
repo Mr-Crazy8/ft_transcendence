@@ -5,6 +5,7 @@ import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
 import { useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import TwoFactorSection from '../components/setting/TwoFactorSection'
+import ApiKeysSection from '../components/setting/ApiKeysSection'
 import DangerZone from '../components/setting/DangerZone'
 
 type User = {
@@ -263,6 +264,8 @@ export default function Setting() {
                 setUser((prev) => (prev ? { ...prev, totp_enabled: enabled } : prev))
               }
             />
+
+            <ApiKeysSection />
 
             <DangerZone
               userEmail={user.email}
