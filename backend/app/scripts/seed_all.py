@@ -45,7 +45,7 @@ from modules.chat.models import (  # noqa: E402
 )
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
 from modules.interview.models import InterviewSession  # noqa: E402
-from modules.interview.verification import has_passed_interview  # noqa: E402
+from modules.interview.verification import is_user_verified  # noqa: E402
 
 
 NOW_UTC = datetime.now(timezone.utc)
@@ -270,7 +270,7 @@ def seed_posts(db, users: dict[str, User]) -> None:
         )
 
     verified_user_ids = {
-        u.id for u in users.values() if has_passed_interview(db, u.id)
+        u.id for u in users.values() if is_user_verified(u)
     }
 
     # Clean up any seeded posts previously attached to unverified accounts.
@@ -280,7 +280,7 @@ def seed_posts(db, users: dict[str, User]) -> None:
     ).all()
     removed_unverified = 0
     for existing_post in stale_unverified_posts:
-        if not has_passed_interview(db, existing_post.author_id):
+        if not is_user_verified(existing_post.author):
             db.delete(existing_post)
             removed_unverified += 1
     if removed_unverified:
@@ -432,7 +432,7 @@ def seed_chats(db, users: dict[str, User]) -> None:
     msgs_created = 0
 
     verified_user_ids = {
-        u.id for u in users.values() if has_passed_interview(db, u.id)
+        u.id for u in users.values() if is_user_verified(u)
     }
 
     for u1_name, u2_name, messages in threads:
@@ -549,7 +549,7 @@ def seed_notifications(db, users: dict[str, User], notifs_per_user: int) -> None
 
     created = 0
     for username, u in users.items():
-        if not has_passed_interview(db, u.id):
+        if not is_user_verified(u):
             continue
         base_items = per_user_templates.get(username, shared_pool)
         items: list[tuple[str, bool, int]] = []

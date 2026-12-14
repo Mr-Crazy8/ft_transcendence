@@ -46,7 +46,7 @@ from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from modules.interview.verification import has_passed_interview
+from modules.interview.verification import is_user_verified
 from rate_limit import limiter
 from io import BytesIO
 import re
@@ -241,7 +241,7 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         **serialize_user_interview_fields(current_user),
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 
@@ -590,14 +590,14 @@ def update_my_username(request: Request, data: update_username, background: Back
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
 def update_my_bio(request: Request, data: update_bio, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not has_passed_interview(db, current_user.id):
+    if not is_user_verified(current_user):
         raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
     try:
@@ -616,7 +616,7 @@ def update_my_bio(request: Request, data: update_bio, background: BackgroundTask
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 @router.post("/change-password", status_code=200)

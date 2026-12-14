@@ -1,5 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
-from rate_limit import limiter
+from rate_limit import limiter, interview_user_key
 from sqlalchemy.orm import Session
 from modules.auth.session import get_current_user
 from databases import get_db
@@ -90,7 +90,7 @@ def read_interview_status(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/sessions/stream", response_class=StreamingResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=interview_user_key)
 def create_session_stream(
    request: Request,
    payload: StartSessionRequest,

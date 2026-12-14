@@ -11,14 +11,14 @@ from modules.auth.models import user
 from datetime import datetime, timezone
 from modules.chat.service import create_notifications, notify_user, push_notifications,notify_users
 from modules.friends.service import accepted_friend_ids, list_friends
-from modules.interview.verification import has_passed_interview
+from modules.interview.verification import is_user_verified
 from validation import MAX_OFFSET, PositiveId
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
 def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> post_response:
     response = post_response.model_validate(post)
-    response.author.verified = has_passed_interview(db, post.author_id)
+    response.author.verified = is_user_verified(post.author)
     response.liked_by_me = liked_by_me
     return response
 
@@ -36,7 +36,7 @@ def _liked_post_ids(db: Session, post_ids: list[int], current_user: user | None)
 
 def serialize_comment(db: Session, comment: Comment) -> comment_res:
     response = comment_res.model_validate(comment)
-    response.author.verified = has_passed_interview(db, comment.author_id)
+    response.author.verified = is_user_verified(comment.author)
     return response
 
 

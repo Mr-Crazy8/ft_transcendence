@@ -2420,7 +2420,7 @@ a comfortable margin over 14 points and up to **+5 bonus** — see §5 and §9.
 - **The good practice:** Placeholders only in the template; untrack keys; rotate everything that leaked:
   ```dotenv
   # .env.example
-  SESSION_SECRET=change-me-with-openssl-rand
+  SESSION_SECRET=samething
   CLOUDFLARE_API_TOKEN=
   GOOGLE_CLIENT_SECRET=
   ```

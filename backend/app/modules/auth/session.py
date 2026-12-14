@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import Depends, Header, HTTPException, Response, status
+from fastapi import Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from databases import get_db, session as SessionLocal
@@ -29,7 +29,11 @@ def read_token(token: str) -> int | None:
     res = read_token_with_session(token)
     return res[0] if res is not None else None
 
-def get_current_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> user:
+def get_current_user(
+    request: Request,
+    authorization: str | None = Header(None),
+    db: Session = Depends(get_db),
+) -> user:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated")
     payload = decode_token(authorization.removeprefix("Bearer "), "access")
@@ -41,6 +45,7 @@ def get_current_user(authorization: str | None = Header(None), db: Session = Dep
         raise HTTPException(status_code=401, detail="User no longer exists")
     if db_user.token != payload["tv"] or not _session_ok(db, uid, payload.get("sid")):
         raise HTTPException(status_code=401, detail="Session revoked")
+    request.state.authenticated_user_id = db_user.id
     return db_user
 
 
