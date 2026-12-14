@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PostCard from "../components/post/PostCard";
+import { EmptyState, PostCardSkeleton } from "../components/ui/Skeleton";
 import { apiPostToPost, postApi } from "../api/postApi";
 import { useI18n } from "../i18n";
 import { useAuth } from "../api/api";
@@ -101,13 +102,29 @@ export default function ExplorePage() {
                 </span>
             </div>
 
-            {loading && <p className="py-8 text-sm text-text-secondary">{t("Loading posts...")}</p>}
-            {error && <p className="py-8 text-sm text-[#EF4444]">{error}</p>}
+            {loading && <PostCardSkeleton count={3} />}
+            {error && <p className="py-8 text-sm text-danger">{error}</p>}
 
             {!loading && !error && filteredPosts.length === 0 && (
-                <p className="py-8 text-sm text-text-secondary">
-                    {t("No posts yet.")}
-                </p>
+                <EmptyState
+                    title={t("No posts yet.")}
+                    description={
+                        selectedTopic !== ALL_TOPICS
+                            ? t("Try another topic or view all posts.")
+                            : t("Check back soon for new writing from verified members.")
+                    }
+                    action={
+                        selectedTopic !== ALL_TOPICS ? (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedTopic(ALL_TOPICS)}
+                                className="rounded-lg border border-border-subtle bg-bg-surface px-4 py-2 text-xs font-medium text-text-primary hover:bg-bg-elevated transition-colors cursor-pointer"
+                            >
+                                {t("All Topics")}
+                            </button>
+                        ) : undefined
+                    }
+                />
             )}
 
             <div>

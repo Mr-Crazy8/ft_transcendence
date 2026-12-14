@@ -23,11 +23,6 @@ fi
 # Failures that existed before any of the fixes (SQLite has no least()/greatest(), and the
 # TOTP-key test depends on the environment). Shown in yellow, not counted as broken.
 KNOWN_FAILURES=(
-    "test_interview_failure.py::InterviewFailureFlowTests::test_cooldown_doubling_formula"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_default_user_is_passed_and_allowed"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_record_failure_doubles_cooldown_each_attempt"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_record_pass_clears_restrictions"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_submit_third_answer_failure_persists_cooldown_and_returns_metadata"
     "test_security_hardening.py::SecurityHardeningTests::test_totp_uses_dedicated_encryption_key"
 )
 is_known() {

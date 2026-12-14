@@ -29,6 +29,7 @@ import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import { PostCardSkeleton } from './components/ui/Skeleton'
 
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
@@ -77,7 +78,7 @@ function Shell() {
       <TopNavbar />
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 min-w-0 px-4 sm:px-6 flex flex-col">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 pb-20 md:pb-0 flex flex-col">
           {ready && isFailed && (
             <div className="mt-4 rounded-xl border border-amber-500/40 dark:border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-amber-900 dark:text-amber-200 font-medium">
@@ -98,7 +99,9 @@ function Shell() {
           {ready ? (
             <Outlet />
           ) : (
-            <p className="py-8 text-sm text-text-secondary">{t('Loading...')}</p>
+            <div className="mx-auto w-full max-w-4xl py-6">
+              <PostCardSkeleton count={2} />
+            </div>
           )}
         </main>
       </div>

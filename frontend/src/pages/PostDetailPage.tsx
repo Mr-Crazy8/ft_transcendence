@@ -25,6 +25,8 @@ import { getInitials } from "../utils/initials";
 import type { Post } from "../types/posts";
 import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
+import ReadingProgressBar from "../components/ui/ReadingProgressBar";
+import { PostDetailSkeleton } from "../components/ui/Skeleton";
 
 function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode {
     void _parentId;
@@ -149,7 +151,7 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">{t("Loading post...")}</p></section>;
+    if (loading) return <PostDetailSkeleton />;
     if (notFound) {
         return (
             <NotFoundPage
@@ -171,6 +173,8 @@ export default function PostDetailPage() {
     const isOwner = authUser?.id === post.author.id;
 
     return (
+        <>
+        <ReadingProgressBar />
         <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
                 <div className="flex items-center justify-between gap-4">
@@ -190,6 +194,7 @@ export default function PostDetailPage() {
                 <AuthorBlock
                     authorId={post.author.id}
                     avatarInitials={post.author.initials}
+                    avatarUrl={post.author.avatarUrl}
                     name={post.author.name}
                     role={post.author.role}
                     verified={post.author.verified}
@@ -214,5 +219,6 @@ export default function PostDetailPage() {
                 onDelete={handleDelete}
             />
         </section>
+        </>
     );
 }

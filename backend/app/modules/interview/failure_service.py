@@ -7,7 +7,7 @@ from modules.auth.models import InterviewStatus, user as User
 from modules.interview.verification import is_user_verified
 
 
-BASE_COOLDOWN_HOURS = 1
+BASE_COOLDOWN_HOURS = 24
 MAX_DOUBLING_EXPONENT = 10  # Caps single wait calculation against integer/timedelta overflow
 
 FIELD_TO_EXPERTISE: dict[str, str] = {
@@ -80,8 +80,7 @@ def record_failure(
 
         db_user.interview_status = InterviewStatus.FAILED.value
         db_user.interview_fail_count = next_fail_count
-        # db_user.interview_retry_after = current_now + timedelta(hours=cooldown_hours)
-        db_user.interview_retry_after = current_now + timedelta(minutes=cooldown_hours)
+        db_user.interview_retry_after = current_now + timedelta(hours=cooldown_hours)
         db_user.interview_last_score = (
             max(0, min(100, int(score))) if score is not None else None
         )

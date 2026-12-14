@@ -7,10 +7,12 @@ import Button from '../ui/Button'
 import { useEffect, useState} from "react"
 import { useAuth } from '../../api/api'
 import VerifiedBadge from '../ui/VerifiedBadge'
+import { toast } from '../ui/ToastProvider'
 
 type AuthorBlockProps = {
     authorId?: number
     avatarInitials: string
+    avatarUrl?: string | null
     name: string
     role: string
     verified?: boolean
@@ -21,6 +23,7 @@ export default function AuthorBlock({
     authorId,
     authorUsername,
     avatarInitials,
+    avatarUrl,
     name,
     role,
     verified = false,
@@ -68,8 +71,11 @@ export default function AuthorBlock({
         try {
             await sendFriendRequest(authorId)
             setStatus("sent")
+            toast.success(t("Friend request sent."))
         } catch(error){
-            setRequestError(error instanceof Error ? error.message : t("Could not send request"))
+            const msg = error instanceof Error ? error.message : t("Could not send request")
+            setRequestError(msg)
+            toast.error(msg)
         } finally {
             setSending(false)
         }
@@ -82,10 +88,10 @@ export default function AuthorBlock({
             <div className="flex items-center gap-3.5">
                 {profilePath ? (
                     <Link to={profilePath} className="shrink-0 hover:opacity-90 transition-opacity">
-                        <Avatar name={avatarInitials} size="w-10 h-10" />
+                        <Avatar name={name || avatarInitials} src={avatarUrl} size="w-10 h-10" />
                     </Link>
                 ) : (
-                    <Avatar name={avatarInitials} size="w-10 h-10" />
+                    <Avatar name={name || avatarInitials} src={avatarUrl} size="w-10 h-10" />
                 )}
                 <div>
                     <div className="flex items-center gap-2">

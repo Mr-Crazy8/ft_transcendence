@@ -47,7 +47,6 @@ export default function Sidebar() {
     const { t } = useI18n()
     const { pathname } = useLocation()
     const { isFailed, isLocked, compactCountdown } = useInterviewCooldown()
-    const [menuOpen, setMenuOpen] = useState(false)
     const [unreadMessages, setUnreadMessages] = useState(0)
     const [unreadNotifications, setUnreadNotifications] = useState(0)
     // The sidebar renders before the session is restored. Firing the chat calls
@@ -108,126 +107,65 @@ export default function Sidebar() {
             window.removeEventListener('messages:updated', handleMessageUpdate)
         }
     }, [signedIn, userId, refreshUnreadMessages, refreshUnreadNotifications])
+    const feedIcon = (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    )
+    const exploreIcon = (
+        <svg className={iconClass} fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+            <path d="M12 21a9 9 0 100-18 9 9 0 000 18z" strokeLinecap="round" strokeLinejoin="round"></path>
+            <path d="M15.5 8.5l-2.5 5.5-5.5 2.5 2.5-5.5 5.5-2.5z" strokeLinecap="round" strokeLinejoin="round"></path>
+        </svg>
+    )
+    const friendsIcon = (
+        <svg className={iconClass} fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+            <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    )
+    const messagesIcon = (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/></svg>
+    )
+    const notificationsIcon = (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+    )
+    const settingsIcon = (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+    )
+
+    const mobileTabs = [
+        { to: '/feed', end: true, label: 'Feed', icon: feedIcon },
+        { to: '/explore', label: 'Explore', icon: exploreIcon },
+        { to: '/connections', label: 'Friends', icon: friendsIcon },
+        { to: '/messages', label: 'Messages', icon: messagesIcon, badge: unreadMessages },
+        { to: '/notifications', label: 'Notifications', icon: notificationsIcon, badge: unreadNotifications },
+    ]
+
     return (
-        <aside className="w-full md:w-64 flex flex-col bg-bg-surface border-b md:border-b-0 md:border-e border-border-subtle shrink-0 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
-            <div className="md:hidden flex justify-end p-2 border-b border-border-subtle">
-                <button
-                    type="button"
-                    aria-label={menuOpen ? t('Close navigation menu') : t('Open navigation menu')}
-                    aria-expanded={menuOpen}
-                    aria-controls="primary-navigation"
-                    onClick={() => setMenuOpen((open) => !open)}
-                    className="p-2 rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary transition-colors"
-                >
-                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-                        {menuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
-                    </svg>
-                </button>
-            </div>
-            <nav id="primary-navigation" className={`${menuOpen ? 'flex' : 'hidden'} md:flex flex-1 p-2 sm:p-3 md:p-4 flex-col gap-1 md:overflow-y-auto`}>
-
-                <SidebarLink
-                    to="/feed"
-                    end
-                    label="Feed"
-                    icon={
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                <SidebarLink
-                    to="/explore"
-                    label="Explore"
-                    icon={
-                        <svg className={iconClass} fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                            <path d="M12 21a9 9 0 100-18 9 9 0 000 18z" strokeLinecap="round" strokeLinejoin="round"></path>
-                            <path d="M15.5 8.5l-2.5 5.5-5.5 2.5 2.5-5.5 5.5-2.5z" strokeLinecap="round" strokeLinejoin="round"></path>
-                        </svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                <SidebarLink
-                    to="/connections"
-                    label="Friends"
-                    icon={
-                        <svg className={iconClass} fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                            <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                <SidebarLink
-                    to="/messages"
-                    label="Messages"
-                    badge={unreadMessages}
-                    icon={
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/></svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                <SidebarLink
-                    to="/notifications"
-                    label="Notifications"
-                    badge={unreadNotifications}
-                    icon={
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                <SidebarLink
-                    to="/settings"
-                    label="Settings"
-                    icon={
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" className={iconClass}><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
-                    }
-                    onNavigate={() => setMenuOpen(false)}
-                />
-
-                {isFailed && (
-                    <Link
-                        to={isLocked ? '/interview/failed' : '/interview'}
-                        title={isLocked ? t('Retake locked ({time})', { time: compactCountdown }) : t('Retake Interview')}
-                        className={`md:hidden px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border ${
-                            isLocked
-                                ? 'bg-amber-500/10 text-amber-700 border-amber-500/30'
-                                : 'bg-brand/10 text-brand border-brand/30'
-                        }`}
-                    >
-                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                            {isLocked ? (
-                                <>
-                                    <circle cx="12" cy="12" r="9" />
-                                    <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
-                                </>
-                            ) : (
-                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" strokeLinecap="round" strokeLinejoin="round" />
-                            )}
-                        </svg>
-                        <span className="font-mono">{isLocked ? compactCountdown : t('Retake')}</span>
-                    </Link>
-                )}
-
+        <>
+        {/* Desktop left rail */}
+        <aside className="hidden md:flex w-64 flex-col bg-bg-surface border-e border-border-subtle shrink-0 sticky top-16 self-start h-[calc(100vh-4rem)]">
+            <nav id="primary-navigation" className="flex flex-1 p-4 flex-col gap-1 overflow-y-auto">
+                <SidebarLink to="/feed" end label="Feed" icon={feedIcon} />
+                <SidebarLink to="/explore" label="Explore" icon={exploreIcon} />
+                <SidebarLink to="/connections" label="Friends" icon={friendsIcon} />
+                <SidebarLink to="/messages" label="Messages" badge={unreadMessages} icon={messagesIcon} />
+                <SidebarLink to="/notifications" label="Notifications" badge={unreadNotifications} icon={notificationsIcon} />
+                <SidebarLink to="/settings" label="Settings" icon={settingsIcon} />
             </nav>
 
             {isFailed && (
-                <div className="hidden md:block px-4 pb-3">
+                <div className="px-4 pb-3">
                     <Link
                         to={isLocked ? '/interview/failed' : '/interview'}
                         className={`block rounded-xl p-3.5 border transition-colors ${
                             isLocked
-                                ? 'bg-amber-50 border-amber-500/30 hover:border-amber-500/50'
+                                ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/50'
                                 : 'bg-brand/10 border-brand/30 hover:bg-brand/15'
                         }`}
                     >
                         <div className="flex items-center justify-between gap-2 mb-1">
                             <span
                                 className={`text-[10px] font-semibold uppercase tracking-wider ${
-                                    isLocked ? 'text-amber-700' : 'text-brand'
+                                    isLocked ? 'text-amber-700 dark:text-amber-300' : 'text-brand'
                                 }`}
                             >
                                 {isLocked ? t('Read-Only Mode') : t('Verification Ready')}
@@ -251,18 +189,49 @@ export default function Sidebar() {
                 </div>
             )}
 
-            <div className={`${menuOpen ? 'block' : 'hidden'} md:block p-2 md:p-4 md:border-t border-border-subtle shrink-0`}>
+            <div className="p-4 border-t border-border-subtle shrink-0">
                 <button
                     onClick={logout}
                     type="button"
                     aria-label={t('Log out')}
                     title={t('Log out')}
-                    className="w-full text-start px-3 py-2 rounded-lg text-sm font-medium text-[#EF4444] hover:bg-bg-elevated hover:text-[#F87171] transition-colors flex items-center gap-2"
+                    className="w-full text-start px-3 py-2 rounded-lg text-sm font-medium text-danger hover:bg-bg-elevated transition-colors flex items-center gap-2 cursor-pointer"
                 >
-                    <svg className={`${iconClass} rtl:-scale-x-100`} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    <span className="hidden md:block">{t('Log out')}</span>
+                    <svg className={`${iconClass} rtl:-scale-x-100`} fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    <span>{t('Log out')}</span>
                 </button>
             </div>
         </aside>
+
+        {/* Mobile bottom tab bar */}
+        <nav
+            aria-label={t('Primary navigation')}
+            className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-bg-surface/95 backdrop-blur-sm border-t border-border-subtle flex items-center justify-around px-1"
+        >
+            {mobileTabs.map((tab) => (
+                <NavLink
+                    key={tab.to}
+                    to={tab.to}
+                    end={tab.end}
+                    aria-label={t(tab.label)}
+                    className={({ isActive }) =>
+                        `relative flex flex-col items-center justify-center gap-0.5 flex-1 py-1.5 rounded-lg text-[10px] font-medium transition-colors ${
+                            isActive ? 'text-brand' : 'text-text-secondary hover:text-text-primary'
+                        }`
+                    }
+                >
+                    <span className="relative">
+                        {tab.icon}
+                        {tab.badge !== undefined && tab.badge > 0 && (
+                            <span className="absolute -top-1.5 -end-2 min-w-[16px] h-4 px-1 rounded-full bg-brand text-[9px] font-semibold text-white flex items-center justify-center tabular-nums leading-none">
+                                {tab.badge > 99 ? '99+' : tab.badge}
+                            </span>
+                        )}
+                    </span>
+                    <span className="truncate max-w-[64px]">{t(tab.label)}</span>
+                </NavLink>
+            ))}
+        </nav>
+        </>
     )
 }

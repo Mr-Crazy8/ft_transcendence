@@ -12,7 +12,7 @@ export interface ApiPost {
     content: string;
     created_at: string;
     edited_at: string | null;
-    author: { id: number; username: string; expertise?: string | null; verified?: boolean };
+    author: { id: number; username: string; avatar_url?: string | null; expertise?: string | null; verified?: boolean };
     like_count: number;
     comment_count: number;
     liked_by_me?: boolean;
@@ -80,6 +80,7 @@ export function apiPostToPost(api: ApiPost): Post {
             initials: getInitials(api.author.username),
             role: expertiseLabel(api.author.expertise),
             verified: Boolean(api.author.verified),
+            avatarUrl: api.author.avatar_url ?? null,
         },
         body: parsedBody.length > 0 ? parsedBody : [{ type: "paragraph", text: excerptSource }],
         likes: api.like_count,
