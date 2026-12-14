@@ -8,15 +8,26 @@ REFRESH_TTL = timedelta(minutes=20)
 REFRESH_MAX_AGE = int(REFRESH_TTL.total_seconds())
 TWO_FA_TTL = timedelta(minutes=5)
 
-def ac_token(user_id: int, token_v: int, cr:bool) -> str:
-    x = datetime.now(timezone.utc)
+# def ac_token(user_id: int, token_v: int, cr:bool) -> str:
+#     x = datetime.now(timezone.utc)
     
-    ttl = ACCESS_TTL if cr else REFRESH_TTL
+#     ttl = ACCESS_TTL if cr else REFRESH_TTL
 
-    payload = { "sub": str(user_id), "tv": token_v, "type":"access" if cr else "refresh", "iat":x, "exp": x + ttl}
+#     payload = { "sub": str(user_id), "tv": token_v, "type":"access" if cr else "refresh", "iat":x, "exp": x + ttl}
+#     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
+
+
+def ac_token(user_id: int, token_v: int, cr: bool, sid: str | None = None, rv: int | None = None) -> str:
+    x = datetime.now(timezone.utc)
+    ttl = ACCESS_TTL if cr else REFRESH_TTL
+    payload = {"sub": str(user_id), "tv": token_v, "type": "access" if cr else "refresh", "iat": x, "exp": x + ttl}
+    if sid is not None:
+        payload["sid"] = sid
+    if rv is not None:
+        payload["rv"] = rv
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
-
+    
 def make_2fa_token(user_id: int, token_v: int) -> str:
     now = datetime.now(timezone.utc)
     payload = {
