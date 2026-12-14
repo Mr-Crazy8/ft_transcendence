@@ -42,13 +42,13 @@
 **File:** `.env.example` (lines 10-19)
 
 ```
-10: SESSION_SECRET=***REMOVED***
-11: CLOUDFLARE_API_TOKEN=***REMOVED***
-12: CLOUDFLARE_ACCOUNT_ID=***REMOVED***
+10: SESSION_SECRET=samething
+11: CLOUDFLARE_API_TOKEN=samething
+12: CLOUDFLARE_ACCOUNT_ID=samething
 15: EMAIL_USER = alirami009@gmail.com
 16: EMAIL_PASSWORD = "***REMOVED***"
 18: GOOGLE_CLIENT_ID=161013235207-...
-19: GOOGLE_CLIENT_SECRET=***REMOVED***
+19: GOOGLE_CLIENT_SECRET=samething
 ```
 
 **Problem.** `.env.example` is meant to be a template, but it contains live credentials. `l_env.py:31` loads `SESSION_SECRET` as `SECRET_KEY` and `tokens.py:16` signs every access/refresh/2FA token with it — anyone who can read this file can mint a valid admin token. `l_env.py:35` also derives the TOTP Fernet key from the same value (`totp.py:18`), so the leaked secret also decrypts stored 2FA secrets. The Google client secret, Cloudflare token and Gmail app password are all directly abusable.
@@ -2420,7 +2420,7 @@ a comfortable margin over 14 points and up to **+5 bonus** — see §5 and §9.
 - **The good practice:** Placeholders only in the template; untrack keys; rotate everything that leaked:
   ```dotenv
   # .env.example
-  SESSION_SECRET=change-me-with-openssl-rand
+  SESSION_SECRET=samething
   CLOUDFLARE_API_TOKEN=
   GOOGLE_CLIENT_SECRET=
   ```
