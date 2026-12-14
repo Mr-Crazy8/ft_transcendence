@@ -97,12 +97,25 @@ function Shell() {
           {/* Pages fire their own API calls; wait for the cookie session so they
               don't all answer 401 on a fresh load. */}
           {ready ? (
-            <Outlet />
+            <div className="flex-1 flex flex-col">
+              <Outlet />
+            </div>
           ) : (
-            <div className="mx-auto w-full max-w-4xl py-6">
+            <div className="mx-auto w-full max-w-4xl py-6 flex-1">
               <PostCardSkeleton count={2} />
             </div>
           )}
+          <footer className="mt-8 border-t border-border-subtle py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+            <span>© 2026 Verity</span>
+            <nav aria-label={t('Legal')} className="flex items-center gap-4">
+              <Link to="/privacy" className="hover:text-text-primary transition-colors">
+                {t('Privacy Policy')}
+              </Link>
+              <Link to="/terms" className="hover:text-text-primary transition-colors">
+                {t('Terms of Service')}
+              </Link>
+            </nav>
+          </footer>
         </main>
       </div>
     </div>

@@ -18,7 +18,7 @@ from databases import Base  # noqa: E402
 from modules.auth.models import user as User  # noqa: E402
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
 from modules.posts.router import edit_post  # noqa: E402
-from modules.posts.schemas import post_content  # noqa: E402
+from modules.posts.schemas import post_content, post_response  # noqa: E402
 from modules.interview.models import InterviewSession
 
 def _make_request(path: str = "/posts/1") -> Request:
@@ -82,10 +82,9 @@ class PostEditingTests(unittest.TestCase):
         self.engine.dispose()
 
     def test_owner_can_edit_post_and_notifies_friends(self):
-        fake_friend = SimpleNamespace(other_user=SimpleNamespace(id=self.other.id))
         with (
-            patch("modules.posts.router.list_friends", return_value=[fake_friend]),
-            patch("modules.posts.router.notify_user", new_callable=AsyncMock) as mock_notify,
+            patch("modules.posts.router.accepted_friend_ids", return_value=[self.other.id]),
+            patch("modules.posts.router.notify_users", new_callable=AsyncMock) as mock_notify,
         ):
             updated = asyncio.run(
                 edit_post(
@@ -100,14 +99,13 @@ class PostEditingTests(unittest.TestCase):
         self.assertEqual(updated.content, "Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2")
         self.assertIsNotNone(updated.edited_at)
         mock_notify.assert_awaited_once_with(
-            self.db, self.other.id, f"{self.owner.username} updated a post"
+            self.db, [self.other.id], f"{self.owner.username} updated a post"
         )
 
     def test_noop_edit_skips_edited_at_and_notifications(self):
-        fake_friend = SimpleNamespace(other_user=SimpleNamespace(id=self.other.id))
         with (
-            patch("modules.posts.router.list_friends", return_value=[fake_friend]),
-            patch("modules.posts.router.notify_user", new_callable=AsyncMock) as mock_notify,
+            patch("modules.posts.router.accepted_friend_ids", return_value=[self.other.id]),
+            patch("modules.posts.router.notify_users", new_callable=AsyncMock) as mock_notify,
         ):
             updated = asyncio.run(
                 edit_post(
@@ -156,6 +154,13 @@ class PostEditingTests(unittest.TestCase):
             post_content(content="   " + "a" * 9 + "   ")
         with self.assertRaises(ValidationError):
             post_content(content="a" * 5001)
+
+    def test_post_response_exposes_author_avatar_url(self):
+        self.owner.avatar_url = "/uploads/author.webp"
+        self.db.commit()
+        self.db.refresh(self.post)
+        serialized = post_response.model_validate(self.post)
+        self.assertEqual(serialized.author.avatar_url, "/uploads/author.webp")
 
 
 if __name__ == "__main__":

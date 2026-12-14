@@ -303,7 +303,7 @@ class AuthRevokesSocketsTests(_AppCase):
         self._as(self.alice)
         old_version = self.alice.token
         with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
-             patch("modules.auth.router.verify_totp_code", return_value=True):
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=True):
             self.db.query(User).filter_by(id=self.alice.id).update({"totp_secret": "encrypted"})
             self.db.commit()
             response = self.client.post("/auth/2fa/verify-setup", json={"code": "123456"})
@@ -322,7 +322,7 @@ class AuthRevokesSocketsTests(_AppCase):
         self.db.query(User).filter_by(id=self.alice.id).update({"totp_secret": "encrypted", "totp_enabled": True})
         self.db.commit()
         with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
-             patch("modules.auth.router.verify_totp_code", return_value=True):
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=True):
             response = self.client.post(
                 "/auth/2fa/disable", json={"code": "123456", "password": "old-password-1"}
             )

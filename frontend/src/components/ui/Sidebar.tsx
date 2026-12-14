@@ -189,7 +189,16 @@ export default function Sidebar() {
                 </div>
             )}
 
-            <div className="p-4 border-t border-border-subtle shrink-0">
+            <div className="p-4 border-t border-border-subtle shrink-0 space-y-2">
+                <div className="flex items-center gap-3 px-3 text-[11px] text-text-muted">
+                    <Link to="/privacy" className="hover:text-text-primary transition-colors">
+                        {t('Privacy Policy')}
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    <Link to="/terms" className="hover:text-text-primary transition-colors">
+                        {t('Terms of Service')}
+                    </Link>
+                </div>
                 <button
                     onClick={logout}
                     type="button"

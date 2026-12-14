@@ -2,6 +2,7 @@ import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
@@ -67,11 +68,14 @@ class InterviewFailureFlowTests(unittest.TestCase):
         self.assertEqual(compute_cooldown_hours(2), 48)
         self.assertEqual(compute_cooldown_hours(3), 96)
         self.assertEqual(compute_cooldown_hours(4), 192)
+        self.assertEqual(get_interview_status(self.user)["next_cooldown_hours"], 24)
 
-    def test_default_user_is_unverified_and_allowed(self):
+    def test_default_user_is_unverified_and_read_only(self):
         self.assertEqual(self.user.interview_status, "unverified")
         self.assertEqual(self.user.interview_fail_count, 0)
-        self.assertEqual(require_not_failed(self.user), self.user)
+        with self.assertRaises(HTTPException) as ctx:
+            require_not_failed(self.user)
+        self.assertEqual(ctx.exception.status_code, 403)
         assert_can_retake(self.user)
 
     def test_record_failure_doubles_cooldown_each_attempt(self):
@@ -159,9 +163,13 @@ class InterviewFailureFlowTests(unittest.TestCase):
         previous_status = self.user.interview_status
         previous_fail_count = self.user.interview_fail_count
 
-        result = interview_service.submit_answer(
-            self.db, user_id, session_id, questions[2].id, "ans 3"
-        )
+        with patch(
+            "modules.interview.service.evaluate_answers",
+            side_effect=HTTPException(status_code=503, detail="AI unavailable"),
+        ):
+            result = interview_service.submit_answer(
+                self.db, user_id, session_id, questions[2].id, "ans 3"
+            )
         self.assertEqual(result["session_status"], "completed")
         self.db.close()
 
