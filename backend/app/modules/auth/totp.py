@@ -6,6 +6,7 @@ import pyotp
 import segno
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
+from sqlalchemy import inspect, or_, update
 from sqlalchemy.orm import Session
 
 from l_env import TOTP_ENCRYPTION_KEY
@@ -82,11 +83,36 @@ def verify_and_consume_totp_code(
     code: str,
     *,
     now: datetime | None = None,
+    db: Session | None = None,
 ) -> bool:
-    """Verify a TOTP code and reject replays of the same or earlier time step (RFC 6238 §5.2)."""
+    """Verify a TOTP code and atomically reject replays of the same or earlier time step (RFC 6238 §5.2)."""
     matched_step = match_totp_step(secret, code, now=now)
     if matched_step is None:
         return False
+
+    session = db
+    if session is None:
+        state = inspect(db_user, raiseerr=False)
+        session = state.session if state is not None else None
+
+    if session is not None and getattr(db_user, "id", None) is not None:
+        user_model = type(db_user)
+        result = session.execute(
+            update(user_model)
+            .where(
+                user_model.id == db_user.id,
+                or_(
+                    user_model.totp_last_used_step.is_(None),
+                    user_model.totp_last_used_step < matched_step,
+                ),
+            )
+            .values(totp_last_used_step=matched_step)
+        )
+        if result.rowcount != 1:
+            return False
+        db_user.totp_last_used_step = matched_step
+        return True
+
     last_used = getattr(db_user, "totp_last_used_step", None)
     if last_used is not None and matched_step <= last_used:
         return False

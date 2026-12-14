@@ -27,7 +27,7 @@ export type CommentItemProps = {
 
 const INITIAL_VISIBLE_REPLIES = 2
 
-const RAIL = 'mt-4 ml-4 pl-4 border-l-2 border-border-subtle transition-colors hover:border-brand/40'
+const RAIL = 'mt-4 ms-4 ps-4 border-s-2 border-border-subtle transition-colors hover:border-brand/40'
 
 function errorMessage(err: unknown, fallback: string): string {
     return err instanceof Error && err.message ? err.message : fallback
@@ -86,7 +86,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
     }, [open])
 
     const { t } = useI18n()
-    const item = `block w-full rounded px-3 py-1.5 text-left text-[12.5px] transition-colors cursor-pointer ${FOCUS_RING}`
+    const item = `block w-full rounded px-3 py-1.5 text-start text-[12.5px] transition-colors cursor-pointer ${FOCUS_RING}`
 
     return (
         <div ref={wrapperRef} className="relative">
@@ -110,7 +110,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                 <div
                     id={menuId}
                     role="menu"
-                    className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-border-subtle bg-bg-surface p-1 shadow-lg"
+                    className="absolute end-0 top-full z-20 mt-1 w-40 rounded-md border border-border-subtle bg-bg-surface p-1 shadow-lg"
                 >
                     <button
                         type="button"
@@ -378,7 +378,7 @@ export default function CommentItem({
                 <div
                     className={
                         indentChildren
-                            ? 'mt-4 ml-4 border-l-2 border-border-subtle pl-5 transition-colors hover:border-brand/40'
+                            ? 'mt-4 ms-4 border-s-2 border-border-subtle ps-5 transition-colors hover:border-brand/40'
                             : 'mt-3'
                     }
                 >

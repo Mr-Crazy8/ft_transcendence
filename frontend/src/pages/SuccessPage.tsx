@@ -111,7 +111,7 @@ export default function SuccessPage() {
                     onClick={() => navigate('/feed')}
                 >
                     <svg
-                        className="w-4 h-4 shrink-0"
+                        className="w-4 h-4 shrink-0 rtl:rotate-180"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"

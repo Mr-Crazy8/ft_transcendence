@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom'
 import type { Post } from '../../types/posts'
+import Avatar from '../Avatar'
 import CategoryLabel from '../ui/CategoryLabel'
 import PostActions from './PostActions'
 import PostOwnerControls from './PostOwnerControls'
@@ -58,6 +60,8 @@ function PostBody({ post }: { post: Post }) {
 export default function PostCard({ post, variant, isOwner = false, onClick, onCommentClick, onDeleted }: PostCardProps) {
     const { t } = useI18n()
 
+    const profilePath = `/profile/${encodeURIComponent(post.author.name)}`
+
     if (variant === 'explore') {
         return (
             <article
@@ -69,15 +73,17 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                     <div className="flex flex-wrap items-center gap-2.5">
                         <CategoryLabel>{t(post.topic)}</CategoryLabel>
                         <span aria-hidden="true" className="text-xs text-text-muted">·</span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-[10px] font-semibold tracking-wider text-text-primary">
-                                {post.author.initials}
-                            </span>
-                            
+                        <Link
+                            to={profilePath}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
+                        >
+                            <Avatar name={post.author.name} src={post.author.avatarUrl} size="w-6 h-6" />
+                            <span>{post.author.name}</span>
                             {post.author.verified && (
                                 <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                             )}
-                        </span>
+                        </Link>
                         <span aria-hidden="true" className="text-xs text-text-muted">·</span>
                         <span className="text-xs text-text-secondary">{post.readMinutes} {t('min read')}</span>
                     </div>
@@ -98,15 +104,17 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
         >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-[10.5px] font-semibold tracking-wider text-text-primary">
-                            {post.author.initials}
-                        </span>
-                        {post.author.name}
+                    <Link
+                        to={profilePath}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 font-medium text-text-primary hover:text-brand transition-colors"
+                    >
+                        <Avatar name={post.author.name} src={post.author.avatarUrl} size="w-7 h-7" />
+                        <span>{post.author.name}</span>
                         {post.author.verified && (
                             <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                         )}
-                    </span>
+                    </Link>
                     <span aria-hidden="true" className="text-text-muted">·</span>
                     <span className="text-text-secondary">{t(post.topic)}</span>
                     <span aria-hidden="true" className="text-text-muted">·</span>

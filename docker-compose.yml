@@ -1,4 +1,12 @@
 services:
+  tls-init:
+    build: ./nginx
+    entrypoint: ["/ssl.sh", "--init-only"]
+    environment:
+      DOMAIN_NAME: localhost
+    volumes:
+      - ./nginx/ssl:/etc/nginx/ssl
+
   postgresql:
     image: postgres:bookworm
     restart: always
@@ -11,7 +19,6 @@ services:
       timeout: 5s
       retries: 15
       start_period: 5s
-    network_mode: host
 
   backend:
     build:
@@ -21,46 +28,63 @@ services:
     restart: always
     env_file: .env
     environment:
-      DB: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}
+      DB: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/${POSTGRES_DB}
     volumes:
       - ./backend/app:/app
       - ./backend/tests:/tests
-    command: sh -c "alembic upgrade head && uvicorn main:socket_app --host 127.0.0.1 --port 8000 --reload --proxy-headers --forwarded-allow-ips='127.0.0.1'"
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    command: sh -c "alembic upgrade head && uvicorn main:socket_app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --ssl-certfile /etc/nginx/ssl/we.crt --ssl-keyfile /etc/nginx/ssl/we.key"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; ctx = ssl.create_default_context(cafile='/etc/nginx/ssl/rootCA.pem'); urllib.request.urlopen('https://127.0.0.1:8000/openapi.json', context=ctx, timeout=2)"]
       interval: 2s
       timeout: 5s
       retries: 30
       start_period: 20s
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       postgresql:
         condition: service_healthy
-    network_mode: host
 
   frontend:
     build: ./frontend
     container_name: frontend
     restart: always
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/nginx/ssl/rootCA.pem
     volumes:
       - ./frontend:/app
       - /app/node_modules
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('https://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       backend:
         condition: service_healthy
-    network_mode: host
 
   nginx:
     build: ./nginx
     container_name: nginx
     restart: always
+    ports:
+      - "8443:8443"
     depends_on:
-      - postgresql
-      # - backend
+      tls-init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     environment:
       DOMAIN_NAME: localhost
-    # volumes:
-    #   - ./nginx/ssl:/etc/nginx/ssl
-    network_mode: host
+    volumes:
+      - ./nginx/ssl:/etc/nginx/ssl
 
 volumes:
   postgres:

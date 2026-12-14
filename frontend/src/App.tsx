@@ -29,6 +29,8 @@ import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import { PostCardSkeleton } from './components/ui/Skeleton'
+import Footer from './components/footer'
 
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
@@ -38,8 +40,11 @@ function OnboardingShell() {
   return (
     <div className="min-h-screen bg-bg-base text-text-primary flex flex-col">
       <TopNavbar />
-      <main className="flex-1 w-full px-4 sm:px-6">
-        <Outlet />
+      <main className="flex-1 w-full px-4 sm:px-6 flex flex-col">
+        <div className="flex-1">
+          <Outlet />
+        </div>
+        <Footer compact />
       </main>
     </div>
   )
@@ -77,7 +82,7 @@ function Shell() {
       <TopNavbar />
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 min-w-0 px-4 sm:px-6 flex flex-col">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 pb-20 md:pb-0 flex flex-col">
           {ready && isFailed && (
             <div className="mt-4 rounded-xl border border-amber-500/40 dark:border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-amber-900 dark:text-amber-200 font-medium">
@@ -96,10 +101,15 @@ function Shell() {
           {/* Pages fire their own API calls; wait for the cookie session so they
               don't all answer 401 on a fresh load. */}
           {ready ? (
-            <Outlet />
+            <div className="flex-1 flex flex-col">
+              <Outlet />
+            </div>
           ) : (
-            <p className="py-8 text-sm text-text-secondary">{t('Loading...')}</p>
+            <div className="mx-auto w-full max-w-4xl py-6 flex-1">
+              <PostCardSkeleton count={2} />
+            </div>
           )}
+          <Footer compact className="md:hidden mt-8 border-t border-border-subtle py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted" />
         </main>
       </div>
     </div>

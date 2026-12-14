@@ -4,7 +4,7 @@ from modules.posts.schemas import post_response, post_content , like_response, c
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import select, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
@@ -100,7 +100,7 @@ def list_own_posts(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
-    author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+    author = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
@@ -159,19 +159,22 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: user 
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
+    inserted = False
     if like is None:
         db.add(PostLike(post_id=post_id, user_id=current_user.id))
         liked = True
         try:
             db.commit()
+            inserted = True
         except IntegrityError:
             db.rollback()
-            liked = False
-
+            liked = True
     else:
-        db.delete(like)
+        db.execute(delete(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id))
         db.commit()
         liked = False
+        if post.author_id != current_user.id:
+            await notify_user(db, post.author_id, f"{current_user.username} unliked your post")
     if liked and post.author_id != current_user.id:
         await notify_user(db, post.author_id, f"{current_user.username} liked your post")
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
@@ -279,21 +282,24 @@ async def toggle_comment_like(request: Request, post_id: PositiveId, comment_id:
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
     like = db.execute(select(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id)).scalar_one_or_none()
+    inserted = False
     if like is None:
         db.add(CommentLike(comment_id=comment_id, user_id=current_user.id))
         liked = True
         try:
             db.commit()
+            inserted = True
         except IntegrityError:
             db.rollback()
-            liked = False
-
+            liked = True
     else:
-        db.delete(like)
+        db.execute(delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id))
         db.commit()
         liked = False
+        if comment.author_id != current_user.id:
+            await notify_user(db, comment.author_id, f"{current_user.username} unliked your comment")
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
-    if liked and comment.author_id != current_user.id:
+    if inserted and comment.author_id != current_user.id:
         await notify_user(db, comment.author_id, f"{current_user.username} liked your comment")
     return {"liked": liked, "like_count": count}

@@ -13,10 +13,13 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import httpx
 
-BASE = os.getenv("QA_BASE", "http://127.0.0.1:8000")
+BASE = os.getenv("QA_BASE", "https://127.0.0.1:8000")
+CA_BUNDLE = "/etc/nginx/ssl/rootCA.pem"
+TLS_VERIFY = CA_BUNDLE if os.path.exists(CA_BUNDLE) else True
 PASSWORD = "QaCheck#2026-first"
 NEW_PASSWORD = "QaCheck#2026-second"
 
@@ -41,8 +44,8 @@ import main  # noqa: E402,F401  (loads every model)
 from sqlalchemy import delete, or_, select  # noqa: E402
 from databases import session as SessionLocal  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
-from modules.auth.tokens import ac_token  # noqa: E402
+from modules.auth.models import UserSession, user as User  # noqa: E402
+from modules.auth.tokens import REFRESH_TTL, ac_token  # noqa: E402
 from modules.chat.models import Conversation, ConversationParticipant, Notification  # noqa: E402
 
 TAG = "qa" + secrets.token_hex(3)
@@ -94,18 +97,30 @@ def cleanup():
 
 
 def token_for(user_id):
-    """Mint an access token like /auth/login does (avoids the 5/minute login limit)."""
+    """Log in for real. Since user_sessions, a token made without a session row is rejected."""
     db = SessionLocal()
     try:
         u = db.get(User, user_id)
-        return ac_token(u.id, u.token, cr=True)
+        sess = UserSession(user_id=u.id, expires_at=datetime.now(timezone.utc) + REFRESH_TTL)
+        db.add(sess)
+        db.commit()
+        db.refresh(sess)
+        return ac_token(u.id, u.token, cr=True, sid=sess.id)
     finally:
         db.close()
+    for attempt in range(2):
+        r = httpx.post(f"{BASE}/auth/login", json={"email": email, "password": PASSWORD}, timeout=10)
+        if r.status_code == 429 and attempt == 0:
+            print("INFO login rate limit (5/minute) hit - waiting 61s, then trying again ...")
+            time.sleep(61)
+            continue
+        r.raise_for_status()
+        return r.json()["access_token"]
 
 
 def http(token=None):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    return httpx.Client(base_url=BASE, headers=headers, timeout=10)
+    return httpx.Client(base_url=BASE, headers=headers, timeout=10, verify=TLS_VERIFY)
 
 
 def unread_notifications(token):
@@ -128,7 +143,9 @@ class LiveSocket:
     def __init__(self, token):
         self.kicked = threading.Event()
         self.events = []
-        self.client = socketio.Client(reconnection=False)
+        sess = requests.Session()
+        sess.verify = TLS_VERIFY
+        self.client = socketio.Client(reconnection=False, http_session=sess)
         self.client.on("disconnect", lambda *a: self.kicked.set())
         self.client.on("*", lambda event, *data: self.events.append((event, data)))
         self.client.connect(BASE, socketio_path="sockets", auth={"token": token},
@@ -158,7 +175,7 @@ def run():
     print(f"INFO created test users {TAG}a (id {a_id}), {TAG}b (id {b_id}), {TAG}c (id {c_id})")
 
     # real login once (proves login still works); later tokens are minted to dodge the rate limit
-    r = httpx.post(f"{BASE}/auth/login", json={"email": a_email, "password": PASSWORD}, timeout=10)
+    r = httpx.post(f"{BASE}/auth/login", json={"email": a_email, "password": PASSWORD}, timeout=10, verify=TLS_VERIFY)
     if r.status_code == 429:
         report("SKIP", "login", "rate limited (5/minute) - wait a minute and run again")
         a_tok = token_for(a_id)
@@ -281,8 +298,9 @@ def run():
                 A = http(a_tok)
                 sa.close()
                 sa = LiveSocket(a_tok)
-                time.sleep(1)
-                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).now(), "password": NEW_PASSWORD})
+                # next 30-second step: a code that was already used may be refused (replay protection)
+                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).at(time.time() + 30),
+                                                      "password": NEW_PASSWORD})
                 check("auth: disabling 2FA -> 200", r.status_code == 200, f"{r.status_code} {r.text[:200]}")
                 check("socket: disabling 2FA disconnects the open socket", sa.kicked.wait(5), "still connected after 5s")
                 a_tok = r.json().get("access_token", a_tok)

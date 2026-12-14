@@ -31,7 +31,7 @@ export default function RegisterCom() {
       const res = await api('/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: form.username, email: form.email, password: form.password }),
+        body: JSON.stringify({ username: form.username.trim().toLowerCase(), email: form.email, password: form.password }),
       })
 
       if (!res.ok) {
@@ -68,7 +68,7 @@ export default function RegisterCom() {
             label="Username"
             type="text"
             value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
             placeholder="e.g. maya_chen"
             autoComplete="username"
             required

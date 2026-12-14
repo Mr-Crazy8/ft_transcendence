@@ -16,16 +16,20 @@ export default function PostActions({ postId, likes, initialLiked, comments, onC
     const { isFailed } = useInterviewCooldown()
     const [liked, setLiked] = useState(Boolean(initialLiked))
     const [likeCount, setLikeCount] = useState(likes)
+    const [prevLikes, setPrevLikes] = useState(likes)
+    const [prevInitialLiked, setPrevInitialLiked] = useState(initialLiked)
 
-    useEffect(() => {
+    if (likes !== prevLikes) {
+        setPrevLikes(likes)
         setLikeCount(likes)
-    }, [likes])
+    }
 
-    useEffect(() => {
+    if (initialLiked !== prevInitialLiked) {
+        setPrevInitialLiked(initialLiked)
         if (initialLiked !== undefined) {
             setLiked(initialLiked)
         }
-    }, [initialLiked])
+    }
 
     useEffect(() => {
         if (postId === undefined || initialLiked !== undefined) return

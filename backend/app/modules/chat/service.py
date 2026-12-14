@@ -384,6 +384,19 @@ async def push_notifications(payloads: list[dict]) -> None:
             logger.exception("[Notify] Could not push notification to user %s", payload["user_id"])
 
 
+def notify_in_background(db, background, user_ids, content: str) -> None:
+    """Save notifications now and push them over the socket after the response.
+
+    For sync routes (they cannot await notify_user). Pass a single id for a
+    self-notification (account/security events) or a list for several users.
+    """
+    if isinstance(user_ids, int):
+        user_ids = [user_ids]
+    payloads = create_notifications(db, user_ids, content)
+    if payloads and background is not None:
+        background.add_task(push_notifications, payloads)
+
+
 async def notify_user(db, user_id, content):
     notification = NotificationService.create(db, user_id, content)
 

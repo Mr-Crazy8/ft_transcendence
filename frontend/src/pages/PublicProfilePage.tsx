@@ -10,6 +10,7 @@ import { chatApi } from '../api/chatApi'
 import { useAuth } from '../api/api'
 import { useIsOnline } from '../api/presence'
 import { expertiseLabel } from '../api/functions'
+import { getLocale } from '../api/datetime'
 import { useI18n } from '../i18n'
 import { getConnections, getOutgoingRequests, getIncomingrequests, sendFriendRequest } from '../friends/api'
 import type { PublicUserProfile } from '../types/search'
@@ -24,54 +25,53 @@ export default function PublicProfilePage() {
     const navigate = useNavigate()
     const currentUser = useAuth()
 
+    const normalizedUsername = username ? username.toLowerCase() : null
     const [profile, setProfile] = useState<PublicUserProfile | null>(null)
     const [postCount, setPostCount] = useState(0)
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
-    const [notFound, setNotFound] = useState(false)
+    const [fetchedUsername, setFetchedUsername] = useState<string | null>(null)
+    const [fetchError, setFetchError] = useState<string | null>(null)
+    const [fetchNotFound, setFetchNotFound] = useState(false)
     const [openingChat, setOpeningChat] = useState(false)
     const [loadedFriend, setLoadedFriend] = useState<{ id: number; status: FriendStatus } | null>(null)
     const [sendingFriend, setSendingFriend] = useState(false)
     const [friendError, setFriendError] = useState('')
     const liveOnline = useIsOnline(profile?.id)
 
+    const loading = Boolean(normalizedUsername) && fetchedUsername !== normalizedUsername
+    const notFound = !normalizedUsername || (fetchedUsername === normalizedUsername && fetchNotFound)
+    const error = normalizedUsername && fetchedUsername === normalizedUsername ? fetchError : null
+
     useEffect(() => {
-        if (!username) {
-            setNotFound(true)
-            setError(null)
-            setLoading(false)
+        if (!normalizedUsername) {
             return
         }
         const controller = new AbortController()
-        setLoading(true)
-        setNotFound(false)
-        setError(null)
 
         searchApi
-            .getPublicProfile(username, controller.signal)
+            .getPublicProfile(normalizedUsername, controller.signal)
             .then((data) => {
                 if (controller.signal.aborted) return
                 setProfile(data)
                 setPostCount(data.post_count)
-                setError(null)
-                setNotFound(false)
+                setFetchError(null)
+                setFetchNotFound(false)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
                 if (err instanceof ApiError && err.status === 404) {
-                    setNotFound(true)
-                    setError(null)
+                    setFetchNotFound(true)
+                    setFetchError(null)
                 } else {
-                    setError(err instanceof Error ? err.message : t('User not found.'))
+                    setFetchError(err instanceof Error ? err.message : t('User not found.'))
                 }
                 setProfile(null)
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false)
+                if (!controller.signal.aborted) setFetchedUsername(normalizedUsername)
             })
 
         return () => controller.abort()
-    }, [username])
+    }, [normalizedUsername, t])
 
     const friendStatus: FriendStatus =
         !profile || !currentUser || currentUser.id === profile.id
@@ -179,9 +179,13 @@ export default function PublicProfilePage() {
 
     const isSelf = currentUser?.id === profile.id
     const isFailed = currentUser?.interview_status === 'failed'
+    const canSeeOnline =
+        isSelf ||
+        friendStatus === 'friend' ||
+        (friendStatus === 'loading' && typeof profile.is_online === 'boolean')
     const isOnline = isSelf || (currentUser ? liveOnline : Boolean(profile.is_online))
     const handle = `@${profile.username.toLowerCase().replace(/\s+/g, '')}`
-    const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, {
+    const joinedDate = new Date(profile.created_at).toLocaleDateString(getLocale(), {
         month: 'long',
         year: 'numeric',
     })
@@ -191,27 +195,29 @@ export default function PublicProfilePage() {
             <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 sm:p-7 shadow-xl">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                        <Avatar name={profile.username} src={profile.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" online={isOnline} />
+                        <Avatar name={profile.username} src={profile.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" online={canSeeOnline ? isOnline : undefined} />
                         <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <h1 className="text-2xl font-serif text-text-primary tracking-tight">
                                     <bdi>{profile.username}</bdi>
                                 </h1>
-                                <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                                        isOnline
-                                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                                            : 'bg-bg-elevated text-text-secondary border-border-subtle'
-                                    }`}
-                                >
+                                {canSeeOnline && (
                                     <span
-                                        className={`w-1.5 h-1.5 rounded-full ${
-                                            isOnline ? 'bg-emerald-500' : 'bg-[#5D5E6B]'
+                                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                                            isOnline
+                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                                : 'bg-bg-elevated text-text-secondary border-border-subtle'
                                         }`}
-                                        aria-hidden="true"
-                                    />
-                                    {isOnline ? t('Online') : t('Offline')}
-                                </span>
+                                    >
+                                        <span
+                                            className={`w-1.5 h-1.5 rounded-full ${
+                                                isOnline ? 'bg-emerald-500' : 'bg-[#5D5E6B]'
+                                            }`}
+                                            aria-hidden="true"
+                                        />
+                                        {isOnline ? t('Online') : t('Offline')}
+                                    </span>
+                                )}
                             </div>
                             {profile.expertise && (
                                 <p className="text-[14px] text-text-light font-normal">

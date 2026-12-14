@@ -25,13 +25,6 @@ export function FriendsPage()
     const [, setCurrentUser] = useState<Person | null>(null);
     const [userError, setUserError] = useState("");
     
-    async function loadSentRequests() {
-        try {
-            setSentRequests(await getOutgoingRequests());
-        } catch {
-            setUserError(t("Could not load sent requests, Refresh to try again."));
-        }
-    }
     useEffect(() => {
         getCurrentUser().then(setCurrentUser).catch(() =>
             setUserError(t("Could not load your account")));
@@ -39,7 +32,8 @@ export function FriendsPage()
         .catch((error) => devError("Could not load connections: ", error));
         getIncomingrequests().then(setFriendships)
         .catch((error) => devError("Could not load incoming requests:", error));
-        void loadSentRequests();
+        getOutgoingRequests().then(setSentRequests)
+        .catch(() => setUserError(t("Could not load sent requests, Refresh to try again.")));
     }, []);
     const receivedRequests = useMemo(() => {
         const pending = friendships.filter(

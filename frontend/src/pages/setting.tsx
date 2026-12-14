@@ -67,7 +67,7 @@ export default function Setting() {
       const res = await api('/auth/me', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: profile.username }),
+        body: JSON.stringify({ username: profile.username.trim().toLowerCase() }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -76,6 +76,7 @@ export default function Setting() {
       }
       setUser(body)
       setCurrentUser(body)
+      setProfile((prev) => ({ ...prev, username: body.username }))
       setUsernameMsg({ type: 'ok', text: t('Username updated.') })
     } catch {
       setUsernameMsg({ type: 'err', text: t('server down try later') })
@@ -241,7 +242,7 @@ export default function Setting() {
               passwordMsg={passwordMsg}
               avatarMsg={avatarMsg}
               busy={busy}
-              setNewUsername={(username) => setProfile({ ...profile, username })}
+              setNewUsername={(username) => setProfile({ ...profile, username: username.toLowerCase() })}
               setNewBio={(bio) => setProfile({ ...profile, bio })}
               setCurrentPassword={(currentPassword) => setPasswords({ ...passwords, currentPassword })}
               setNewPassword={(newPassword) => setPasswords({ ...passwords, newPassword })}

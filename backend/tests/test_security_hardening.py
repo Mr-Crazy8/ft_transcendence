@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -69,16 +70,16 @@ class SecurityHardeningTests(unittest.TestCase):
         key2 = Fernet.generate_key().decode()
         secret = generate_totp_secret()
 
-        with patch.dict(os.environ, {"TOTP_ENCRYPTION_KEY": key1}):
+        with patch("modules.auth.totp.TOTP_ENCRYPTION_KEY", key1):
             encrypted = encrypt_totp_secret(secret)
             self.assertEqual(decrypt_totp_secret(encrypted), secret)
 
         # Different key cannot decrypt
-        with patch.dict(os.environ, {"TOTP_ENCRYPTION_KEY": key2}):
+        with patch("modules.auth.totp.TOTP_ENCRYPTION_KEY", key2):
             self.assertIsNone(decrypt_totp_secret(encrypted))
 
         # Invalid key raises RuntimeError instead of silently falling back to SESSION_SECRET
-        with patch.dict(os.environ, {"TOTP_ENCRYPTION_KEY": "not-a-valid-fernet-key"}):
+        with patch("modules.auth.totp.TOTP_ENCRYPTION_KEY", "not-a-valid-fernet-key"):
             with self.assertRaises(RuntimeError):
                 encrypt_totp_secret(secret)
 
@@ -122,6 +123,27 @@ class SecurityHardeningTests(unittest.TestCase):
 
         with patch.dict(os.environ, {"SEED_PASSWORD": "short"}):
             self.assertEqual(seed_all.main(), 1)
+
+    def test_no_leaked_credentials_in_docs_or_env_example(self):
+        parents = Path(__file__).resolve().parents
+        root = parents[2] if len(parents) > 2 else None
+        if root is None or not (root / ".env.example").exists():
+            self.skipTest("Repository root files are not mounted inside the container")
+        secret_patterns = [
+            re.compile(r"cfut_[A-Za-z0-9]{20,}"),
+            re.compile(r"GOCSPX-[A-Za-z0-9_-]{20,}"),
+            re.compile(r"SESSION_SECRET=[A-Za-z0-9+/]{40,}={0,2}"),
+            re.compile(r'EMAIL_PASSWORD\s*=\s*"[a-z]{16}"'),
+            re.compile(r"CLOUDFLARE_ACCOUNT_ID=[0-9a-f]{32}"),
+        ]
+        targets = list((root / "docs").glob("*.md")) + [root / ".env.example"]
+        for path in targets:
+            content = path.read_text(errors="ignore")
+            for pattern in secret_patterns:
+                self.assertIsNone(
+                    pattern.search(content),
+                    f"Potential live credential ({pattern.pattern}) found in {path.name}",
+                )
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@ import { io, Socket } from 'socket.io-client';
 import { getAccessToken, tryRefresh as refreshSession } from '../api/api';
 import { devLog } from '../utils/devLog';
 
-type Listener = (data: any) => void;
+type Listener<T = never> = (data: T) => void;
+type RawListener = (data: unknown) => void;
 
 // Transport-level failures: Socket.IO's own backoff handles these.
 const TRANSPORT_ERRORS = new Set(['websocket error', 'xhr poll error', 'timeout']);
@@ -17,7 +18,17 @@ class SocketManager {
     // whichever Socket instance is current. Without this, a disconnect() + new
     // socket (logout, StrictMode remount, token refresh) silently dropped the
     // handlers that pages had registered on the old instance.
-    private listeners = new Map<string, Set<Listener>>();
+    private listeners = new Map<string, Set<RawListener>>();
+
+    // The user the current socket belongs to (set by startPresence).
+    private userId: number | null = null;
+
+    // A disconnect that waits one tick so a remount can cancel it. React
+    // StrictMode (dev) mounts, unmounts and mounts every effect again right
+    // away: an immediate disconnect() in the cleanup closed the WebSocket while
+    // it was still CONNECTING, and the browser logged "WebSocket is closed
+    // before the connection is established" on every page with the sidebar.
+    private pendingDisconnect: ReturnType<typeof setTimeout> | null = null;
 
 
     private createSocket(): Socket {
@@ -79,9 +90,27 @@ class SocketManager {
     }
 
 
-    /** Connects only once an access token exists, so the handshake never races auth. */
-    connect(): void {
+    private cancelPendingDisconnect(): void {
+        if (this.pendingDisconnect !== null) {
+            clearTimeout(this.pendingDisconnect);
+            this.pendingDisconnect = null;
+        }
+    }
+
+    /**
+     * Connects only once an access token exists, so the handshake never races auth.
+     * Pass userId when the caller knows who is signed in: a socket left over from
+     * another account is closed first instead of being reused.
+     */
+    connect(userId?: number): void {
         if (!getAccessToken()) return;
+        this.cancelPendingDisconnect();
+        if (userId !== undefined) {
+            if (this.socket && this.userId !== null && this.userId !== userId) {
+                this.disconnect();
+            }
+            this.userId = userId;
+        }
         if (!this.socket) {
             this.socket = this.createSocket();
         }
@@ -90,15 +119,31 @@ class SocketManager {
         }
     }
 
+    /** Closes the socket now (logout, account switch). */
     disconnect(): void {
+        this.cancelPendingDisconnect();
         this.socket?.disconnect();
         this.socket = null;
+        this.userId = null;
         this.authRetryUsed = false;
+    }
+
+    /**
+     * Closes the socket on the next tick unless connect() is called before then.
+     * Use this from React effect cleanups: a StrictMode remount or a layout that
+     * re-renders keeps the same connection instead of killing a half-open one.
+     */
+    release(): void {
+        this.cancelPendingDisconnect();
+        this.pendingDisconnect = setTimeout(() => {
+            this.pendingDisconnect = null;
+            this.disconnect();
+        }, 0);
     }
 
 
     /** Fire-and-forget emit. Dropped (not buffered) while disconnected. */
-    emit(event: string, payload: any): void {
+    emit(event: string, payload: unknown): void {
         if (!this.socket) this.connect();
         if (!this.socket?.connected) return;
         this.socket.emit(event, payload);
@@ -110,7 +155,7 @@ class SocketManager {
      * never sent "later" behind the user's back) and after `timeoutMs` if the
      * server never answers.
      */
-    async emitWithAck<T>(event: string, payload: any, timeoutMs = 8000): Promise<T> {
+    async emitWithAck<T>(event: string, payload: unknown, timeoutMs = 8000): Promise<T> {
         if (!this.socket) this.connect();
         const socket = this.socket;
         if (!socket || !socket.connected) {
@@ -120,21 +165,23 @@ class SocketManager {
     }
 
 
-    on(event: string, callback: Listener): void {
+    on<T = never>(event: string, callback: Listener<T>): void {
+        const fn = callback as unknown as RawListener;
         let set = this.listeners.get(event);
         if (!set) {
             set = new Set();
             this.listeners.set(event, set);
         }
-        set.add(callback);
-        this.socket?.on(event, callback);
+        set.add(fn);
+        this.socket?.on(event, fn);
     }
 
 
-    off(event: string, callback?: Listener): void {
+    off<T = never>(event: string, callback?: Listener<T>): void {
         if (callback) {
-            this.listeners.get(event)?.delete(callback);
-            this.socket?.off(event, callback);
+            const fn = callback as unknown as RawListener;
+            this.listeners.get(event)?.delete(fn);
+            this.socket?.off(event, fn);
         } else {
             this.listeners.delete(event);
             this.socket?.off(event);

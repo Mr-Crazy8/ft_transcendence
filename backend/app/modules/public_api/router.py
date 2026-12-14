@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from databases import get_db
 from rate_limit import limiter
 from modules.auth.models import user
-from modules.auth.session import get_current_user
-from modules.chat.service import create_notifications, push_notifications
+from modules.auth.session import get_current_user, require_not_failed
+from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.friends.service import accepted_friend_ids
 from modules.posts.model import Post
 from modules.public_api.dependencies import (
@@ -38,7 +38,8 @@ keys_router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 def create_api_key(
     request: Request,
     payload: ApiKeyCreate,
-    current_user: user = Depends(get_current_user),
+    background: BackgroundTasks,
+    current_user: user = Depends(require_not_failed),
     db: Session = Depends(get_db),
 ):
     existing_count = (
@@ -72,6 +73,7 @@ def create_api_key(
     db.add(record)
     db.commit()
     db.refresh(record)
+    notify_in_background(db, background, current_user.id, f"You created an API key: {record.name}")
     return ApiKeyCreatedResponse(
         id=record.id,
         name=record.name,
@@ -101,6 +103,7 @@ def list_api_keys(
 @keys_router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_api_key(
     key_id: PositiveId,
+    background: BackgroundTasks,
     current_user: user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -109,8 +112,10 @@ def revoke_api_key(
     ).scalar_one_or_none()
     if record is None:
         raise HTTPException(status_code=404, detail="API key not found")
+    key_name = record.name
     db.delete(record)
     db.commit()
+    notify_in_background(db, background, current_user.id, f"You revoked an API key: {key_name}")
 
 
 # 2) Public API routes (API-key authenticated + rate-limited)

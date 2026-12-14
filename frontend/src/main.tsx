@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import { LanguageProvider } from './i18n-provider'
 import { ThemeProvider } from './theme-provider'
+import { ToastProvider } from './components/ui/ToastProvider'
 import {bootstrapAuth} from './api/api'
 
 // Fire the session restore, but do not block the first paint on it: a slow or
@@ -15,9 +16,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <LanguageProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <ToastProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </ToastProvider>
       </LanguageProvider>
     </ThemeProvider>
   </StrictMode>,

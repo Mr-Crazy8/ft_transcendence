@@ -36,7 +36,7 @@ export default function CreatePostTopBar({
         onClick={handleBack}
         className="text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
       >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
         </svg>
         {t(backLabel)}

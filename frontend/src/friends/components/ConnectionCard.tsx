@@ -37,12 +37,12 @@ export function ConnectionCard({
         }
 
         return (
-            <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-left">
+            <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-start">
                 <div>
                     <div className="text-[11px] text-zinc-500 mb-3.5">
                         {t("Connected {date}", { date: formatDate(connectedDate) })}
                     </div>
-                    <PersonInfo person={person} />
+                    <PersonInfo person={person} showOnlineStatus />
                     {person.bio?.trim() && (
                         <p className="mt-3.5 text-xs leading-relaxed text-zinc-400 line-clamp-2">
                             {person.bio}

@@ -2,8 +2,10 @@
 socket revocation on auth changes, and 400/404 (not 500) from POST /chat/conversations."""
 import asyncio
 import os
+import time
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -18,6 +20,7 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+import pyotp  # noqa: E402
 from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from slowapi import _rate_limit_exceeded_handler  # noqa: E402
@@ -29,7 +32,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 import main  # noqa: E402,F401  (registers every model so relationships resolve)
 from databases import Base, get_db  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import UserSession, user as User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.auth.tokens import ac_token  # noqa: E402
@@ -43,7 +46,7 @@ from socket_manager import sio  # noqa: E402
 
 def _make_engine():
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    tables = [User.__table__, Conversation.__table__, ConversationParticipant.__table__,
+    tables = [User.__table__, UserSession.__table__, Conversation.__table__, ConversationParticipant.__table__,
               Message.__table__, MessageRead.__table__]
     pg_indexes = []
     for table in tables:
@@ -260,9 +263,9 @@ class AuthRevokesSocketsTests(_AppCase):
         socket_handlers.active_connections[self.alice.id] = {"sid-a", "sid-b"}
         socket_handlers.sid_to_user_id.update({"sid-a": self.alice.id, "sid-b": self.alice.id})
 
-    def _token(self, kind="access"):
+    def _token(self, kind="access", sid=None):
         self.db.refresh(self.alice)
-        return ac_token(self.alice.id, self.alice.token, cr=(kind == "access"))
+        return ac_token(self.alice.id, self.alice.token, cr=(kind == "access"), sid=sid)
 
     def _assert_sockets_revoked(self):
         kicked = {call.args[0] for call in self.disconnect.await_args_list}
@@ -270,7 +273,14 @@ class AuthRevokesSocketsTests(_AppCase):
         self.assertNotIn(self.alice.id, socket_handlers.active_connections)
 
     def test_logout_disconnects_sockets(self):
-        token = self._token()
+        sess = UserSession(
+            user_id=self.alice.id,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+        )
+        self.db.add(sess)
+        self.db.commit()
+        self.db.refresh(sess)
+        token = self._token(sid=sess.id)
         response = self.client.post("/auth/logout", headers={"Authorization": f"Bearer {token}"})
         self.assertEqual(response.status_code, 200)
         self._assert_sockets_revoked()
@@ -299,11 +309,16 @@ class AuthRevokesSocketsTests(_AppCase):
         self.assertEqual(response.status_code, 401)
         self.disconnect.assert_not_awaited()
 
+    def _start_2fa_setup(self):
+        response = self.client.post("/auth/2fa/setup")
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["secret"]
+
     def test_enabling_2fa_rotates_the_session_and_disconnects_sockets(self):
         self._as(self.alice)
         old_version = self.alice.token
         with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
-             patch("modules.auth.router.verify_totp_code", return_value=True):
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=True):
             self.db.query(User).filter_by(id=self.alice.id).update({"totp_secret": "encrypted"})
             self.db.commit()
             response = self.client.post("/auth/2fa/verify-setup", json={"code": "123456"})
@@ -322,13 +337,12 @@ class AuthRevokesSocketsTests(_AppCase):
         self.db.query(User).filter_by(id=self.alice.id).update({"totp_secret": "encrypted", "totp_enabled": True})
         self.db.commit()
         with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
-             patch("modules.auth.router.verify_totp_code", return_value=True):
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=True):
             response = self.client.post(
                 "/auth/2fa/disable", json={"code": "123456", "password": "old-password-1"}
             )
         self.assertEqual(response.status_code, 200, response.text)
         self._assert_sockets_revoked()
-
 
 if __name__ == "__main__":
     unittest.main()

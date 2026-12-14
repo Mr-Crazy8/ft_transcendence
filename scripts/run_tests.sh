@@ -20,16 +20,8 @@ else
     GREEN=""; RED=""; YELLOW=""; BOLD=""; DIM=""; RESET=""
 fi
 
-# Failures that existed before any of the fixes (SQLite has no least()/greatest(), and the
-# TOTP-key test depends on the environment). Shown in yellow, not counted as broken.
-KNOWN_FAILURES=(
-    "test_interview_failure.py::InterviewFailureFlowTests::test_cooldown_doubling_formula"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_default_user_is_passed_and_allowed"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_record_failure_doubles_cooldown_each_attempt"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_record_pass_clears_restrictions"
-    "test_interview_failure.py::InterviewFailureFlowTests::test_submit_third_answer_failure_persists_cooldown_and_returns_metadata"
-    "test_security_hardening.py::SecurityHardeningTests::test_totp_uses_dedicated_encryption_key"
-)
+# Failures that existed before any of the fixes (if any). Shown in yellow, not counted as broken.
+KNOWN_FAILURES=()
 is_known() {
     local k
     for k in "${KNOWN_FAILURES[@]}"; do [ "$1" = "$k" ] && return 0; done
@@ -74,8 +66,8 @@ for name in "${files[@]}"; do
         if is_known "$id"; then knowns+=("$id"); else fails+=("${id}|${reason}"); fi
     done < <(echo "$out" | grep -E "^(FAILED|ERROR) ")
 
-    # A file that could not even be collected (ImportError, syntax error...) has no FAILED line.
-    if ! echo "$out" | grep -qE "[0-9]+ (passed|failed|error)|no tests ran"; then
+    # A file that could not even be collected (ImportError, syntax error...) has no summary line.
+    if ! echo "$out" | grep -qE "[0-9]+ (passed|failed|error|skipped)|no tests ran"; then
         fails+=("${name}|could not run: $(echo "$out" | grep -E "Error|error" | tail -1 | sed -E 's/^E +//')")
     fi
 

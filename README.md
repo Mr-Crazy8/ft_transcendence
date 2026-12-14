@@ -85,7 +85,7 @@ Then open **https://localhost:8443**. The browser warns about the self-signed ce
 the warning once, trust the generated root CA as described in `docs/HTTPS_README.md`.
 
 Alembic migrations run automatically when the backend container starts, so the schema is created on
-first boot. Optional sample data: `docker compose -f docker_compose.yml exec backend python scripts/seed_all.py`.
+first boot. Optional sample data: `docker compose -f docker-compose.yml exec backend python scripts/seed_all.py`.
 
 | Command | Effect |
 |---|---|
@@ -101,7 +101,7 @@ first boot. Optional sample data: `docker compose -f docker_compose.yml exec bac
 
 ```bash
 pip install -r requirements.txt
-cd backend/app && alembic upgrade head && uvicorn main:app --reload --port 8000
+cd backend/app && alembic upgrade head && uvicorn main:socket_app --reload --port 8000
 cd frontend && npm install && npm run dev     # Vite on :5173, proxies the API
 ```
 
@@ -126,7 +126,7 @@ cd frontend && npm install && npm run dev     # Vite on :5173, proxies the API
 - OWASP Authentication Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
 
 Repository documents: `docs/PUBLIC_API_README.md` (HTTP API), `docs/2FA_README.md` (TOTP flow),
-`docs/HTTPS_README.md` (local certificates), `PROJECT_ANALYSIS.md` (codebase audit).
+`docs/HTTPS_README.md` (local certificates).
 
 ## Team Information
 
@@ -165,13 +165,13 @@ on scope and unblock each other.
 | ORM / migrations | SQLAlchemy 2 + Alembic | Typed models close to the SQL, explicit relationships, and versioned schema changes that four people can apply without hand-editing the database. |
 | Real-time | Socket.IO (Python server + JS client) | Rooms, reconnection and fallbacks out of the box; upgrades cleanly through the nginx proxy. |
 | Auth | JWT access tokens + HttpOnly refresh cookie, Google OAuth 2.0, TOTP (RFC 6238) | Short-lived access tokens keep the blast radius small, the refresh cookie keeps it out of JavaScript, and TOTP needs no SMS provider. |
-| AI | Cloudflare Workers AI (Llama 3.1 8B) | Server-side only, no self-hosted GPU, and JSON-schema responses make the pass/fail verdict parseable. |
+| AI | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | Server-side only, no self-hosted GPU, and JSON-schema responses make the pass/fail verdict parseable. |
 | i18n | Custom React context + dictionary (`frontend/src/i18n.tsx`) | Three complete dictionaries and a `dir` switch for Arabic; no extra dependency. |
 | Infra | Docker Compose, nginx (TLS termination, reverse proxy), make | One command to run everything, one origin for HTTPS and WebSocket, matching what the evaluator runs. |
 
 ## Database Schema
 
-One PostgreSQL database, 15 tables, touched only through SQLAlchemy models and Alembic migrations.
+One PostgreSQL database, 17 tables, touched only through SQLAlchemy models and Alembic migrations.
 Every user-owned row cascades on user deletion.
 
 ```
@@ -179,9 +179,10 @@ USERS ─┬─ POSTS ──── COMMENTS ──┐
        │              └─ COMMENT_LIKES
        ├─ POST_LIKES (unique post+user)
        ├─ friendships (requester, receiver, status)
-       ├─ conversations ── conversation_participants ── messages
+       ├─ conversations ── conversation_participants ── messages ── message_reads
        ├─ notifications
        ├─ interview_sessions ── interview_questions ── interview_answers
+       ├─ API_KEYS (hashed public API keys)
        ├─ Reset_Pass (one row per user)
        └─ Account_Deletion_Codes (one row per user)
 ```
@@ -197,10 +198,12 @@ USERS ─┬─ POSTS ──── COMMENTS ──┐
 | `conversations` | `id`, `created_at`, `updated_at` |
 | `conversation_participants` | `conversation_id`, `user_id`, unique pair |
 | `messages` | `conversation_id`, `sender_id`, `content`, `is_read`, `created_at` |
+| `message_reads` | `message_id` → `messages`, `user_id` → `USERS`, `read_at` (per-user read receipts) |
 | `notifications` | `user_id`, `content`, `is_read`, `created_at` |
 | `interview_sessions` | `user_id`, `field`, `status` (`in_progress`/`passed`/`failed`), `started_at`, `finished_at` |
 | `interview_questions` | `session_id`, `question_text`, `order` |
 | `interview_answers` | `question_id` (unique), `answer_text`, `submitted_at` |
+| `API_KEYS` | `user_id` → `USERS`, `name`, `key_prefix`, `key_hash` (SHA-256), `last_used_at`, `created_at` |
 | `Reset_Pass`, `Account_Deletion_Codes` | `user_id` (unique), `hashed` one-time code, `expires_at`, `attempts` |
 
 ## Features List
@@ -227,7 +230,7 @@ USERS ─┬─ POSTS ──── COMMENTS ──┐
 
 ## Modules
 
-4 Major × 2 points + 10 Minor × 1 point = **18 points** (14 required, 4 points of margin).
+5 Major × 2 points + 10 Minor × 1 point = **20 points** (14 required, 6 points of margin).
 
 ### Major modules
 
@@ -237,6 +240,7 @@ USERS ─┬─ POSTS ──── COMMENTS ──┐
 | Allow users to interact with other users | 2 | A social network is defined by interaction, not by storage. | Chat conversations, profile pages, friends system (add/remove/list), likes and nested comments. | anel-men, ayoakouh, abrami |
 | Standard user management and authentication | 2 | Every other module depends on identity and a safe session. | Editable profile with avatar and default, bcrypt passwords, JWT + refresh cookie, token revocation, friends with online status. | abrami, melkess |
 | Complete LLM system interface | 2 | The knowledge gate is the concept of the project. | Backend-only Cloudflare Workers AI calls: question generation (3 distinct questions), evaluation with a strict JSON schema and prompt-injection-resistant system message, timeout and invalid-response handling, rate limits and retake cooldown. | ayoakouh |
+| Public API | 2 | Lets external scripts and tools consume and publish Verity content safely with scoped credentials. | Secured `/api/v1/posts` endpoints (`GET` list, `GET` single, `POST`, `PUT`, `DELETE`) authenticated via `X-API-Key` header, key management UI & `/api-keys` endpoints (SHA-256 hashed keys, prefix display, revocation), per-user rate limiting, interactive OpenAPI/Swagger docs at `/docs`, and API reference in `docs/PUBLIC_API_README.md`. | melkess |
 
 ### Minor modules
 
@@ -312,6 +316,9 @@ USERS ─┬─ POSTS ──── COMMENTS ──┐
   return 503, and grading quality depends on the model.
 - Online status is in-process state; running several backend instances would need a shared store.
 - Email codes require a working SMTP account; without one, verification and deletion emails fail.
-- Cross-browser support was verified manually on Chrome, Firefox and WebKit, not with an automated
-  matrix.
-
+- Cross-browser support was verified manually on Chrome, Firefox and Safari/WebKit, with the following browser-specific differences and workarounds:
+  - **Firefox (local TLS & WebSockets):** Firefox uses its own NSS certificate store rather than the OS trust store, so the local `mkcert` CA must be imported in Firefox (`Settings → Certificates → Authorities`) or accepted explicitly on `https://localhost:8443` before Socket.IO WebSocket upgrades succeed; otherwise Socket.IO falls back to HTTP long-polling.
+  - **Safari / WebKit (cookies & WebSockets on self-signed HTTPS):** Safari blocks `wss://` upgrades and `Secure` cookies on untrusted self-signed certificates until the root CA is marked "Always Trust" in macOS Keychain Access (see `docs/HTTPS_README.md`).
+  - **Safari / WebKit (clipboard & `crypto.randomUUID`):** `navigator.clipboard.writeText` requires a direct user gesture inside a secure context, and older WebKit builds lack `crypto.randomUUID` outside HTTPS; `MessagesPage` includes a fallback client-ID generator (`Date.now() + Math.random()`).
+  - **Firefox & Safari (RTL & Arabic typography):** Latin web fonts (`Inter`, `Newsreader`) lack Arabic glyphs, so `index.css` sets an explicit Arabic fallback stack on `html[dir="rtl"]` (`"Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", Arial, sans-serif`) and components use CSS logical properties (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`border-s`) for consistent mirroring across engines.
+f

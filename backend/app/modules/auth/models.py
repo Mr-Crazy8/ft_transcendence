@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from datetime import datetime, timezone
 from typing import Annotated
 from sqlalchemy import BigInteger,CheckConstraint,DateTime,ForeignKey,Index,JSON,String,Text,UniqueConstraint,func,select,text
-
+from uuid import uuid4
 
 class InterviewStatus(StrEnum):
     PASSED = "passed"
@@ -89,3 +89,15 @@ class AccountDeletionCode(Base):
     attempts: Mapped[int] = mapped_column(default=0)
 
 # class R
+
+class UserSession(Base):
+    __tablename__ = "User_Sessions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid4().hex)
+    user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
+    refresh_ver: Mapped[int] = mapped_column(default=0)
+    prev_ver: Mapped[int | None] = mapped_column(nullable=True)
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+    

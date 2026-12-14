@@ -41,7 +41,7 @@ function updateUserOnline(userId: number, online: boolean) {
 export function startPresence(currentUserId: number): () => void {
     let active = true
 
-    socketManager.connect()
+    socketManager.connect(currentUserId)
 
     const handleSnapshot = (payload: { online_user_ids?: unknown }) => {
         if (!active || !Array.isArray(payload?.online_user_ids)) return
@@ -86,7 +86,9 @@ export function startPresence(currentUserId: number): () => void {
         socketManager.off('presence:snapshot', handleSnapshot)
         socketManager.off('presence:update', handleUpdate)
         socketManager.off('connect', handleConnect)
-        socketManager.disconnect()
+        // Deferred: StrictMode runs this cleanup and then startPresence again at
+        // once, and the second connect() cancels it (no half-open socket closed).
+        socketManager.release()
         onlineUserIds = new Set<number>()
         emitChange()
     }

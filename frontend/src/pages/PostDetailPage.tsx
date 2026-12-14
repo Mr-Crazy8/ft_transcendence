@@ -25,6 +25,8 @@ import { getInitials } from "../utils/initials";
 import type { Post } from "../types/posts";
 import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
+import ReadingProgressBar from "../components/ui/ReadingProgressBar";
+import { PostDetailSkeleton } from "../components/ui/Skeleton";
 
 function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode {
     void _parentId;
@@ -40,12 +42,20 @@ export default function PostDetailPage() {
     const authUser = useAuth();
     const { isFailed } = useInterviewCooldown();
 
+    const validPostId =
+        postId !== undefined && Number.isSafeInteger(postId) && postId >= 1 && postId <= 2_147_483_647
+            ? postId
+            : null;
     const [post, setPost] = useState<Post | null>(null);
     const [comments, setComments] = useState<CommentNode[]>([]);
     const [sort, setSort] = useState<CommentSort>("insightful");
-    const [loading, setLoading] = useState(postId !== undefined);
-    const [error, setError] = useState<string | null>(null);
-    const [notFound, setNotFound] = useState(postId === undefined);
+    const [fetchedId, setFetchedId] = useState<number | null>(null);
+    const [fetchError, setFetchError] = useState<string | null>(null);
+    const [fetchNotFound, setFetchNotFound] = useState(false);
+
+    const loading = validPostId !== null && fetchedId !== validPostId;
+    const notFound = validPostId === null || (fetchedId === validPostId && fetchNotFound);
+    const error = validPostId !== null && fetchedId === validPostId ? fetchError : null;
 
     const currentUser: Author | null = useMemo(
         () =>
@@ -66,42 +76,36 @@ export default function PostDetailPage() {
     const totalCount = useMemo(() => countComments(comments), [comments]);
 
     useEffect(() => {
-        if (postId === undefined || !Number.isSafeInteger(postId) || postId < 1 || postId > 2_147_483_647) {
-            setNotFound(true);
-            setError(null);
-            setLoading(false);
+        if (validPostId === null) {
             return;
         }
         let cancelled = false;
-        setLoading(true);
-        setNotFound(false);
-        setError(null);
 
-        Promise.all([postApi.get(postId), postApi.comments(postId)])
+        Promise.all([postApi.get(validPostId), postApi.comments(validPostId)])
             .then(([apiPost, apiComments]) => {
                 if (cancelled) return;
                 setPost(apiPostToPost(apiPost));
                 setComments(buildTree(apiComments.map(apiCommentToFlat)));
-                setError(null);
-                setNotFound(false);
+                setFetchError(null);
+                setFetchNotFound(false);
             })
             .catch((err) => {
                 if (cancelled) return;
                 if (err instanceof ApiError && err.status === 404) {
-                    setNotFound(true);
-                    setError(null);
+                    setFetchNotFound(true);
+                    setFetchError(null);
                 } else {
-                    setError(err instanceof Error ? err.message : t("Failed to load post"));
+                    setFetchError(err instanceof Error ? err.message : t("Failed to load post"));
                 }
             })
             .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) setFetchedId(validPostId);
             });
 
         return () => {
             cancelled = true;
         };
-    }, [postId]);
+    }, [validPostId, t]);
 
     useEffect(() => {
         if (loading || !post || hash !== "#comments") return;
@@ -149,7 +153,7 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">{t("Loading post...")}</p></section>;
+    if (loading) return <PostDetailSkeleton />;
     if (notFound) {
         return (
             <NotFoundPage
@@ -171,6 +175,8 @@ export default function PostDetailPage() {
     const isOwner = authUser?.id === post.author.id;
 
     return (
+        <>
+        <ReadingProgressBar />
         <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
                 <div className="flex items-center justify-between gap-4">
@@ -190,6 +196,7 @@ export default function PostDetailPage() {
                 <AuthorBlock
                     authorId={post.author.id}
                     avatarInitials={post.author.initials}
+                    avatarUrl={post.author.avatarUrl}
                     name={post.author.name}
                     role={post.author.role}
                     verified={post.author.verified}
@@ -214,5 +221,6 @@ export default function PostDetailPage() {
                 onDelete={handleDelete}
             />
         </section>
+        </>
     );
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/api'
 import { apiError } from '../../api/functions'
+import { getLocale } from '../../api/datetime'
 import { useI18n } from '../../i18n'
 
 type ApiKeyItem = {
@@ -26,10 +27,14 @@ const inputBase =
   'bg-bg-surface text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors'
 
 const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString() : null
+  iso ? new Date(iso).toLocaleDateString(getLocale()) : null
 
 export default function ApiKeysSection() {
   const { t } = useI18n()
+  const tRef = useRef(t)
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
   const [keys, setKeys] = useState<ApiKeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -47,12 +52,12 @@ export default function ApiKeysSection() {
         const body = await res.json().catch(() => [])
         if (!active) return
         if (!res.ok) {
-          setMsg({ type: 'err', text: apiError(body, t('Failed to load API keys.')) })
+          setMsg({ type: 'err', text: apiError(body, tRef.current('Failed to load API keys.')) })
           return
         }
         setKeys(Array.isArray(body) ? body : [])
       } catch {
-        if (active) setMsg({ type: 'err', text: t('server down try later') })
+        if (active) setMsg({ type: 'err', text: tRef.current('server down try later') })
       } finally {
         if (active) setLoading(false)
       }
@@ -62,7 +67,7 @@ export default function ApiKeysSection() {
       active = false
       setCreatedKey(null)
     }
-  }, [t])
+  }, [])
 
   const createKey = async (e: FormEvent) => {
     e.preventDefault()

@@ -33,7 +33,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from databases import Base, get_db  # noqa: E402
 from rate_limit import limiter  # noqa: E402
-from modules.auth.models import InterviewStatus, user as User  # noqa: E402
+from modules.auth.models import InterviewStatus, UserSession, user as User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, get_optional_user  # noqa: E402
 from modules.auth.totp import (  # noqa: E402
@@ -49,6 +49,7 @@ from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E4
 from modules.posts.router import router as posts_router  # noqa: E402
 from modules.public_api.dependencies import (  # noqa: E402
     MAX_API_KEYS_PER_USER,
+    generate_api_key,
     public_api_limiter,
     rate_limit_by_api_key,
 )
@@ -59,6 +60,7 @@ from modules.public_api.router import keys_router, public_router  # noqa: E402
 def _create_sqlite_schema(engine):
     tables = [
         User.__table__,
+        UserSession.__table__,
         Post.__table__,
         PostLike.__table__,
         Comment.__table__,
@@ -177,10 +179,22 @@ class AmineSecurityFixesTests(unittest.TestCase):
             )
             self.assertEqual(rest_resp.status_code, 403)
 
-            key = self._make_api_key(blocked_user, name=f"key-{blocked_user.username}")
+            create_key_resp = self.client.post("/api-keys", json={"name": f"key-{blocked_user.username}"})
+            self.assertEqual(create_key_resp.status_code, 403)
+
+            raw_key, key_prefix, key_hash = generate_api_key()
+            self.db.add(
+                ApiKey(
+                    user_id=blocked_user.id,
+                    name=f"key-{blocked_user.username}",
+                    key_prefix=key_prefix,
+                    key_hash=key_hash,
+                )
+            )
+            self.db.commit()
             pub_resp = self.client.post(
                 "/api/v1/posts",
-                headers={"X-API-Key": key},
+                headers={"X-API-Key": raw_key},
                 json={"content": "This is a valid post length over ten chars"},
             )
             self.assertEqual(pub_resp.status_code, 403)
@@ -321,7 +335,7 @@ class AmineSecurityFixesTests(unittest.TestCase):
         # GET /auth/users/{username} hides online status for non-friend, shows for friend
         stranger_prof = self.client.get(f"/auth/users/{self.stranger.username}")
         self.assertEqual(stranger_prof.status_code, 200)
-        self.assertFalse(stranger_prof.json()["is_online"])
+        self.assertIsNone(stranger_prof.json()["is_online"])
 
         friend_prof = self.client.get(f"/auth/users/{self.unverified.username}")
         self.assertEqual(friend_prof.status_code, 200)

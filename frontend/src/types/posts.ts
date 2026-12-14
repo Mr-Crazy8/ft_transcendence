@@ -10,6 +10,7 @@ export interface PostAuthor {
     initials: string
     role: string
     verified: boolean
+    avatarUrl?: string | null
 }
 
 
