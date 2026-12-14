@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request
 from rate_limit import limiter
 from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
@@ -51,7 +51,7 @@ async def create_post(request: Request, payload: post_content, current_user: use
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
-    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} created a new post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} created a new post")
     return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
@@ -71,7 +71,7 @@ def get_post(post_id: PositiveId, db: Session = Depends(get_db)):
     return serialize_post(db, post)
 
 @router.get("/user/{username}", response_model=list[post_response])
-def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0, le=MAX_OFFSET)):
+def list_own_posts(username: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$"), db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0, le=MAX_OFFSET)):
     author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User no found")
@@ -90,7 +90,7 @@ async def delete_posts(request: Request, post_id: PositiveId, current_user: user
         raise HTTPException(status_code=403, detail="Error")
     db.delete(post)
     db.commit()
-    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
 @limiter.limit("20/minute")
@@ -111,7 +111,7 @@ async def edit_post(request: Request, payload: post_content, post_id: PositiveId
     post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
-    await notify_users(db, _accepted_friend_ids(db, current_user.id), f"{current_user.username} updated a post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} updated a post")
     return serialize_post(db, post)
 
 

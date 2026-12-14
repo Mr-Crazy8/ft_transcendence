@@ -86,6 +86,7 @@ export default function RegisterCom() {
             placeholder="you@example.com"
             autoComplete="email"
             required
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
           />
 
           <AuthInput
@@ -98,6 +99,7 @@ export default function RegisterCom() {
             autoComplete="new-password"
             required
             minLength={8}
+            maxLength={72}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
@@ -112,6 +114,7 @@ export default function RegisterCom() {
             autoComplete="new-password"
             required
             minLength={8}
+            maxLength={72}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />

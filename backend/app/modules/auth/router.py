@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
+from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header, Query, Path as ApiPath
 from databases import get_db
 from modules.auth.schemas import (
     user_create,
@@ -432,7 +432,7 @@ def oauth_login():
     return resp
 
 @router.get("/google/callback")
-def oath_callback(code: str | None = None, state: str | None = None, oauth_state: str | None = Cookie(None), oauth_verifier: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
+def oath_callback(code: str | None = Query(None, max_length=512), state: str | None = Query(None, max_length=512), oauth_state: str | None = Cookie(None), oauth_verifier: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
     if error or not code or not state:
         return oauth_fail("oauth_cancelled")
     if not oauth_state or not secrets.compare_digest(oauth_state, state) or not oauth_verifier:
@@ -632,7 +632,7 @@ def add_avat(request: Request, file: UploadFile = File(...), current_user: user 
 
 @router.get("/users/{username}")
 def get_public_profile(
-    username: str,
+    username: str = ApiPath(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$") ,
     current_user: user | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):

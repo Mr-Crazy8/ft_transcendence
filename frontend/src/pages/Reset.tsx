@@ -197,6 +197,7 @@ export default function ResetPass() {
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   required
                   minLength={8}
+                  maxLength={72}
                   autoComplete="new-password"
                   visible={showPassword}
                   onToggleVisibility={() => setShowPassword((prev) => !prev)}
@@ -214,6 +215,7 @@ export default function ResetPass() {
                   onChange={(e) => setForm({ ...form, verifyPassword: e.target.value })}
                   required
                   minLength={8}
+                  maxLength={72}
                   autoComplete="new-password"
                   visible={showPassword}
                   onToggleVisibility={() => setShowPassword((prev) => !prev)}

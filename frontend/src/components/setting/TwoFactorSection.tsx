@@ -305,6 +305,7 @@ export default function TwoFactorSection({
                   value={disablePassword}
                   onChange={(e) => setDisablePassword(e.target.value)}
                   required
+                  maxLength={72}
                   className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
                 />
               </div>

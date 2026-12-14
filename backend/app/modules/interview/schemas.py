@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from validation import MAX_INT32, reject_nul_bytes
 
 class OrderLine(BaseModel):
@@ -15,7 +15,14 @@ class StartSessionRequest(BaseModel):
         "Business & Strategy",
     ]
     question_number: int = Field(default=1, ge=1, le=3)
-    previous_questions: list[str] = Field(default_factory=list, max_length=2)
+    previous_questions: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=2)
+
+    @field_validator("previous_questions")
+    @classmethod
+    def _no_nul(cls, v: list[str]) -> list[str]:
+        for item in v:
+            reject_nul_bytes(item, "Previous question")
+        return v
     session_id: int | None = Field(default=None, gt=0)
 
 class SubmitAnswerRequest(BaseModel):

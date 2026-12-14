@@ -57,6 +57,7 @@ export default function CreatePostEditor({
           }}
           rows={1}
           value={title}
+          maxLength={120}
           onChange={(e) => {
             autoResize(e.currentTarget);
             onTitleChange(e.target.value);

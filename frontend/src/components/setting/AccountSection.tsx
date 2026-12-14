@@ -123,6 +123,7 @@ export default function AccountSection({
             required
             minLength={3}
             maxLength={20}
+            pattern="[A-Za-z0-9_-]+"
             className={`flex-1 min-w-0 w-full ${inputBase}`}
           />
           <button
@@ -152,7 +153,7 @@ export default function AccountSection({
         </div>
         <textarea
           value={newBio}
-          onChange={(e) => setNewBio(e.target.value)}
+          onChange={(e) => setNewBio(e.target.value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''))}
           maxLength={300}
           rows={3}
           placeholder={t('Tell others a bit about yourself...')}
@@ -191,6 +192,7 @@ export default function AccountSection({
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="current-password"
           className={`w-full ${inputBase}`}
         />
@@ -200,6 +202,7 @@ export default function AccountSection({
           onChange={(e) => setNewPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="new-password"
           visible={showNewPassword}
           onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
@@ -211,6 +214,7 @@ export default function AccountSection({
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="new-password"
           visible={showNewPassword}
           onToggleVisibility={() => setShowNewPassword((prev) => !prev)}

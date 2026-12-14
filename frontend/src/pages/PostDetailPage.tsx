@@ -64,6 +64,11 @@ export default function PostDetailPage() {
 
     useEffect(() => {
         if (postId === undefined) return;
+        if (!Number.isSafeInteger(postId) || postId < 1 || postId > 2_147_483_647) {
+            setError(t("Post not found"));
+            setLoading(false);
+            return;
+        }
         let cancelled = false;
 
         Promise.all([postApi.get(postId), postApi.comments(postId)])

@@ -201,6 +201,7 @@ export default function LoginCom() {
             placeholder="email@example.com"
             autoComplete="email"
             required
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
           />
 
           <AuthInput
@@ -213,6 +214,7 @@ export default function LoginCom() {
             autoComplete="current-password"
             required
             minLength={8}
+            maxLength={72}
           />
 
           {error && (
