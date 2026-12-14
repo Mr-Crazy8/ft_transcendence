@@ -21,6 +21,7 @@ class post_content(BaseModel):
 class author_public(BaseModel):
     id: int
     username: str
+    avatar_url: str | None = None
     expertise: str | None = None
     model_config = {"from_attributes": True}
     verified: bool = False
@@ -34,6 +35,7 @@ class post_response(BaseModel):
     author: author_public
     like_count: int = 0
     comment_count: int = 0
+    liked_by_me: bool = False
     model_config = {"from_attributes": True}
 
 

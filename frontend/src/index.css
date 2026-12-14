@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* Verity logo brand palette */
@@ -49,8 +50,8 @@ html.dark {
   --color-border-strong: #3F404E;
 
   --color-text-primary: #F4F4F7;
-  --color-text-secondary: #9E9EA7;
-  --color-text-muted: #5D5E6B;
+  --color-text-secondary: #A5A6B2;
+  --color-text-muted: #8A8B9A;
   --color-text-light: #C4C9D5;
 
   --color-danger: #EA5A65;

@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useI18n } from "../../i18n";
 
 interface CreatePostTopBarProps {
   topic?: string;
@@ -24,6 +25,7 @@ export default function CreatePostTopBar({
   submittingLabel = "Publishing...",
   submitDisabled = false,
 }: CreatePostTopBarProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const handleBack = onBack ?? (() => navigate("/feed"));
 
@@ -32,12 +34,12 @@ export default function CreatePostTopBar({
       <button
         type="button"
         onClick={handleBack}
-        className="text-xs font-medium -text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
+        className="text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
       >
         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
         </svg>
-        {backLabel}
+        {t(backLabel)}
       </button>
 
       <div className="flex items-center gap-2.5">
@@ -47,10 +49,10 @@ export default function CreatePostTopBar({
           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             preview
               ? "bg-bg-elevated text-text-primary border border-border-subtle"
-              : "-text-secondary hover:text-text-primary hover:bg-bg-surface"
+              : "text-text-secondary hover:text-text-primary hover:bg-bg-surface"
           }`}
         >
-          {preview ? "Back to editor" : "Preview"}
+          {preview ? t("Back to editor") : t("Preview")}
         </button>
 
         <button
@@ -59,7 +61,7 @@ export default function CreatePostTopBar({
           onClick={onPublish}
           className="bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors shadow-sm cursor-pointer"
         >
-          {submitting ? submittingLabel : submitLabel}
+          {submitting ? t(submittingLabel) : t(submitLabel)}
         </button>
       </div>
     </div>

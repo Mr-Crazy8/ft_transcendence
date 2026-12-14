@@ -15,15 +15,24 @@ export default function TopNavbar() {
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
 
-    // Close the menu when clicking anywhere outside of it
+    // Close the menu when clicking outside or pressing Escape
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
                 setMenuOpen(false)
             }
         }
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setMenuOpen(false)
+            }
+        }
         document.addEventListener("mousedown", handleClickOutside)
-        return () => document.removeEventListener("mousedown", handleClickOutside)
+        document.addEventListener("keydown", handleKeyDown)
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside)
+            document.removeEventListener("keydown", handleKeyDown)
+        }
     }, [])
 
     const handleLogout = () => void logout()
@@ -69,14 +78,14 @@ export default function TopNavbar() {
                 fillOpacity="0.18"
               />
             </svg>
-            <span>Verity</span>
+            <span className="hidden sm:inline">Verity</span>
           </Link>
 
             {/* Global Search */}
             <SearchBar />
 
             {/* Avatar and Dropdown */}
-            <div className="flex items-center gap-x-2.5 sm:gap-x-5 relative shrink-0" ref={menuRef}>
+            <div className="flex items-center gap-x-1.5 sm:gap-x-5 relative shrink-0" ref={menuRef}>
 
                 <ThemeToggle />
                 <LanguageToggle />
@@ -87,8 +96,12 @@ export default function TopNavbar() {
                     className="w-8 h-8 rounded-full bg-bg-elevated animate-pulse"
                 />
                 ): user ? (<button
+                        type="button"
                         onClick={() => setMenuOpen(!menuOpen)}
-                        className="focus:outline-none rounded-full ring-2 ring-transparent hover:ring-brand transition-all"
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        aria-label={t('Account menu')}
+                        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-full ring-2 ring-transparent hover:ring-brand transition-all cursor-pointer"
                     >
                         <Avatar name={user?.username} src={user?.avatar_url} size="w-8 h-8" />
                     </button>) : null
@@ -96,7 +109,7 @@ export default function TopNavbar() {
 
                 {/* The Dropdown Menu */}
                 {menuOpen && user && (
-                    <div className="absolute top-12 end-0 w-48 bg-bg-surface border border-border-subtle rounded-md shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div role="menu" className="absolute top-12 end-0 w-48 bg-bg-surface border border-border-subtle rounded-md shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
 
                         {/* User Info Header */}
                         <div className="px-4 py-2 border-b border-border-subtle">

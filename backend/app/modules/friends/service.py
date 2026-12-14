@@ -143,7 +143,7 @@ def send_request(db: Session, requester_id: int, receiver_id: int) -> Friendship
             row.requester_id = requester_id
             row.status = "pending"
         else:
-            raise HTTPException(status.HTTP_409_CONFLICT, "unsupported frinedship state")
+            raise HTTPException(status.HTTP_409_CONFLICT, "unsupported friendship state")
         _saved_response(db, row)    
     return row
 

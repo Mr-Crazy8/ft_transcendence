@@ -25,7 +25,7 @@ services:
     volumes:
       - ./backend/app:/app
       - ./backend/tests:/tests
-    command: sh -c "alembic upgrade head && uvicorn main:socket_app --host 127.0.0.1 --port 8000 --reload --proxy-headers --forwarded-allow-ips='*'"
+    command: sh -c "alembic upgrade head && uvicorn main:socket_app --host 127.0.0.1 --port 8000 --reload --proxy-headers --forwarded-allow-ips='127.0.0.1'"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=2)"]
       interval: 2s

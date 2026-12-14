@@ -11,7 +11,7 @@ This guide walks you through implementing the **Major: Public API** module in `b
 3. **Pydantic Schemas** (with OpenAPI descriptions & examples for `/docs`).
 4. **Routers**:
    - **Key Management (`/api-keys`)** — JWT-protected so logged-in users can create, list, and revoke their own keys.
-   - **Public API (`/api/posts`)** — API-key-protected, rate-limited, with 5 endpoints (`GET` list, `GET` single, `POST`, `PUT`, `DELETE`).
+   - **Public API (`/api/v1/posts`)** — API-key-protected, rate-limited, with 5 endpoints (`GET` list, `GET` single, `POST`, `PUT`, `DELETE`).
 5. **App Registration** in `backend/app/main.py`.
 
 ---
@@ -324,7 +324,7 @@ def revoke_api_key(
 
 
 # 2) Public API routes (API-key authenticated + rate-limited)
-public_router = APIRouter(prefix="/api", tags=["Public API"])
+public_router = APIRouter(prefix="/api/v1", tags=["Public API"])
 
 
 @public_router.get(
@@ -460,8 +460,8 @@ from modules.public_api.router import keys_router, public_router
 2. Add OpenAPI metadata to `FastAPI(...)` for cleaner documentation:
 ```python
 app = FastAPI(
-    title="FD Transcendence API",
-    description="Includes a secured Public API under `/api/*` authenticated via `X-API-Key`.",
+    title="Verity API",
+    description="Verity platform API, including the secured Public API under `/api/v1/*` authenticated via `X-API-Key`.",
     version="1.0.0",
 )
 ```
@@ -485,11 +485,11 @@ uvicorn main:app --reload --port 8000
 ```
 
 ### 1. Check Documentation
-Open `http://localhost:8000/docs` and verify the **API Keys** and **Public API** sections appear with all 5 `/api/posts` endpoints.
+Open `https://localhost:8443/docs` and verify the **API Keys** and **Public API** sections appear with all 5 `/api/v1/posts` endpoints.
 
 ### 2. Generate an API Key (using your JWT from login)
 ```bash
-curl -X POST http://localhost:8000/api-keys \
+curl -k -X POST https://localhost:8443/api-keys \
   -H "Authorization: Bearer <YOUR_JWT_ACCESS_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{"name": "test-key"}'
@@ -501,30 +501,30 @@ Copy the returned `api_key` (e.g. `fdt_...`).
 API_KEY="fdt_your_copied_key"
 
 # 1. Unauthorized check (should return 401)
-curl -i http://localhost:8000/api/posts
+curl -k -i https://localhost:8443/api/v1/posts
 
-# 2. POST /api/posts (should return 201)
-curl -X POST http://localhost:8000/api/posts \
+# 2. POST /api/v1/posts (should return 201)
+curl -k -X POST https://localhost:8443/api/v1/posts \
   -H "X-API-Key: $API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Hello from the Public API!"}'
 
-# 3. GET /api/posts (should return 200)
-curl -H "X-API-Key: $API_KEY" http://localhost:8000/api/posts
+# 3. GET /api/v1/posts (should return 200)
+curl -k -H "X-API-Key: $API_KEY" https://localhost:8443/api/v1/posts
 
-# 4. GET /api/posts/1 (should return 200)
-curl -H "X-API-Key: $API_KEY" http://localhost:8000/api/posts/1
+# 4. GET /api/v1/posts/1 (should return 200)
+curl -k -H "X-API-Key: $API_KEY" https://localhost:8443/api/v1/posts/1
 
-# 5. PUT /api/posts/1 (should return 200 for your post, 403 for someone else's)
-curl -X PUT http://localhost:8000/api/posts/1 \
+# 5. PUT /api/v1/posts/1 (should return 200 for your post, 403 for someone else's)
+curl -k -X PUT https://localhost:8443/api/v1/posts/1 \
   -H "X-API-Key: $API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Edited via Public API"}'
 
-# 6. DELETE /api/posts/1 (should return 204 for your post, 403 for someone else's)
-curl -i -X DELETE -H "X-API-Key: $API_KEY" http://localhost:8000/api/posts/1
+# 6. DELETE /api/v1/posts/1 (should return 204 for your post, 403 for someone else's)
+curl -k -i -X DELETE -H "X-API-Key: $API_KEY" https://localhost:8443/api/v1/posts/1
 ```
 
 ### 4. Test Rate Limiting & Key Revocation
-- Hit `GET /api/posts` > 60 times in a minute → verify you receive `429 Too Many Requests`.
+- Hit `GET /api/v1/posts` > 60 times in a minute → verify you receive `429 Too Many Requests`.
 - Revoke the key with `DELETE /api-keys/{key_id}` (using JWT) → verify subsequent `curl` calls with that key return `401 Unauthorized`.

@@ -27,6 +27,18 @@ const ar: Record<string, string> = {
   'Privacy Policy': 'سياسة الخصوصية',
   'Terms of Service': 'شروط الخدمة',
   'Legal': 'قانوني',
+  'Account menu': 'قائمة الحساب',
+  'Primary navigation': 'التنقل الرئيسي',
+  'Draft restored': 'تمت استعادة المسودة',
+  'Draft saved': 'تم حفظ المسودة',
+  'Clear': 'مسح',
+  'Post published.': 'تم نشر المقال.',
+  'Post deleted.': 'تم حذف المقال.',
+  'Friend request sent.': 'تم إرسال طلب الصداقة.',
+  'Try another topic or view all posts.': 'جرّب موضوعًا آخر أو اعرض جميع المنشورات.',
+  'Check back soon for new writing from verified members.': 'عد قريبًا لقراءة مقالات جديدة من الأعضاء الموثّقين.',
+  'Dismiss notification': 'إغلاق الإشعار',
+  'Loading post': 'جارٍ تحميل المنشور',
   'Last updated: {date}': 'آخر تحديث: {date}',
   'Knowledge deserves better.': 'المعرفة تستحق الأفضل.',
 
@@ -112,6 +124,8 @@ const ar: Record<string, string> = {
   'Create Account': 'إنشاء الحساب',
   'Start with your email. Your expertise interview comes next.':
     'ابدأ ببريدك الإلكتروني. تأتي مقابلة الخبرة بعد ذلك.',
+  'By registering, you agree to our': 'بالتسجيل، فإنك توافق على',
+  'and our': 'و',
   'Passwords do not match.': 'كلمتا المرور غير متطابقتين.',
   'Registration failed. Please try again.': 'فشل التسجيل. حاول مرة أخرى.',
   'Cannot reach the server. Is the backend running?': 'تعذّر الوصول إلى الخادم. هل الخادم يعمل؟',
@@ -178,7 +192,7 @@ const ar: Record<string, string> = {
   'Discussion': 'النقاش',
   '{n} comments': '{n} تعليقات',
   'Sort by:': 'ترتيب حسب:',
-  'Most insightfull': 'الأكثر إفادة',
+  'Most insightful': 'الأكثر إفادة',
   'Reply': 'رد',
   'Write a comment...': 'اكتب تعليقاً...',
   'Contribute': 'ساهم',
@@ -607,6 +621,12 @@ const ar: Record<string, string> = {
   'Page not found': 'الصفحة غير موجودة',
   'The page you are looking for does not exist or may have been moved.':
     'الصفحة التي تبحث عنها غير موجودة أو ربما تم نقلها.',
+  'Post not found': 'المنشور غير موجود',
+  'The post you are looking for does not exist or may have been deleted.':
+    'المنشور الذي تبحث عنه غير موجود أو ربما تم حذفه.',
+  'Profile not found': 'الملف الشخصي غير موجود',
+  'The profile you are looking for does not exist or may have been removed.':
+    'الملف الشخصي الذي تبحث عنه غير موجود أو ربما تم حذفه.',
   'Go to Feed': 'الذهاب إلى الرئيسية',
   'Go Back': 'العودة',
 
@@ -742,6 +762,232 @@ const ar: Record<string, string> = {
   'Input should be a valid string': 'يجب أن يكون الإدخال نصاً صالحاً',
   'Input should be a valid integer': 'يجب أن يكون الإدخال رقماً صحيحاً',
   'Input should be greater than 0': 'يجب أن تكون القيمة أكبر من 0',
+  // Notifications
+  'liked your post': 'أعجب بمنشورك',
+  'commented on your post': 'علّق على منشورك',
+  'replied to your comment': 'ردّ على تعليقك',
+  'edited a comment on your post': 'عدّل تعليقاً على منشورك',
+  'edited a reply to your comment': 'عدّل رداً على تعليقك',
+  'deleted a comment on your post': 'حذف تعليقاً على منشورك',
+  'deleted a reply to your comment': 'حذف رداً على تعليقك',
+  'liked your comment': 'أعجب بتعليقك',
+  'created a new post': 'نشر منشوراً جديداً',
+  'updated a post': 'حدّث منشوراً',
+  'deleted a post': 'حذف منشوراً',
+  'sent you a friend request': 'أرسل لك طلب صداقة',
+  'accepted your friend request': 'قبل طلب صداقتك',
+  'declined your friend request': 'رفض طلب صداقتك',
+  'canceled their friend request': 'ألغى طلب صداقته',
+  'removed you from their friends': 'أزالك من قائمة أصدقائه',
+  // Interview
+  'AI Expertise Interview': 'مقابلة التحقق بالذكاء الاصطناعي',
+  'Loading interview...': 'جارٍ تحميل المقابلة...',
+  'You will be asked 3 tailored questions based on your area of expertise. Answer each question to continue.':
+    'ستُطرح عليك 3 أسئلة مخصصة بناءً على مجال خبرتك. أجب عن كل سؤال للمتابعة.',
+  'Your answer': 'إجابتك',
+  'Type your answer here': 'اكتب إجابتك هنا',
+  'Start Interview': 'بدء المقابلة',
+  'Generating question...': 'جارٍ توليد السؤال...',
+  'Retry question': 'إعادة المحاولة',
+  'Submit Answer': 'إرسال الإجابة',
+  'Finish Interview': 'إنهاء المقابلة',
+  'Submit Interview': 'إرسال المقابلة',
+  'Interview complete.': 'اكتملت المقابلة.',
+  'Practice complete': 'اكتمل التدريب',
+  'AI evaluation: passed.': 'تقييم الذكاء الاصطناعي: ناجح.',
+  'AI evaluation: not passed.': 'تقييم الذكاء الاصطناعي: لم ينجح.',
+  'Your answers are saved. The AI grade is unavailable.': 'تم حفظ إجاباتك. تقييم الذكاء الاصطناعي غير متاح حالياً.',
+  'Could not refresh your account. Please try again.': 'تعذّر تحديث حسابك. يرجى المحاولة مرة أخرى.',
+  'Opening feed...': 'جارٍ فتح الخلاصة...',
+  'Continue to feed': 'المتابعة إلى الخلاصة',
+  'Interview - Question {current} of {total}': 'المقابلة - السؤال {current} من {total}',
+  'Too many requests. Please try again shortly.': 'طلبات كثيرة جداً. يرجى المحاولة مجدداً بعد قليل.',
+  'Could not save your answer.': 'تعذّر حفظ إجابتك.',
+  // Comments & Post Editor
+  '{count} comments': '{count} تعليقات',
+  'No comments yet. Start the discussion.': 'لا توجد تعليقات بعد. ابدأ النقاش.',
+  'Posting...': 'جارٍ النشر...',
+  'Post reply': 'نشر الرد',
+  'Write a comment': 'اكتب تعليقاً',
+  'Edit comment': 'تعديل التعليق',
+  'Edit your comment...': 'عدّل تعليقك...',
+  'Reply to {name}...': 'الرد على {name}...',
+  'Reply to {name}': 'الرد على {name}',
+  'Share your perspective, operational failure modes, or trade-offs...': 'شارك وجهة نظرك أو خبراتك أو تحليلك...',
+  'Comment by {name}': 'تعليق من {name}',
+  'Author': 'الكاتب',
+  'Replying to': 'رداً على',
+  'More options': 'المزيد من الخيارات',
+  'Confirm delete': 'تأكيد الحذف',
+  'Show {count} reply': 'عرض رد واحد',
+  'Show {count} replies': 'عرض {count} ردود',
+  'Hide {count} reply': 'إخفاء رد واحد',
+  'Hide {count} replies': 'إخفاء {count} ردود',
+  'Show {count} more reply': 'عرض رد إضافي واحد',
+  'Show {count} more replies': 'عرض {count} ردود إضافية',
+  'Formatting options': 'خيارات التنسيق',
+  'Bold': 'عريض',
+  'Italic': 'مائل',
+  'Insert link': 'إدراج رابط',
+  'Code': 'كود',
+  'Inline code': 'كود مضمّن',
+  'Add heading': 'إضافة عنوان',
+  'Blockquote': 'اقتباس',
+  'Add quote': 'إضافة اقتباس',
+  'Paragraph': 'فقرة',
+  'Add paragraph': 'إضافة فقرة',
+  'Give your idea a title...': 'امنح فكرتك عنواناً...',
+  'Share an insight, challenge an assumption, or explain something only experience could teach you...':
+    'شارك فكرة أو تحدّ افتراضاً أو اشرح شيئاً علّمتك إياه الخبرة...',
+  'Continue writing...': 'تابع الكتابة...',
+  'Section heading...': 'عنوان القسم...',
+  'Remove block': 'إزالة الكتلة',
+  'Back to editor': 'العودة إلى المحرر',
+  'Draft': 'مسودة',
+  'Verified Expert': 'خبير موثّق',
+  'Anonymous': 'مجهول',
+  'Revoke API key "{name}"?': 'هل تريد إلغاء مفتاح API "{name}"؟',
+  "You don't have permission to edit this post.": 'ليس لديك صلاحية لتعديل هذا المنشور.',
+  'View post': 'عرض المنشور',
+  '3–20 characters: letters, numbers, underscores, or hyphens.': '3–20 حرفاً: أحرف أو أرقام أو شرطات سفلية أو واصلات.',
+  'Last updated: 8 December 2026': 'آخر تحديث: 8 ديسمبر 2026',
+  '1. Data we collect': '1. البيانات التي نجمعها',
+  '2. How we use your data': '2. كيف نستخدم بياناتك',
+  '3. Cookies and local storage': '3. ملفات تعريف الارتباط والتخزين المحلي',
+  '4. Third-party services': '4. خدمات الطرف الثالث',
+  '5. Retention and deletion': '5. الاحتفاظ بالبيانات وحذفها',
+  '6. Your choices and rights': '6. خياراتك وحقوقك',
+  '7. Security': '7. الأمان',
+  '8. Children': '8. الأطفال',
+  '9. Changes to this policy': '9. التغييرات على هذه السياسة',
+  '10. Contact': '10. التواصل',
+  '1. Acceptance': '1. القبول',
+  '2. The service': '2. الخدمة',
+  '3. Your account': '3. حسابك',
+  '4. Acceptable use': '4. الاستخدام المقبول',
+  '5. Your content': '5. محتواك',
+  '6. Verification interview and badge': '6. مقابلة التحقق والشارة',
+  '7. Third-party services': '7. خدمات الطرف الثالث',
+  '8. Termination': '8. إنهاء الحساب',
+  '9. Disclaimers': '9. إخلاء المسؤولية',
+  '10. Limitation of liability': '10. تحديد المسؤولية',
+  '11. Changes': '11. التغييرات',
+  '12. Contact': '12. التواصل',
+
+  // Additional UI, editor, discussion, interview & legal strings
+  'Save changes': 'حفظ التغييرات',
+  'Newest': 'الأحدث',
+  'Oldest': 'الأقدم',
+  'Author first': 'الكاتب أولاً',
+  'Avatar for {name}': 'صورة {name}',
+  'Back': 'رجوع',
+  'Guest': 'زائر',
+  'Pagination': 'ترقيم الصفحات',
+  'Notifications pagination': 'ترقيم صفحات الإشعارات',
+  'Footer navigation': 'تنقل التذييل',
+  'Main navigation': 'التنقل الرئيسي',
+  'Verified author': 'كاتب موثّق',
+  'bold text': 'نص عريض',
+  'italic text': 'نص مائل',
+  'code': 'شيفرة',
+  'link text': 'نص الرابط',
+  'comment': 'التعليق',
+  'Like comment by {name} ({count} likes)': 'الإعجاب بتعليق {name} ({count} إعجابات)',
+  'Unlike comment by {name} ({count} likes)': 'إلغاء الإعجاب بتعليق {name} ({count} إعجابات)',
+  'Interview Submitted': 'تم إرسال المقابلة',
+  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
+    'شكراً لإكمال المقابلة. سنراجع إجاباتك ونعود إليك خلال 3 إلى 5 أيام عمل.',
+  'Go back to homepage': 'العودة إلى الصفحة الرئيسية',
+  'Could not prepare the interview.': 'تعذّر تجهيز المقابلة.',
+  'Expected a question stream from the server': 'كان يُتوقع تدفّق أسئلة من الخادم',
+  'Invalid question stream event.': 'حدث غير صالح في تدفّق الأسئلة.',
+  'Missing saved IDs for this question.': 'المعرّفات المحفوظة لهذا السؤال مفقودة.',
+  'Missing the interview ID for the next question.': 'معرّف المقابلة مفقود للسؤال التالي.',
+  'The question belongs to a different interview.': 'هذا السؤال ينتمي إلى مقابلة أخرى.',
+  'The question is incomplete.': 'السؤال غير مكتمل.',
+  'The question stream ended in the middle of an event.': 'انتهى تدفّق الأسئلة في منتصف حدث.',
+  'The question stream is missing.': 'تدفّق الأسئلة مفقود.',
+  'The stream closed before the interview was ready.': 'أُغلق التدفّق قبل أن تصبح المقابلة جاهزة.',
+  'Unexpected interview status.': 'حالة مقابلة غير متوقعة.',
+  'Unexpected question stream event.': 'حدث غير متوقع في تدفّق الأسئلة.',
+
+  // Privacy Policy body
+  'Verity is a student project built for the 42 curriculum. This page explains what data the application stores, why it needs it, and how you can remove it.':
+    'Verity هو مشروع طلابي مبني ضمن منهج 42. توضح هذه الصفحة البيانات التي يخزنها التطبيق، ولماذا يحتاجها، وكيف يمكنك إزالتها.',
+  'Account data:': 'بيانات الحساب:',
+  'username, email address, a bcrypt hash of your password, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
+    'اسم المستخدم، وعنوان البريد الإلكتروني، وتجزئة bcrypt لكلمة المرور، وإذا سجّلت الدخول عبر Google — معرّف حسابك على Google وبريدك الإلكتروني الموثّق. يمكنك أيضاً رفع صورة شخصية.',
+  'Content you create:': 'المحتوى الذي تنشئه:',
+  'posts, comments, likes, friend requests, conversations, direct messages and notifications.':
+    'المنشورات والتعليقات والإعجابات وطلبات الصداقة والمحادثات والرسائل المباشرة والإشعارات.',
+  'Verification interview:': 'مقابلة التحقق:',
+  'the field you select, the generated questions, your answers, and the pass/fail result. Answers are sent to an AI model for evaluation (see section 4).':
+    'المجال الذي تختاره، والأسئلة المُولَّدة، وإجاباتك، ونتيجة النجاح أو الرسوب. تُرسل الإجابات إلى نموذج ذكاء اصطناعي للتقييم (راجع القسم 4).',
+  'Security data:': 'بيانات الأمان:',
+  'expiry timestamps and hashed one-time codes for password reset and account deletion, and an encrypted authenticator secret if you enable two-factor authentication. Rate limiting is applied in memory to your IP address on sign-in, registration, posting, search, chat and interview requests, and is not stored in the database.':
+    'الطوابع الزمنية للانتهاء والرموز المجزّأة لمرة واحدة لإعادة تعيين كلمة المرور وحذف الحساب، وسرّ المصادقة المشفّر إذا فعّلت المصادقة الثنائية. يُطبَّق تحديد المعدّل في الذاكرة على عنوان IP الخاص بك عند تسجيل الدخول والتسجيل والنشر والبحث والمحادثة وطلبات المقابلة، ولا يُخزَّن في قاعدة البيانات.',
+  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset, account deletion, two-factor codes). We do not sell your data, show advertising, or use third-party analytics or tracking.':
+    'نستخدم بياناتك لإنشاء حسابك وتأمينه، ونشر محتواك وعرضه، وتسليم الرسائل والإشعارات، وإجراء مقابلة التحقق، وإرسال رسائل البريد الإلكتروني التي تطلبها (إعادة تعيين كلمة المرور، حذف الحساب، رموز المصادقة الثنائية). لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم أدوات تحليل أو تتبع من جهات خارجية.',
+  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth, so you stay signed in. The frontend stores your language preference in your browser's local storage. No advertising or analytics cookies are used.":
+    'عند تسجيل الدخول، يُصدر الخادم رمز وصول قصير الأمد تحتفظ به الواجهة الأمامية في الذاكرة (وليس في التخزين المحلي) وملف تعريف ارتباط تحديث HttpOnly مقتصر على /auth لبقائك مسجلاً. تخزّن الواجهة الأمامية تفضيل لغتك في التخزين المحلي للمتصفح. لا تُستخدم أي ملفات تعريف ارتباط للإعلان أو التحليلات.',
+  'Google OAuth:': 'مصادقة Google OAuth:',
+  "if you choose Google sign-in, Google shares your basic profile and verified email with us. Google's own privacy policy applies to that exchange.":
+    'إذا اخترت تسجيل الدخول عبر Google، تشارك Google معنا ملفك الشخصي الأساسي وبريدك الإلكتروني الموثّق. وتنطبق سياسة الخصوصية الخاصة بـ Google على هذا التبادل.',
+  'Cloudflare Workers AI:': 'Cloudflare Workers AI:',
+  "interview questions and your answers are sent to Cloudflare's AI API to grade the interview. Do not include sensitive personal information in your answers.":
+    'تُرسل أسئلة المقابلة وإجاباتك إلى واجهة برمجة الذكاء الاصطناعي لـ Cloudflare لتقييم المقابلة. لا تُدرج معلومات شخصية حساسة في إجاباتك.',
+  'Email delivery:': 'إرسال البريد الإلكتروني:',
+  'an SMTP provider processes the address and message needed to send verification and reset codes.':
+    'يعالج مزوّد SMTP العنوان والرسالة اللازمين لإرسال رموز التحقق وإعادة التعيين.',
+  'Account data and content are kept until you delete your account. Account deletion is available in Settings after email verification; it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications and friend requests, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
+    'يُحتفظ ببيانات الحساب والمحتوى حتى تحذف حسابك. يتوفر حذف الحساب في الإعدادات بعد التحقق عبر البريد الإلكتروني؛ إذ يزيل سجلّك في قاعدة البيانات، وبالتتابع يحذف منشوراتك وتعليقاتك وإعجاباتك ورسائلك ومقابلاتك وإشعاراتك وطلبات صداقتك، كما يحذف ملف صورتك المرفوعة. قد تبقى الرسائل التي وصلت بالفعل إلى مشارك آخر مرئية له.',
+  'You can view and update your profile, change your password, manage two-factor authentication, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
+    'يمكنك عرض ملفك الشخصي وتحديثه، وتغيير كلمة المرور، وإدارة المصادقة الثنائية، وحذف حسابك من الإعدادات. لأي طلب آخر يتعلق ببياناتك، تواصل مع فريق المشروع عبر المستودع أو أثناء تقييم 42.',
+  'Passwords are hashed with bcrypt, sessions use signed tokens, and the application is served over HTTPS with rate limits on authentication endpoints. No system is perfectly secure; use a unique password and do not share your account.':
+    'تُجزّأ كلمات المرور باستخدام bcrypt، وتستخدم الجلسات رموزاً موقّعة، ويُقدَّم التطبيق عبر HTTPS مع حدود لمعدّل الطلبات على نقاط المصادقة. لا يوجد نظام آمن تماماً؛ استخدم كلمة مرور فريدة ولا تشارك حسابك.',
+  'The service is intended for students and adults and is not directed at children under 13. Do not create an account if you are under the age required by your local law.':
+    'الخدمة موجّهة للطلاب والبالغين وليست موجّهة للأطفال دون سن 13 عاماً. لا تنشئ حساباً إذا كنت دون السن القانوني المطلوب في بلدك.',
+  'This policy may change as the project evolves. The date at the top of this page shows the latest revision, and continued use after a change means you accept the updated policy.':
+    'قد تتغير هذه السياسة مع تطوّر المشروع. يعرض التاريخ في أعلى هذه الصفحة آخر مراجعة، واستمرار استخدامك بعد أي تغيير يعني موافقتك على السياسة المحدّثة.',
+  'This is a non-commercial educational project. Questions about privacy can be raised with the team through the project repository.':
+    'هذا مشروع تعليمي غير تجاري. يمكن طرح الأسئلة المتعلقة بالخصوصية على الفريق عبر مستودع المشروع.',
+
+  // Terms of Service body
+  'These terms govern your use of Verity, a knowledge-sharing social network created as a student project for the 42 curriculum.':
+    'تحكم هذه الشروط استخدامك لـ Verity، وهي شبكة اجتماعية لمشاركة المعرفة أُنشئت كمشروع طلابي ضمن منهج 42.',
+  'By creating an account, signing in with Google, or using the service, you agree to these Terms of Service and our Privacy Policy. If you do not agree, do not use the service.':
+    'بإنشاء حساب أو تسجيل الدخول عبر Google أو استخدام الخدمة، فإنك توافق على شروط الخدمة هذه وسياسة الخصوصية الخاصة بنا. إذا لم توافق، فلا تستخدم الخدمة.',
+  'Verity lets users publish posts, comment, like, connect with other users, chat in real time, search content, and take an AI-assisted verification interview. It is an educational project provided free of charge, without a service-level guarantee. Features may change, break or be withdrawn, and data may be reset during development. The project is not affiliated with or endorsed by Google or Cloudflare.':
+    'يتيح Verity للمستخدمين نشر المنشورات والتعليق والإعجاب والتواصل مع مستخدمين آخرين والدردشة الفورية والبحث في المحتوى وإجراء مقابلة تحقق بمساعدة الذكاء الاصطناعي. إنه مشروع تعليمي يُقدَّم مجاناً دون ضمان لمستوى الخدمة. قد تتغير الميزات أو تتعطّل أو تُسحب، وقد تُعاد تهيئة البيانات أثناء التطوير. المشروع غير تابع لـ Google أو Cloudflare ولا معتمد منهما.',
+  'Provide accurate registration details and keep your credentials confidential. You are responsible for activity under your account. One person should not maintain multiple accounts to evade restrictions, and you must not impersonate another person.':
+    'قدّم بيانات تسجيل دقيقة وحافظ على سرية بيانات اعتمادك. أنت مسؤول عن النشاط الذي يتم عبر حسابك. لا يجوز لشخص واحد الاحتفاظ بحسابات متعددة للتحايل على القيود، ويجب ألا تنتحل شخصية شخص آخر.',
+  'You agree not to:': 'توافق على عدم القيام بما يلي:',
+  'post content that is unlawful, threatening, harassing, hateful or sexually exploitative;':
+    'نشر محتوى غير قانوني أو ينطوي على تهديد أو مضايقة أو كراهية أو استغلال جنسي؛',
+  'spam, scrape, or automate requests in a way that degrades the service for others;':
+    'إرسال رسائل مزعجة أو استخراج البيانات أو أتمتة الطلبات بطريقة تؤثر سلباً على الخدمة للآخرين؛',
+  'upload malware or attempt to break authentication, authorization or rate limits;':
+    'رفع برمجيات خبيثة أو محاولة اختراق المصادقة أو الصلاحيات أو حدود معدّل الطلبات؛',
+  'attempt to manipulate or bypass the verification interview, including by instructing the AI evaluator;':
+    'محاولة التلاعب بمقابلة التحقق أو تجاوزها، بما في ذلك توجيه مُقيّم الذكاء الاصطناعي؛',
+  "infringe intellectual property or share another person's private information without consent.":
+    'انتهاك حقوق الملكية الفكرية أو مشاركة المعلومات الخاصة لشخص آخر دون موافقته.',
+  'You keep ownership of the content you publish. You grant the project a non-exclusive licence to store, process and display that content for the purpose of operating the service. You are responsible for having the right to share what you post. We may remove content or restrict accounts that violate these terms or applicable law.':
+    'تحتفظ بملكية المحتوى الذي تنشره. وتمنح المشروع ترخيصاً غير حصري لتخزين هذا المحتوى ومعالجته وعرضه لغرض تشغيل الخدمة. أنت مسؤول عن امتلاك حق مشاركة ما تنشره. يجوز لنا إزالة المحتوى أو تقييد الحسابات التي تنتهك هذه الشروط أو القانون المعمول به.',
+  'The interview is graded by an AI model and can produce incorrect results. Passing grants a "verified" badge that signals completion of the interview; it is not a professional certification or a guarantee of expertise. The badge can be removed if the interview result is found to have been obtained improperly, for example by scripting, bypassing or manipulating the interview, or by breaking the rules in section 4. Removal returns the account to read-only mode until a new interview is passed, and repeated abuse may also lead to suspension under section 8. Interview cooldowns and retake limits apply.':
+    'تُقيَّم المقابلة بواسطة نموذج ذكاء اصطناعي وقد تُنتج نتائج غير دقيقة. يمنح اجتيازها شارة "موثّق" التي تشير إلى إتمام المقابلة؛ وهي ليست شهادة مهنية ولا ضماناً للخبرة. يمكن إزالة الشارة إذا تبيّن أن نتيجة المقابلة قد حُصل عليها بطريقة غير مشروعة، مثل استخدام السكربتات أو تجاوز المقابلة أو التلاعب بها أو مخالفة قواعد القسم 4. تؤدي الإزالة إلى إعادة الحساب إلى وضع القراءة فقط حتى اجتياز مقابلة جديدة، وقد يؤدي التكرار إلى تعليق الحساب بموجب القسم 8. وتُطبّق فترات الانتظار وحدود إعادة المقابلة.',
+  'Google sign-in and the AI interview rely on third-party services governed by their own terms. We are not responsible for their availability or actions.':
+    'يعتمد تسجيل الدخول عبر Google ومقابلة الذكاء الاصطناعي على خدمات طرف ثالث تخضع لشروطها الخاصة. لسنا مسؤولين عن توفرها أو تصرفاتها.',
+  'You may delete your account at any time in Settings. We may suspend or terminate access for violations of these terms or to protect the service and its users.':
+    'يمكنك حذف حسابك في أي وقت من الإعدادات. يجوز لنا تعليق الوصول أو إنهاؤه عند مخالفة هذه الشروط أو لحماية الخدمة ومستخدميها.',
+  'The service is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose and non-infringement.':
+    'تُقدَّم الخدمة "كما هي" و"حسب التوفر"، دون أي ضمانات من أي نوع، صريحة كانت أم ضمنية، بما في ذلك الملاءمة لغرض معين وعدم الانتهاك.',
+  'To the maximum extent permitted by law, the project contributors are not liable for indirect, incidental or consequential damages, or for loss of data or content, arising from your use of the service. Nothing in these terms excludes liability that cannot be excluded by law.':
+    'إلى أقصى حد يسمح به القانون، لا يتحمل المساهمون في المشروع أي مسؤولية عن الأضرار غير المباشرة أو العرضية أو التبعية، أو عن فقدان البيانات أو المحتوى الناتج عن استخدامك للخدمة. لا شيء في هذه الشروط يستبعد مسؤولية لا يجوز استبعادها بموجب القانون.',
+  'These terms may be updated as the project evolves. The date at the top of this page shows the latest revision. Continued use after a change means you accept the updated terms.':
+    'قد تُحدَّث هذه الشروط مع تطوّر المشروع. يعرض التاريخ في أعلى هذه الصفحة آخر مراجعة. ويعني استمرار استخدامك بعد أي تغيير موافقتك على الشروط المحدّثة.',
+  'Questions about these terms can be raised with the team through the project repository or during the 42 evaluation.':
+    'يمكن طرح الأسئلة المتعلقة بهذه الشروط على الفريق عبر مستودع المشروع أو أثناء تقييم 42.',
 }
 
 const fr: Record<string, string> = {
@@ -761,6 +1007,18 @@ const fr: Record<string, string> = {
   'Privacy Policy': 'Politique de confidentialité',
   'Terms of Service': "Conditions d'utilisation",
   'Legal': 'Mentions légales',
+  'Account menu': 'Menu du compte',
+  'Primary navigation': 'Navigation principale',
+  'Draft restored': 'Brouillon restauré',
+  'Draft saved': 'Brouillon enregistré',
+  'Clear': 'Effacer',
+  'Post published.': 'Article publié.',
+  'Post deleted.': 'Article supprimé.',
+  'Friend request sent.': "Demande d'ami envoyée.",
+  'Try another topic or view all posts.': 'Essayez un autre sujet ou affichez tous les articles.',
+  'Check back soon for new writing from verified members.': 'Revenez bientôt pour découvrir de nouveaux articles de membres vérifiés.',
+  'Dismiss notification': 'Fermer la notification',
+  'Loading post': 'Chargement de la publication',
   'Last updated: {date}': 'Dernière mise à jour : {date}',
   'Knowledge deserves better.': 'Le savoir mérite mieux.',
 
@@ -848,6 +1106,8 @@ const fr: Record<string, string> = {
   'Create Account': 'Créer le compte',
   'Start with your email. Your expertise interview comes next.':
     'Commencez par votre e-mail. L’entretien d’expertise vient ensuite.',
+  'By registering, you agree to our': 'En vous inscrivant, vous acceptez nos',
+  'and our': 'et notre',
   'Passwords do not match.': 'Les mots de passe ne correspondent pas.',
   'Registration failed. Please try again.': 'L’inscription a échoué. Veuillez réessayer.',
   'Cannot reach the server. Is the backend running?':
@@ -915,7 +1175,7 @@ const fr: Record<string, string> = {
   'Discussion': 'Discussion',
   '{n} comments': '{n} commentaires',
   'Sort by:': 'Trier par :',
-  'Most insightfull': 'Les plus instructifs',
+  'Most insightful': 'Les plus instructifs',
   'Reply': 'Répondre',
   'Write a comment...': 'Écrire un commentaire...',
   'Contribute': 'Contribuer',
@@ -1346,6 +1606,12 @@ const fr: Record<string, string> = {
   'Page not found': 'Page introuvable',
   'The page you are looking for does not exist or may have been moved.':
     'La page que vous recherchez n’existe pas ou a peut-être été déplacée.',
+  'Post not found': 'Publication introuvable',
+  'The post you are looking for does not exist or may have been deleted.':
+    'La publication que vous recherchez n’existe pas ou a peut-être été supprimée.',
+  'Profile not found': 'Profil introuvable',
+  'The profile you are looking for does not exist or may have been removed.':
+    'Le profil que vous recherchez n’existe pas ou a peut-être été supprimé.',
   'Go to Feed': 'Aller au fil',
   'Go Back': 'Retour',
 
@@ -1481,6 +1747,233 @@ const fr: Record<string, string> = {
   'Input should be a valid string': 'L’entrée doit être une chaîne de caractères valide',
   'Input should be a valid integer': 'L’entrée doit être un entier valide',
   'Input should be greater than 0': 'La valeur doit être supérieure à 0',
+  // Notifications
+  'liked your post': 'a aimé votre publication',
+  'commented on your post': 'a commenté votre publication',
+  'replied to your comment': 'a répondu à votre commentaire',
+  'edited a comment on your post': 'a modifié un commentaire sur votre publication',
+  'edited a reply to your comment': 'a modifié une réponse à votre commentaire',
+  'deleted a comment on your post': 'a supprimé un commentaire sur votre publication',
+  'deleted a reply to your comment': 'a supprimé une réponse à votre commentaire',
+  'liked your comment': 'a aimé votre commentaire',
+  'created a new post': 'a publié un nouvel article',
+  'updated a post': 'a mis à jour une publication',
+  'deleted a post': 'a supprimé une publication',
+  'sent you a friend request': 'vous a envoyé une demande d’ami',
+  'accepted your friend request': 'a accepté votre demande d’ami',
+  'declined your friend request': 'a refusé votre demande d’ami',
+  'canceled their friend request': 'a annulé sa demande d’ami',
+  'removed you from their friends': 'vous a retiré de ses amis',
+  // Interview
+  'AI Expertise Interview': 'Entretien d’expertise IA',
+  'Loading interview...': 'Chargement de l’entretien...',
+  'You will be asked 3 tailored questions based on your area of expertise. Answer each question to continue.':
+    '3 questions personnalisées vous seront posées selon votre domaine d’expertise. Répondez à chaque question pour continuer.',
+  'Your answer': 'Votre réponse',
+  'Type your answer here': 'Saisissez votre réponse ici',
+  'Start Interview': 'Démarrer l’entretien',
+  'Generating question...': 'Génération de la question...',
+  'Retry question': 'Réessayer la question',
+  'Submit Answer': 'Envoyer la réponse',
+  'Finish Interview': 'Terminer l’entretien',
+  'Submit Interview': 'Soumettre l’entretien',
+  'Interview complete.': 'Entretien terminé.',
+  'Practice complete': 'Entraînement terminé',
+  'AI evaluation: passed.': 'Évaluation IA : réussie.',
+  'AI evaluation: not passed.': 'Évaluation IA : non réussie.',
+  'Your answers are saved. The AI grade is unavailable.': 'Vos réponses sont enregistrées. La note de l’IA est indisponible.',
+  'Could not refresh your account. Please try again.': 'Impossible d’actualiser votre compte. Veuillez réessayer.',
+  'Opening feed...': 'Ouverture du fil...',
+  'Continue to feed': 'Continuer vers le fil',
+  'Interview - Question {current} of {total}': 'Entretien - Question {current} sur {total}',
+  'Too many requests. Please try again shortly.': 'Trop de requêtes. Veuillez réessayer dans un instant.',
+  'Could not save your answer.': 'Impossible d’enregistrer votre réponse.',
+  // Comments & Post Editor
+  '{count} comments': '{count} commentaires',
+  'No comments yet. Start the discussion.': 'Aucun commentaire pour le moment. Lancez la discussion.',
+  'Posting...': 'Publication...',
+  'Post reply': 'Publier la réponse',
+  'Write a comment': 'Écrire un commentaire',
+  'Edit comment': 'Modifier le commentaire',
+  'Edit your comment...': 'Modifiez votre commentaire...',
+  'Reply to {name}...': 'Répondre à {name}...',
+  'Reply to {name}': 'Répondre à {name}',
+  'Share your perspective, operational failure modes, or trade-offs...':
+    'Partagez votre point de vue, vos retours d’expérience ou vos compromis...',
+  'Comment by {name}': 'Commentaire de {name}',
+  'Author': 'Auteur',
+  'Replying to': 'En réponse à',
+  'More options': 'Plus d’options',
+  'Confirm delete': 'Confirmer la suppression',
+  'Show {count} reply': 'Afficher {count} réponse',
+  'Show {count} replies': 'Afficher {count} réponses',
+  'Hide {count} reply': 'Masquer {count} réponse',
+  'Hide {count} replies': 'Masquer {count} réponses',
+  'Show {count} more reply': 'Afficher {count} réponse supplémentaire',
+  'Show {count} more replies': 'Afficher {count} réponses supplémentaires',
+  'Formatting options': 'Options de mise en forme',
+  'Bold': 'Gras',
+  'Italic': 'Italique',
+  'Insert link': 'Insérer un lien',
+  'Code': 'Code',
+  'Inline code': 'Code en ligne',
+  'Add heading': 'Ajouter un titre',
+  'Blockquote': 'Citation',
+  'Add quote': 'Ajouter une citation',
+  'Paragraph': 'Paragraphe',
+  'Add paragraph': 'Ajouter un paragraphe',
+  'Give your idea a title...': 'Donnez un titre à votre idée...',
+  'Share an insight, challenge an assumption, or explain something only experience could teach you...':
+    'Partagez une idée, remettez en question une hypothèse ou expliquez ce que seule l’expérience enseigne...',
+  'Continue writing...': 'Continuez à écrire...',
+  'Section heading...': 'Titre de section...',
+  'Remove block': 'Supprimer le bloc',
+  'Back to editor': 'Retour à l’éditeur',
+  'Draft': 'Brouillon',
+  'Verified Expert': 'Expert vérifié',
+  'Anonymous': 'Anonyme',
+  'Revoke API key "{name}"?': 'Révoquer la clé API « {name} » ?',
+  "You don't have permission to edit this post.": 'Vous n’avez pas l’autorisation de modifier cette publication.',
+  'View post': 'Voir la publication',
+  '3–20 characters: letters, numbers, underscores, or hyphens.': '3 à 20 caractères : lettres, chiffres, tirets bas ou tirets.',
+  'Last updated: 8 December 2026': 'Dernière mise à jour : 8 décembre 2026',
+  '1. Data we collect': '1. Données que nous collectons',
+  '2. How we use your data': '2. Utilisation de vos données',
+  '3. Cookies and local storage': '3. Cookies et stockage local',
+  '4. Third-party services': '4. Services tiers',
+  '5. Retention and deletion': '5. Conservation et suppression',
+  '6. Your choices and rights': '6. Vos choix et vos droits',
+  '7. Security': '7. Sécurité',
+  '8. Children': '8. Mineurs',
+  '9. Changes to this policy': '9. Modifications de cette politique',
+  '10. Contact': '10. Contact',
+  '1. Acceptance': '1. Acceptation',
+  '2. The service': '2. Le service',
+  '3. Your account': '3. Votre compte',
+  '4. Acceptable use': '4. Utilisation acceptable',
+  '5. Your content': '5. Votre contenu',
+  '6. Verification interview and badge': '6. Entretien de vérification et badge',
+  '7. Third-party services': '7. Services tiers',
+  '8. Termination': '8. Résiliation',
+  '9. Disclaimers': '9. Avertissements',
+  '10. Limitation of liability': '10. Limitation de responsabilité',
+  '11. Changes': '11. Modifications',
+  '12. Contact': '12. Contact',
+
+  // Additional UI, editor, discussion, interview & legal strings
+  'Save changes': 'Enregistrer les modifications',
+  'Newest': 'Plus récents',
+  'Oldest': 'Plus anciens',
+  'Author first': "Auteur d'abord",
+  'Avatar for {name}': 'Avatar de {name}',
+  'Back': 'Retour',
+  'Guest': 'Invité',
+  'Pagination': 'Pagination',
+  'Notifications pagination': 'Pagination des notifications',
+  'Footer navigation': 'Navigation du pied de page',
+  'Main navigation': 'Navigation principale',
+  'Verified author': 'Auteur vérifié',
+  'bold text': 'texte en gras',
+  'italic text': 'texte en italique',
+  'code': 'code',
+  'link text': 'texte du lien',
+  'comment': 'commentaire',
+  'Like comment by {name} ({count} likes)': 'Aimer le commentaire de {name} ({count} mentions J’aime)',
+  'Unlike comment by {name} ({count} likes)': 'Retirer le J’aime du commentaire de {name} ({count} mentions J’aime)',
+  'Interview Submitted': 'Entretien envoyé',
+  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
+    'Merci d’avoir terminé l’entretien. Nous examinerons vos réponses et reviendrons vers vous sous 3 à 5 jours ouvrés.',
+  'Go back to homepage': 'Retourner à l’accueil',
+  'Could not prepare the interview.': 'Impossible de préparer l’entretien.',
+  'Expected a question stream from the server': 'Un flux de questions était attendu depuis le serveur',
+  'Invalid question stream event.': 'Événement invalide dans le flux de questions.',
+  'Missing saved IDs for this question.': 'Identifiants enregistrés manquants pour cette question.',
+  'Missing the interview ID for the next question.': 'Identifiant d’entretien manquant pour la question suivante.',
+  'The question belongs to a different interview.': 'Cette question appartient à un autre entretien.',
+  'The question is incomplete.': 'La question est incomplète.',
+  'The question stream ended in the middle of an event.': 'Le flux de questions s’est interrompu au milieu d’un événement.',
+  'The question stream is missing.': 'Le flux de questions est manquant.',
+  'The stream closed before the interview was ready.': 'Le flux s’est fermé avant que l’entretien ne soit prêt.',
+  'Unexpected interview status.': 'Statut d’entretien inattendu.',
+  'Unexpected question stream event.': 'Événement inattendu dans le flux de questions.',
+
+  // Privacy Policy body
+  'Verity is a student project built for the 42 curriculum. This page explains what data the application stores, why it needs it, and how you can remove it.':
+    'Verity est un projet étudiant réalisé dans le cadre du cursus 42. Cette page explique quelles données l’application stocke, pourquoi elle en a besoin et comment vous pouvez les supprimer.',
+  'Account data:': 'Données de compte :',
+  'username, email address, a bcrypt hash of your password, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
+    'nom d’utilisateur, adresse e-mail, hachage bcrypt de votre mot de passe et — si vous vous connectez avec Google — votre identifiant de compte Google et votre adresse e-mail vérifiée. Vous pouvez également importer une image d’avatar.',
+  'Content you create:': 'Contenu que vous créez :',
+  'posts, comments, likes, friend requests, conversations, direct messages and notifications.':
+    'publications, commentaires, mentions J’aime, demandes d’ami, conversations, messages privés et notifications.',
+  'Verification interview:': 'Entretien de vérification :',
+  'the field you select, the generated questions, your answers, and the pass/fail result. Answers are sent to an AI model for evaluation (see section 4).':
+    'le domaine que vous sélectionnez, les questions générées, vos réponses et le résultat de réussite ou d’échec. Les réponses sont envoyées à un modèle d’IA pour évaluation (voir section 4).',
+  'Security data:': 'Données de sécurité :',
+  'expiry timestamps and hashed one-time codes for password reset and account deletion, and an encrypted authenticator secret if you enable two-factor authentication. Rate limiting is applied in memory to your IP address on sign-in, registration, posting, search, chat and interview requests, and is not stored in the database.':
+    'horodatages d’expiration et codes à usage unique hachés pour la réinitialisation du mot de passe et la suppression du compte, ainsi qu’un secret d’authentification chiffré si vous activez l’authentification à deux facteurs. La limitation de débit est appliquée en mémoire sur votre adresse IP lors de la connexion, l’inscription, la publication, la recherche, la messagerie et les demandes d’entretien, et n’est pas stockée dans la base de données.',
+  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset, account deletion, two-factor codes). We do not sell your data, show advertising, or use third-party analytics or tracking.':
+    'Nous utilisons vos données pour créer et sécuriser votre compte, publier et afficher votre contenu, acheminer les messages et notifications, mener l’entretien de vérification et envoyer les e-mails que vous demandez (réinitialisation du mot de passe, suppression du compte, codes à deux facteurs). Nous ne vendons pas vos données, n’affichons aucune publicité et n’utilisons aucun outil d’analyse ou de suivi tiers.',
+  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth, so you stay signed in. The frontend stores your language preference in your browser's local storage. No advertising or analytics cookies are used.":
+    'Lorsque vous vous connectez, le serveur émet un jeton d’accès de courte durée que l’interface conserve en mémoire (et non dans le stockage local) ainsi qu’un cookie de rafraîchissement HttpOnly limité à /auth pour maintenir votre session. L’interface stocke votre préférence de langue dans le stockage local de votre navigateur. Aucun cookie publicitaire ou analytique n’est utilisé.',
+  'Google OAuth:': 'Google OAuth :',
+  "if you choose Google sign-in, Google shares your basic profile and verified email with us. Google's own privacy policy applies to that exchange.":
+    'si vous choisissez la connexion avec Google, Google nous transmet votre profil de base et votre adresse e-mail vérifiée. La politique de confidentialité de Google s’applique à cet échange.',
+  'Cloudflare Workers AI:': 'Cloudflare Workers AI :',
+  "interview questions and your answers are sent to Cloudflare's AI API to grade the interview. Do not include sensitive personal information in your answers.":
+    'les questions d’entretien et vos réponses sont envoyées à l’API d’IA de Cloudflare pour noter l’entretien. N’incluez pas d’informations personnelles sensibles dans vos réponses.',
+  'Email delivery:': 'Envoi d’e-mails :',
+  'an SMTP provider processes the address and message needed to send verification and reset codes.':
+    'un fournisseur SMTP traite l’adresse et le message nécessaires à l’envoi des codes de vérification et de réinitialisation.',
+  'Account data and content are kept until you delete your account. Account deletion is available in Settings after email verification; it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications and friend requests, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
+    'Les données de compte et le contenu sont conservés jusqu’à la suppression de votre compte. La suppression du compte est disponible dans les Paramètres après vérification par e-mail ; elle supprime votre entrée utilisateur et, en cascade dans la base de données, vos publications, commentaires, mentions J’aime, messages, entretiens, notifications et demandes d’ami, ainsi que votre fichier d’avatar importé. Les messages déjà remis à un autre participant peuvent rester visibles pour celui-ci.',
+  'You can view and update your profile, change your password, manage two-factor authentication, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
+    'Vous pouvez consulter et mettre à jour votre profil, changer votre mot de passe, gérer l’authentification à deux facteurs et supprimer votre compte dans les Paramètres. Pour toute autre demande concernant vos données, contactez l’équipe du projet via le dépôt ou lors de l’évaluation 42.',
+  'Passwords are hashed with bcrypt, sessions use signed tokens, and the application is served over HTTPS with rate limits on authentication endpoints. No system is perfectly secure; use a unique password and do not share your account.':
+    'Les mots de passe sont hachés avec bcrypt, les sessions utilisent des jetons signés et l’application est servie en HTTPS avec des limites de débit sur les points d’authentification. Aucun système n’est parfaitement sécurisé ; utilisez un mot de passe unique et ne partagez pas votre compte.',
+  'The service is intended for students and adults and is not directed at children under 13. Do not create an account if you are under the age required by your local law.':
+    'Le service s’adresse aux étudiants et aux adultes et ne vise pas les enfants de moins de 13 ans. Ne créez pas de compte si vous n’avez pas l’âge requis par votre législation locale.',
+  'This policy may change as the project evolves. The date at the top of this page shows the latest revision, and continued use after a change means you accept the updated policy.':
+    'Cette politique peut évoluer avec le projet. La date en haut de cette page indique la dernière révision, et la poursuite de l’utilisation après une modification vaut acceptation de la politique mise à jour.',
+  'This is a non-commercial educational project. Questions about privacy can be raised with the team through the project repository.':
+    'Il s’agit d’un projet éducatif non commercial. Les questions relatives à la confidentialité peuvent être adressées à l’équipe via le dépôt du projet.',
+
+  // Terms of Service body
+  'These terms govern your use of Verity, a knowledge-sharing social network created as a student project for the 42 curriculum.':
+    'Les présentes conditions régissent votre utilisation de Verity, un réseau social de partage de connaissances créé en tant que projet étudiant pour le cursus 42.',
+  'By creating an account, signing in with Google, or using the service, you agree to these Terms of Service and our Privacy Policy. If you do not agree, do not use the service.':
+    'En créant un compte, en vous connectant avec Google ou en utilisant le service, vous acceptez les présentes Conditions d’utilisation ainsi que notre Politique de confidentialité. Si vous ne les acceptez pas, n’utilisez pas le service.',
+  'Verity lets users publish posts, comment, like, connect with other users, chat in real time, search content, and take an AI-assisted verification interview. It is an educational project provided free of charge, without a service-level guarantee. Features may change, break or be withdrawn, and data may be reset during development. The project is not affiliated with or endorsed by Google or Cloudflare.':
+    'Verity permet aux utilisateurs de publier des articles, commenter, aimer, se connecter avec d’autres utilisateurs, discuter en temps réel, rechercher du contenu et passer un entretien de vérification assisté par IA. Il s’agit d’un projet éducatif fourni gratuitement, sans garantie de niveau de service. Les fonctionnalités peuvent changer, cesser de fonctionner ou être retirées, et les données peuvent être réinitialisées pendant le développement. Le projet n’est ni affilié ni approuvé par Google ou Cloudflare.',
+  'Provide accurate registration details and keep your credentials confidential. You are responsible for activity under your account. One person should not maintain multiple accounts to evade restrictions, and you must not impersonate another person.':
+    'Fournissez des informations d’inscription exactes et gardez vos identifiants confidentiels. Vous êtes responsable de l’activité réalisée sous votre compte. Une même personne ne doit pas détenir plusieurs comptes pour contourner des restrictions, et vous ne devez pas usurper l’identité d’autrui.',
+  'You agree not to:': 'Vous vous engagez à ne pas :',
+  'post content that is unlawful, threatening, harassing, hateful or sexually exploitative;':
+    'publier du contenu illégal, menaçant, harcelant, haineux ou à caractère d’exploitation sexuelle ;',
+  'spam, scrape, or automate requests in a way that degrades the service for others;':
+    'envoyer du spam, extraire automatiquement des données ou automatiser des requêtes d’une manière qui dégrade le service pour les autres ;',
+  'upload malware or attempt to break authentication, authorization or rate limits;':
+    'téléverser des logiciels malveillants ou tenter de contourner l’authentification, les autorisations ou les limites de débit ;',
+  'attempt to manipulate or bypass the verification interview, including by instructing the AI evaluator;':
+    'tenter de manipuler ou de contourner l’entretien de vérification, y compris en donnant des instructions à l’évaluateur IA ;',
+  "infringe intellectual property or share another person's private information without consent.":
+    'porter atteinte à la propriété intellectuelle ou partager les informations privées d’autrui sans consentement.',
+  'You keep ownership of the content you publish. You grant the project a non-exclusive licence to store, process and display that content for the purpose of operating the service. You are responsible for having the right to share what you post. We may remove content or restrict accounts that violate these terms or applicable law.':
+    'Vous conservez la propriété du contenu que vous publiez. Vous accordez au projet une licence non exclusive pour stocker, traiter et afficher ce contenu afin de faire fonctionner le service. Vous êtes responsable de disposer des droits nécessaires pour partager ce que vous publiez. Nous pouvons supprimer du contenu ou restreindre les comptes qui enfreignent ces conditions ou la loi applicable.',
+  'The interview is graded by an AI model and can produce incorrect results. Passing grants a "verified" badge that signals completion of the interview; it is not a professional certification or a guarantee of expertise. The badge can be removed if the interview result is found to have been obtained improperly, for example by scripting, bypassing or manipulating the interview, or by breaking the rules in section 4. Removal returns the account to read-only mode until a new interview is passed, and repeated abuse may also lead to suspension under section 8. Interview cooldowns and retake limits apply.':
+    'L’entretien est évalué par un modèle d’IA et peut produire des résultats inexacts. Sa réussite attribue un badge « vérifié » indiquant que l’entretien a été complété ; il ne s’agit ni d’une certification professionnelle ni d’une garantie d’expertise. Le badge peut être retiré s’il s’avère que le résultat a été obtenu de manière abusive, par exemple par script, contournement ou manipulation de l’entretien, ou en enfreignant les règles de la section 4. Ce retrait remet le compte en mode lecture seule jusqu’à la réussite d’un nouvel entretien, et les abus répétés peuvent également entraîner une suspension en vertu de la section 8. Des délais d’attente et limites de tentative s’appliquent.',
+  'Google sign-in and the AI interview rely on third-party services governed by their own terms. We are not responsible for their availability or actions.':
+    'La connexion avec Google et l’entretien IA reposent sur des services tiers régis par leurs propres conditions. Nous ne sommes pas responsables de leur disponibilité ni de leurs actions.',
+  'You may delete your account at any time in Settings. We may suspend or terminate access for violations of these terms or to protect the service and its users.':
+    'Vous pouvez supprimer votre compte à tout moment dans les Paramètres. Nous pouvons suspendre ou résilier l’accès en cas de violation de ces conditions ou pour protéger le service et ses utilisateurs.',
+  'The service is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose and non-infringement.':
+    'Le service est fourni « en l’état » et « selon disponibilité », sans garantie d’aucune sorte, expresse ou implicite, y compris d’adéquation à un usage particulier ou d’absence de contrefaçon.',
+  'To the maximum extent permitted by law, the project contributors are not liable for indirect, incidental or consequential damages, or for loss of data or content, arising from your use of the service. Nothing in these terms excludes liability that cannot be excluded by law.':
+    'Dans toute la mesure permise par la loi, les contributeurs du projet ne sauraient être tenus responsables des dommages indirects, accessoires ou consécutifs, ni de la perte de données ou de contenu résultant de votre utilisation du service. Rien dans ces conditions n’exclut une responsabilité qui ne peut être exclue par la loi.',
+  'These terms may be updated as the project evolves. The date at the top of this page shows the latest revision. Continued use after a change means you accept the updated terms.':
+    'Ces conditions peuvent être mises à jour à mesure que le projet évolue. La date en haut de cette page indique la dernière révision. La poursuite de l’utilisation après une modification vaut acceptation des conditions mises à jour.',
+  'Questions about these terms can be raised with the team through the project repository or during the 42 evaluation.':
+    'Les questions concernant ces conditions peuvent être adressées à l’équipe via le dépôt du projet ou lors de l’évaluation 42.',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }

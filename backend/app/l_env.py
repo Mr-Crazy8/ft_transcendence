@@ -1,82 +1,6 @@
 import os
 from dotenv import load_dotenv
 
-# from cryptography.fernet import Fernet
-# from pydantic_settings import BaseSettings, SettingsConfigDict
-# from pydantic import field_validator
-
-# class Settings(BaseSettings):
-#     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-#     db_url: str
-#     email_host: str
-#     email_port: int
-#     email_user: str
-#     email_password: str
-#     session_secret: str
-#     totp_encryption_key: str
-#     cookie_secure: bool
-#     google_client_id: str
-#     google_client_secret: str
-#     google_redirect_uri: str
-#     frontend_url: str
-#     cloudflare_account_id: str
-#     cloudflare_api_token: str
-#     cors_origins: str
-
-#     @field_validator("*", mode="before")
-#     @classmethod
-#     def not_empty(cls, v):
-#         if isinstance(v, str):
-#             v = v.strip()
-#             if not v:
-#                 raise ValueError("must not be empty")
-#         return v
-
-#     @field_validator("session_secret")
-#     @classmethod
-#     def secret_long_enough(cls, v):
-#         if len(v) < 32:
-#             raise ValueError("must be at least 32 characters")
-#         return v
-
-#     @field_validator("totp_encryption_key")
-#     @classmethod
-#     def valid_fernet_key(cls, v):
-#         try:
-#             Fernet(v)
-#         except Exception:
-#             raise ValueError(
-#                 "invalid Fernet key, generate one with: "
-#                 "python -c 'from cryptography.fernet import Fernet; "
-#                 "print(Fernet.generate_key().decode())'"
-#             )
-#         return v
-
-#     @field_validator("frontend_url", "google_redirect_uri")
-#     @classmethod
-#     def must_be_https(cls, v):
-#         if not v.startswith("https://"):
-#             raise ValueError("must start with https://")
-#         return v
-
-#     @field_validator("cors_origins")
-#     @classmethod
-#     def valid_origins(cls, v):
-#         for origin in v.split(","):
-#             origin = origin.strip()
-#             if not origin.startswith("https://"):
-#                 raise ValueError(f"origin '{origin}' must start with https://")
-#             if origin.endswith("/"):
-#                 raise ValueError(f"origin '{origin}' must not end with '/'")
-#         return v
-
-#     @property
-#     def cors_list(self) -> list[str]:
-#         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
-
-
-# settings = Settings()
-
 load_dotenv()
 
 DB_URL = os.getenv("DB")
@@ -105,10 +29,10 @@ if not TOTP_ENCRYPTION_KEY:
         "python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
     )
 
-COOKIE_SECURE = os.getenv("COOKIE_SECURE")
-
-if not COOKIE_SECURE:
+cookie = os.getenv("COOKIE_SECURE")
+if not cookie:
     raise RuntimeError("COOKIE_SECURE is not set -- check backend/.env")
+COOKIE_SECURE = cookie.strip().lower() in ("true", "1", "yes")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")

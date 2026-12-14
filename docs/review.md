@@ -42,13 +42,13 @@
 **File:** `.env.example` (lines 10-19)
 
 ```
-10: SESSION_SECRET=***REMOVED***
-11: CLOUDFLARE_API_TOKEN=***REMOVED***
-12: CLOUDFLARE_ACCOUNT_ID=***REMOVED***
-15: EMAIL_USER = alirami009@gmail.com
-16: EMAIL_PASSWORD = "***REMOVED***"
-18: GOOGLE_CLIENT_ID=161013235207-...
-19: GOOGLE_CLIENT_SECRET=***REMOVED***
+10: SESSION_SECRET=<redacted>
+11: CLOUDFLARE_API_TOKEN=<redacted>
+12: CLOUDFLARE_ACCOUNT_ID=<redacted>
+15: EMAIL_USER = <redacted>
+16: EMAIL_PASSWORD = "<redacted>"
+18: GOOGLE_CLIENT_ID=<redacted>
+19: GOOGLE_CLIENT_SECRET=<redacted>
 ```
 
 **Problem.** `.env.example` is meant to be a template, but it contains live credentials. `l_env.py:31` loads `SESSION_SECRET` as `SECRET_KEY` and `tokens.py:16` signs every access/refresh/2FA token with it — anyone who can read this file can mint a valid admin token. `l_env.py:35` also derives the TOTP Fernet key from the same value (`totp.py:18`), so the leaked secret also decrypts stored 2FA secrets. The Google client secret, Cloudflare token and Gmail app password are all directly abusable.
@@ -1870,7 +1870,7 @@ a comfortable margin over 14 points and up to **+5 bonus** — see §5 and §9.
 |---|---|---|---|
 | **Frontend Responsiveness** — clear/usable at ≥2 screen sizes | **PASS** | Prior live QA verified desktop + 375px mobile (nav collapses to hamburger, no horizontal overflow). Tailwind breakpoints throughout (`tailwind.config.js`, responsive classes). | Spot-check live; no action needed. |
 | **Styling Solution** — modern CSS framework/library | **PASS** | Tailwind CSS 4 (`frontend/src/index.css` = `@import "tailwindcss";`, `frontend/tailwind.config.js` with custom theme: brand colours + Inter/Newsreader). Not plain CSS. | None. |
-| **Environment Variables** — `.env` ignored, `.env.example` present, **no secrets in repo** | **FAIL — INSTANT PROJECT FAILURE** | `.gitignore` **does** ignore `.env` / `.env.*` and un-ignore `!.env.example` ✅ — but `.env.example` (**tracked**) contains **real production secrets**: `SESSION_SECRET=…==`, `CLOUDFLARE_API_TOKEN=cfut_…`, `CLOUDFLARE_ACCOUNT_ID=…`, `EMAIL_PASSWORD="***REMOVED***"`, `GOOGLE_CLIENT_SECRET=GOCSPX-…`. Additionally **four private key files are tracked**: `nginx/ssl/rootCA-key.pem`, `nginx/ssl/rootCA.pem`, `nginx/ssl/we.crt`, `nginx/ssl/we.key`. The scale: secrets in the repo (outside `.env`) = **immediate project failure**. | Blocker **B1** (§8): strip all real values from `.env.example` (placeholders only), `git rm --cached` + `.gitignore` the SSL keys, and **rotate every leaked credential**. |
+| **Environment Variables** — `.env` ignored, `.env.example` present, **no secrets in repo** | **FAIL — INSTANT PROJECT FAILURE** | `.gitignore` **does** ignore `.env` / `.env.*` and un-ignore `!.env.example` ✅ — but `.env.example` (**tracked**) contains **real production secrets**: `SESSION_SECRET=…==`, `CLOUDFLARE_API_TOKEN=cfut_…`, `CLOUDFLARE_ACCOUNT_ID=…`, `EMAIL_PASSWORD="<redacted>"`, `GOOGLE_CLIENT_SECRET=GOCSPX-…`. Additionally **four private key files are tracked**: `nginx/ssl/rootCA-key.pem`, `nginx/ssl/rootCA.pem`, `nginx/ssl/we.crt`, `nginx/ssl/we.key`. The scale: secrets in the repo (outside `.env`) = **immediate project failure**. | Blocker **B1** (§8): strip all real values from `.env.example` (placeholders only), `git rm --cached` + `.gitignore` the SSL keys, and **rotate every leaked credential**. |
 | **Database Design** — clear schema, well-defined relations | **PASS** | README §Database Schema (L244–268) + SQLAlchemy models with FKs across `users`, `posts`, `comments`, `likes`, `friendships`, `conversations`, `messages`, `notifications`, `interview_sessions`, `refresh_tokens`. Alembic migrations present. | None. |
 | **Authentication Security** — email/password, hashed+salted | **PASS** | `backend/app/modules/auth/functions.py:29` `bcrypt.hashpw(..., bcrypt.gensalt())`; `:35` `bcrypt.checkpw`. Passwords never stored plaintext. JWT access + HttpOnly refresh with revocation. | None; be ready to explain bcrypt salt + JWT/refresh design. |
 | **Form Validation** — frontend **and** backend | **PASS** | Backend Pydantic (e.g. `auth/schemas.py:14` username `min_length=3, max_length=20`, `:16` password `min_length=8, max_length=72`, `EmailStr`, `field_validator`s, `code` pattern `^\d{6}$`). Frontend validation + error states in the auth/register forms. | None; demo an invalid input returning 422. |
@@ -4744,7 +4744,7 @@ Fail an interview, then read `interview_retry_after` and `interview_remaining_co
 - **Category:** Testing / debugging
 - **Difficulty:** Medium
 
-By inspection the values look live: a base64 `SESSION_SECRET`, a `cfut_…` Cloudflare token, a `GOCSPX-…` Google client secret, and a Gmail app password (`***REMOVED***`) (`.env.example:10-21`). Real secret formats vs obvious placeholders (`change-me`, `xxx`) is the tell. Verifying them would mean attempting to use them, which you should **not** do; instead treat them as compromised by exposure. The correct response is rotation, not verification.
+By inspection the values look live: a base64 `SESSION_SECRET`, a `cfut_…` Cloudflare token, a `GOCSPX-…` Google client secret, and a Gmail app password (`<redacted>`) (`.env.example:10-21`). Real secret formats vs obvious placeholders (`change-me`, `xxx`) is the tell. Verifying them would mean attempting to use them, which you should **not** do; instead treat them as compromised by exposure. The correct response is rotation, not verification.
 
 **References:** `.env.example:10-21`, `docs/review.md:38-60`
 

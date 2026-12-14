@@ -29,6 +29,7 @@ import TopNavbar from './components/ui/TopNavbar'
 import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import { PostCardSkeleton } from './components/ui/Skeleton'
 
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
@@ -77,15 +78,15 @@ function Shell() {
       <TopNavbar />
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 min-w-0 px-4 sm:px-6 flex flex-col">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 pb-20 md:pb-0 flex flex-col">
           {ready && isFailed && (
-            <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="text-amber-200">
+            <div className="mt-4 rounded-xl border border-amber-500/40 dark:border-amber-500/25 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-amber-900 dark:text-amber-200 font-medium">
                 {t('Read-only mode: pass the verification interview to publish posts, comment, or message.')}
               </span>
               <Link
                 to={isLocked ? '/interview/failed' : '/interview'}
-                className="font-medium text-amber-300 hover:text-text-primary underline underline-offset-2 shrink-0"
+                className="font-semibold text-amber-950 dark:text-amber-300 hover:text-text-primary underline underline-offset-2 shrink-0"
               >
                 {isLocked
                   ? t('View cooldown ({time})', { time: compactCountdown })
@@ -96,10 +97,25 @@ function Shell() {
           {/* Pages fire their own API calls; wait for the cookie session so they
               don't all answer 401 on a fresh load. */}
           {ready ? (
-            <Outlet />
+            <div className="flex-1 flex flex-col">
+              <Outlet />
+            </div>
           ) : (
-            <p className="py-8 text-sm text-text-secondary">{t('Loading...')}</p>
+            <div className="mx-auto w-full max-w-4xl py-6 flex-1">
+              <PostCardSkeleton count={2} />
+            </div>
           )}
+          <footer className="mt-8 border-t border-border-subtle py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+            <span>© 2026 Verity</span>
+            <nav aria-label={t('Legal')} className="flex items-center gap-4">
+              <Link to="/privacy" className="hover:text-text-primary transition-colors">
+                {t('Privacy Policy')}
+              </Link>
+              <Link to="/terms" className="hover:text-text-primary transition-colors">
+                {t('Terms of Service')}
+              </Link>
+            </nav>
+          </footer>
         </main>
       </div>
     </div>

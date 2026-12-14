@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/api'
 import { apiError } from '../../api/functions'
 import { useI18n } from '../../i18n'
@@ -30,6 +30,8 @@ const formatDate = (iso: string | null) =>
 
 export default function ApiKeysSection() {
   const { t } = useI18n()
+  const tRef = useRef(t)
+  tRef.current = t
   const [keys, setKeys] = useState<ApiKeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -47,12 +49,12 @@ export default function ApiKeysSection() {
         const body = await res.json().catch(() => [])
         if (!active) return
         if (!res.ok) {
-          setMsg({ type: 'err', text: apiError(body, t('Failed to load API keys.')) })
+          setMsg({ type: 'err', text: apiError(body, tRef.current('Failed to load API keys.')) })
           return
         }
         setKeys(Array.isArray(body) ? body : [])
       } catch {
-        if (active) setMsg({ type: 'err', text: t('server down try later') })
+        if (active) setMsg({ type: 'err', text: tRef.current('server down try later') })
       } finally {
         if (active) setLoading(false)
       }
@@ -62,7 +64,7 @@ export default function ApiKeysSection() {
       active = false
       setCreatedKey(null)
     }
-  }, [t])
+  }, [])
 
   const createKey = async (e: FormEvent) => {
     e.preventDefault()
@@ -111,7 +113,7 @@ export default function ApiKeysSection() {
   }
 
   const revokeKey = async (keyItem: ApiKeyItem) => {
-    if (!window.confirm(t(`Revoke API key "${keyItem.name}"?`))) return
+    if (!window.confirm(t('Revoke API key "{name}"?', { name: keyItem.name }))) return
     setMsg(null)
     setBusy(keyItem.id)
     try {
@@ -191,7 +193,7 @@ export default function ApiKeysSection() {
       {createdKey && (
         <div className="p-4 rounded-lg bg-emerald-950/30 border border-emerald-700/40 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-emerald-300">
+            <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
               {t('Key created — copy it now, it will not be shown again.')}
             </span>
             <button
@@ -218,7 +220,7 @@ export default function ApiKeysSection() {
       )}
 
       {msg && (
-        <p className={`text-xs ${msg.type === 'ok' ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <p className={`text-xs ${msg.type === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
           {msg.text}
         </p>
       )}

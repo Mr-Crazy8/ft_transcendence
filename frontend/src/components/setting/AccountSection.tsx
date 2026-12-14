@@ -9,6 +9,7 @@ type Props = {
     email: string
     avatar_url: string | null
     bio: string | null
+    interview_passed?: boolean
   }
   newUsername: string
   newBio: string
@@ -122,6 +123,8 @@ export default function AccountSection({
             required
             minLength={3}
             maxLength={20}
+            pattern="[A-Za-z0-9_\-]+"
+            title={t('3–20 characters: letters, numbers, underscores, or hyphens.')}
             className={`flex-1 min-w-0 w-full ${inputBase}`}
           />
           <button
@@ -139,17 +142,20 @@ export default function AccountSection({
         )}
       </form>
 
-      <div className="border-t border-border-subtle" />
+      {user.interview_passed && (
+        <>
+          <div className="border-t border-border-subtle" />
 
-      {/* Bio */}
-      <form onSubmit={changeBio} className="space-y-3">
+          {/* Bio */}
+          <form onSubmit={changeBio} className="space-y-3">
         <div>
           <h3 className="text-sm font-medium text-text-primary mb-1">{t('Bio')}</h3>
           <p className="text-[11px] text-text-muted mb-3">{t('Up to 300 characters. Shown on your public profile.')}</p>
         </div>
         <textarea
           value={newBio}
-          onChange={(e) => setNewBio(e.target.value)}
+          // eslint-disable-next-line no-control-regex
+          onChange={(e) => setNewBio(e.target.value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''))}
           maxLength={300}
           rows={3}
           placeholder={t('Tell others a bit about yourself...')}
@@ -171,6 +177,8 @@ export default function AccountSection({
           </p>
         )}
       </form>
+        </>
+      )}
 
       <div className="border-t border-border-subtle" />
 
@@ -186,6 +194,7 @@ export default function AccountSection({
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="current-password"
           className={`w-full ${inputBase}`}
         />
@@ -195,6 +204,7 @@ export default function AccountSection({
           onChange={(e) => setNewPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="new-password"
           visible={showNewPassword}
           onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
@@ -206,6 +216,7 @@ export default function AccountSection({
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={8}
+          maxLength={72}
           autoComplete="new-password"
           visible={showNewPassword}
           onToggleVisibility={() => setShowNewPassword((prev) => !prev)}

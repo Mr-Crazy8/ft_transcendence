@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request
 from rate_limit import limiter
 from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
@@ -9,17 +9,30 @@ from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
 from datetime import datetime, timezone
-from modules.chat.service import create_notifications, notify_user, push_notifications
-from modules.friends.service import list_friends
+from modules.chat.service import create_notifications, notify_user, push_notifications,notify_users
+from modules.friends.service import accepted_friend_ids, list_friends
 from modules.interview.verification import has_passed_interview
 from validation import MAX_OFFSET, PositiveId
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
-def serialize_post(db: Session, post: Post) -> post_response:
+def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> post_response:
     response = post_response.model_validate(post)
     response.author.verified = has_passed_interview(db, post.author_id)
+    response.liked_by_me = liked_by_me
     return response
+
+
+def _liked_post_ids(db: Session, post_ids: list[int], current_user: user | None) -> set[int]:
+    if current_user is None or not post_ids:
+        return set()
+    rows = db.execute(
+        select(PostLike.post_id).where(
+            PostLike.user_id == current_user.id,
+            PostLike.post_id.in_(post_ids),
+        )
+    ).scalars().all()
+    return set(rows)
 
 def serialize_comment(db: Session, comment: Comment) -> comment_res:
     response = comment_res.model_validate(comment)
@@ -51,33 +64,48 @@ async def create_post(request: Request, payload: post_content, current_user: use
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} created a new post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} created a new post")
     return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
-def list_posts(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
+def list_posts(
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
+):
     posts = db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
-    return [serialize_post(db, p) for p in posts]
+    liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
+    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
     # pass
     # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
 
 @router.get("/{post_id}", response_model=post_response)
-def get_post(post_id: PositiveId, db: Session = Depends(get_db)):
+def get_post(
+    post_id: PositiveId,
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     post = db.execute(select(Post).where(Post.id == post_id).options(joinedload(Post.author))).scalar_one_or_none()
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
-    response = post_response.model_validate(post)
-    response.author.verified = has_passed_interview(db, post.author_id)
-    return serialize_post(db, post)
+    liked_ids = _liked_post_ids(db, [post.id], current_user)
+    return serialize_post(db, post, liked_by_me=(post.id in liked_ids))
 
 @router.get("/user/{username}", response_model=list[post_response])
-def list_own_posts(username: str, db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0, le=MAX_OFFSET)):
-    author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+def list_own_posts(
+    username: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$"),
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
+):
+    author = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
     if author is None:
-        raise HTTPException(status_code=404, detail="User no found")
+        raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
-    return [serialize_post(db, p) for p in posts]
+    liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
+    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
     # return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
 
 @router.delete("/{post_id}", status_code=204)
@@ -86,13 +114,12 @@ async def delete_posts(request: Request, post_id: PositiveId, current_user: user
     # pass
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     if post.author_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Error")
+        raise HTTPException(status_code=403, detail="You can't delete this post")
     db.delete(post)
     db.commit()
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} deleted a post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=post_response)
 @limiter.limit("20/minute")
@@ -113,15 +140,14 @@ async def edit_post(request: Request, payload: post_content, post_id: PositiveId
     post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
-    for friend in list_friends(db, current_user.id):
-        await notify_user(db, friend.other_user.id, f"{current_user.username} updated a post")
+    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} updated a post")
     return serialize_post(db, post)
 
 
 @router.get("/{post_id}/like", response_model=like_response)
 def like_status(post_id: PositiveId, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if db.get(Post, post_id) is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": like is not None, "like_count": count}
@@ -131,7 +157,7 @@ def like_status(post_id: PositiveId, current_user: user = Depends(get_current_us
 async def toggle_like(request: Request, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     if like is None:
         db.add(PostLike(post_id=post_id, user_id=current_user.id))
@@ -156,7 +182,7 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: user 
 @router.get("/{post_id}/comments", response_model=list[comment_res])
 def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
     if db.get(Post, post_id) is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     comments = db.execute(
         select(Comment)
         .where(Comment.post_id == post_id)
@@ -183,7 +209,7 @@ def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optio
 async def creat_comm(request: Request, payload: comment_create, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     parent = None
     if payload.parent_id is not None:
         parent = db.get(Comment, payload.parent_id)

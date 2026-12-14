@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n";
+
 type BlockType = "paragraph" | "heading" | "quote";
 
 interface CreatePostToolbarProps {
@@ -6,19 +8,20 @@ interface CreatePostToolbarProps {
 }
 
 export default function CreatePostToolbar({ onAddBlock, onFormatInline }: CreatePostToolbarProps) {
+  const { t } = useI18n();
   const btnClass =
     "h-8 w-8 inline-flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors cursor-pointer";
 
   return (
     <div
       role="toolbar"
-      aria-label="Formatting options"
+      aria-label={t("Formatting options")}
       className="sticky top-16 z-30 my-4 inline-flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-bg-surface/95 p-1 backdrop-blur"
     >
       <button
         type="button"
-        aria-label="Bold"
-        title="Bold"
+        aria-label={t("Bold")}
+        title={t("Bold")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onFormatInline?.("bold")}
         className={`${btnClass} font-bold text-[13px]`}
@@ -27,8 +30,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
       </button>
       <button
         type="button"
-        aria-label="Italic"
-        title="Italic"
+        aria-label={t("Italic")}
+        title={t("Italic")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onFormatInline?.("italic")}
         className={`${btnClass} italic font-serif text-[14px]`}
@@ -37,8 +40,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
       </button>
       <button
         type="button"
-        aria-label="Insert Link"
-        title="Insert link"
+        aria-label={t("Insert link")}
+        title={t("Insert link")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onFormatInline?.("link")}
         className={btnClass}
@@ -54,8 +57,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
       </button>
       <button
         type="button"
-        aria-label="Code"
-        title="Inline code"
+        aria-label={t("Code")}
+        title={t("Inline code")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onFormatInline?.("code")}
         className={btnClass}
@@ -69,8 +72,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
 
       <button
         type="button"
-        aria-label="Heading"
-        title="Add heading"
+        aria-label={t("Heading")}
+        title={t("Add heading")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onAddBlock("heading")}
         className={`${btnClass} font-serif text-[12.5px] font-semibold`}
@@ -79,8 +82,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
       </button>
       <button
         type="button"
-        aria-label="Blockquote"
-        title="Add quote"
+        aria-label={t("Blockquote")}
+        title={t("Add quote")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onAddBlock("quote")}
         className={`${btnClass} text-xs font-serif italic`}
@@ -89,8 +92,8 @@ export default function CreatePostToolbar({ onAddBlock, onFormatInline }: Create
       </button>
       <button
         type="button"
-        aria-label="Paragraph"
-        title="Add paragraph"
+        aria-label={t("Paragraph")}
+        title={t("Add paragraph")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onAddBlock("paragraph")}
         className={btnClass}

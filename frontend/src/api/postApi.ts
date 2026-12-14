@@ -5,15 +5,17 @@ import { timeAgo } from "../api/datetime";
 import { expertiseLabel } from "./functions";
 import { getInitials } from "../components/ui/Avatar";
 import { parseBlocksFromBody } from "../utils/postContent";
+import { translate } from "../i18n";
 
 export interface ApiPost {
     id: number;
     content: string;
     created_at: string;
     edited_at: string | null;
-    author: { id: number; username: string; expertise?: string | null; verified?: boolean };
+    author: { id: number; username: string; avatar_url?: string | null; expertise?: string | null; verified?: boolean };
     like_count: number;
     comment_count: number;
+    liked_by_me?: boolean;
 }
 
 
@@ -55,7 +57,7 @@ export function apiPostToPost(api: ApiPost): Post {
     const [firstLine, ...restLines] = content.split("\n");
     const bodyText = restLines.join("\n").trim();
     const excerptSource = bodyText || content;
-    const titleSource = firstLine.trim() || "Untitled post";
+    const titleSource = firstLine.trim() || translate("Untitled post");
     const title =  titleSource.length > 90 ? `${titleSource.slice(0, 90)}...` : titleSource;
 
     const excerpt = excerptSource.length > 180 ? `${excerptSource.slice(0, 180)}...` :  excerptSource;
@@ -78,9 +80,11 @@ export function apiPostToPost(api: ApiPost): Post {
             initials: getInitials(api.author.username),
             role: expertiseLabel(api.author.expertise),
             verified: Boolean(api.author.verified),
+            avatarUrl: api.author.avatar_url ?? null,
         },
         body: parsedBody.length > 0 ? parsedBody : [{ type: "paragraph", text: excerptSource }],
         likes: api.like_count,
+        likedByMe: Boolean(api.liked_by_me),
         comments: api.comment_count,
         edited: Boolean(api.edited_at),
     };
@@ -141,7 +145,7 @@ export const postApi = {
     toggleCommentLike: (postId: number, commentId: number) =>
         client.post<{ liked: boolean; like_count: number }>(`/posts/${postId}/comments/${commentId}/like`),
 
-    likeStatus: (postId: number) => client.get<{ liked: Boolean; like_count: Number}>(`/posts/${postId}/like`),
+    likeStatus: (postId: number) => client.get<{ liked: boolean; like_count: number }>(`/posts/${postId}/like`),
 
-    toggleLike: (postId: number) => client.post<{ liked: Boolean; like_count: Number}>(`/posts/${postId}/like`),
+    toggleLike: (postId: number) => client.post<{ liked: boolean; like_count: number }>(`/posts/${postId}/like`),
 };

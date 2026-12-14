@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header
+from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header, Query, Path as ApiPath
 from databases import get_db
 from modules.auth.schemas import (
     user_create,
@@ -16,7 +16,7 @@ from modules.auth.schemas import (
 )
 from modules.auth.models import user, ResetPassword, AccountDeletionCode
 from sqlalchemy.orm import Session
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from modules.auth.session import delete_session, get_current_user, get_optional_user, set_refresh_cookie_simple
 from modules.interview.failure_service import serialize_user_interview_fields
@@ -26,7 +26,7 @@ import secrets
 from modules.auth.email import mail_sender, send_delete_code_email
 from modules.chat.socket_handlers import revoke_user_sockets
 from fastapi.responses import RedirectResponse
-from modules.auth.tokens import ac_token, decode_token, make_2fa_token
+from modules.auth.tokens import ac_token, decode_token, make_2fa_token, REFRESH_MAX_AGE
 from modules.auth.totp import (
     build_otpauth_uri,
     build_qr_data_uri,
@@ -49,6 +49,9 @@ from modules.interview.verification import has_passed_interview
 from rate_limit import limiter
 from io import BytesIO
 import re
+from modules.auth.models import user, ResetPassword, AccountDeletionCode, UserSession
+from modules.auth.session import delete_session, get_current_user, get_optional_user, start_session, rotate_session, revoke_all_sessions
+
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -81,28 +84,53 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
             "requires_2fa": True,
             "temp_token": make_2fa_token(check.id, check.token),
         }
-    access = ac_token(check.id, check.token, cr=True)
-    refresh = ac_token(check.id, check.token, cr=False)
+#     access = ac_token(check.id, check.token, cr=True)
+#     refresh = ac_token(check.id, check.token, cr=False)
 
-    response.set_cookie("refresh", refresh, max_age= 60 * 60 * 12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
-#    return True    
-    return {"access_token":access, "token_type":"bearer"}
+#     response.set_cookie("refresh", refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
+# #    return True    
+#     return {"access_token":access, "token_type":"bearer"}
+    access = start_session(db, response, check)
+    return {"access_token": access, "token_type": "bearer"}
+
+# @router.post("/refresh")
+# @limiter.limit("30/minute")
+# def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
+#     if not refresh:
+#         return {"authenticated": False, "access_token": None}
+#     payload = decode_token(refresh, "refresh")
+#     if payload is None:
+#         raise HTTPException(status_code=401, detail="Invalid refresh token")
+#     uid = int(payload["sub"])
+#     tv = payload["tv"]
+#     db_user = db.get(user, uid)
+#     if db_user is None or db_user.token != tv:
+#         raise HTTPException(status_code=401, detail="Session revoked")
+#     # db_user.token += 1
+#     # db.commit()
+#     set_refresh_cookie_simple(response, uid, db_user.token)
+#     return {"access_token": ac_token(uid, db_user.token, cr=True), "token_type":"bearer"}
+
 
 @router.post("/refresh")
 @limiter.limit("30/minute")
 def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
     if not refresh:
-        raise HTTPException(status_code=401, detail="No refresh token")
+        return {"authenticated": False, "access_token": None}
     payload = decode_token(refresh, "refresh")
     if payload is None:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
+    sid, rv = payload.get("sid"), payload.get("rv")
+    if sid is None or rv is None:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
     uid = int(payload["sub"])
-    tv = payload["tv"]
     db_user = db.get(user, uid)
-    if db_user is None or db_user.token != tv:
+    if db_user is None or db_user.token != payload["tv"]:
         raise HTTPException(status_code=401, detail="Session revoked")
-    set_refresh_cookie_simple(response, uid, tv)
-    return {"access_token": ac_token(uid, tv, cr=True), "token_type":"bearer"}
+    access = rotate_session(db, response, db_user, sid, rv)
+    if access is None:
+        raise HTTPException(status_code=401, detail="Session revoked")
+    return {"access_token": access, "token_type": "bearer"}
 
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
@@ -110,7 +138,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         # pass
     hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
-    seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
+    seeing = db.execute(select(user).where(or_(user.email == data.email, func.lower(user.username) == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
 
@@ -138,6 +166,25 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
     # return user
 
 
+# @router.post("/logout")
+# def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
+#     payload = None
+#     if authorization and authorization.startswith("Bearer "):
+#         payload = decode_token(authorization.removeprefix("Bearer "), "access")
+#     if payload is None and refresh:
+#         payload = decode_token(refresh, "refresh")
+
+#     if payload is not None:
+#         db_user = db.get(user, int(payload["sub"]))
+#         if db_user is not None and db_user.token == payload["tv"]:
+#             db_user.token += 1
+#             db.commit()
+#             # The token-version bump kills every token of this user, so their open
+#             # sockets must go too (they were authenticated with the old version).
+#             background.add_task(revoke_user_sockets, db_user.id)
+#     delete_session(response)
+#     return True
+
 @router.post("/logout")
 def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
     payload = None
@@ -145,15 +192,13 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
         payload = decode_token(authorization.removeprefix("Bearer "), "access")
     if payload is None and refresh:
         payload = decode_token(refresh, "refresh")
-
-    if payload is not None:
-        db_user = db.get(user, int(payload["sub"]))
-        if db_user is not None and db_user.token == payload["tv"]:
-            db_user.token += 1
+    if payload is not None and payload.get("sid"):
+        sess = db.get(UserSession, payload["sid"])
+        if sess is not None and sess.user_id == int(payload["sub"]):
+            uid = sess.user_id
+            db.delete(sess)
             db.commit()
-            # The token-version bump kills every token of this user, so their open
-            # sockets must go too (they were authenticated with the old version).
-            background.add_task(revoke_user_sockets, db_user.id)
+            background.add_task(revoke_user_sockets, uid)
     delete_session(response)
     return True
 
@@ -282,7 +327,7 @@ async def delete(
     if current_user.totp_enabled and current_user.totp_secret:
         check_totp_lockout(current_user)
         secret = decrypt_totp_secret(current_user.totp_secret)
-        if not secret or not verify_and_consume_totp_code(current_user, secret, data.code):
+        if not secret or not verify_and_consume_totp_code(current_user, secret, data.code, db=db):
             record_totp_failure(db, current_user)
         reset_totp_failures(current_user)
     else:
@@ -331,6 +376,7 @@ def reset_password(request: Request,data: reset, background: BackgroundTasks, db
     found , row = Checker(db, data.email, data.code)
     found.password = hash_pass(data.password)
     found.token += 1
+    revoke_all_sessions(db, found.id)
     db.delete(row)
     db.commit()
     background.add_task(revoke_user_sockets, found.id)
@@ -400,9 +446,21 @@ def oauth_fail(reason: str) -> RedirectResponse:
     return resp
 
 
-def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
+# def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
+#     # resp = RedirectResponse(FRONTEND_URL)
+#     # set_refresh_cookie_simple(resp, user_id, token_v)
+#     # resp.delete_cookie("oauth_state")
+#     # resp.delete_cookie("oauth_verifier")
+#     # return resp
+#     resp = RedirectResponse(FRONTEND_URL)
+#     start_session(db, resp, db_user)  # sets the refresh cookie on resp
+#     resp.delete_cookie("oauth_state")
+#     resp.delete_cookie("oauth_verifier")
+#     return resp
+
+def oauth_success(db: Session, db_user: user) -> RedirectResponse:
     resp = RedirectResponse(FRONTEND_URL)
-    set_refresh_cookie_simple(resp, user_id, token_v)
+    start_session(db, resp, db_user)
     resp.delete_cookie("oauth_state")
     resp.delete_cookie("oauth_verifier")
     return resp
@@ -430,7 +488,7 @@ def oauth_login():
     return resp
 
 @router.get("/google/callback")
-def oath_callback(code: str | None = None, state: str | None = None, oauth_state: str | None = Cookie(None), oauth_verifier: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
+def oath_callback(code: str | None = Query(None, max_length=512), state: str | None = Query(None, max_length=512), oauth_state: str | None = Cookie(None), oauth_verifier: str | None = Cookie(None), error: str | None = None, db: Session = Depends(get_db)):
     if error or not code or not state:
         return oauth_fail("oauth_cancelled")
     if not oauth_state or not secrets.compare_digest(oauth_state, state) or not oauth_verifier:
@@ -460,17 +518,17 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
             resp.delete_cookie("oauth_state")
             resp.delete_cookie("oauth_verifier")
             return resp
-        return oauth_success(search.id, search.token)
+        return oauth_success(db, search)
 
     email_taken = db.execute(select(user).where(user.email == info["email"])).scalar_one_or_none()
     if email_taken:
         return oauth_fail("email_in_use")
     
     # base = info["name"].replace(" ", "_")[:17]
-    base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17] or "user"
+    base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17].lower() or "user"
     username = base
     n = 1
-    while db.execute(select(user).where(user.username == username)).scalar_one_or_none():
+    while db.execute(select(user).where(func.lower(user.username) == username)).scalar_one_or_none():
         n += 1
         suffix = f"_{n}"
         username = base[: 20 - len(suffix)] + suffix
@@ -492,7 +550,7 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
         return oauth_fail("created_failed")
     db.refresh(new_user)
 
-    return oauth_success(new_user.id, new_user.token)
+    return oauth_success(db, new_user)
         
 
 
@@ -500,7 +558,7 @@ def oath_callback(code: str | None = None, state: str | None = None, oauth_state
 @router.patch("/me", status_code=200)
 @limiter.limit("10/minute")
 def update_my_username(request: Request, data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    search = db.execute(select(user).where(user.username == data.username)).scalar_one_or_none()
+    search = db.execute(select(user).where(func.lower(user.username) == data.username)).scalar_one_or_none()
     if search and search.id != current_user.id:
         raise HTTPException(status_code=409, detail="Username already taken")
     current_user.username = data.username
@@ -526,6 +584,8 @@ def update_my_username(request: Request, data: update_username, current_user: us
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
 def update_my_bio(request: Request, data: update_bio, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not has_passed_interview(db, current_user.id):
+        raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
     try:
         db.commit()
@@ -550,16 +610,24 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
 def chenge_pass(request: Request, data: change_pass, response: Response, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=401, detail="Invalid Password")
+    # current_user.password = hash_pass(data.n_password)
+    # current_user.token += 1
+    # db.commit()
+    # new_refresh = ac_token(current_user.id, current_user.token, cr=False)
+    # new_access = ac_token(current_user.id, current_user.token, cr=True)
+
+    # #return True
+    # # response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
+    # # Runs after the response is sent: other devices lose their sockets; this tab
+    # # reconnects with the new access token it just received.
+    # response.set_cookie("refresh", new_refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
+    # background.add_task(revoke_user_sockets, current_user.id)
+    # return {"access_token": new_access, "token_type": "bearer"}
     current_user.password = hash_pass(data.n_password)
     current_user.token += 1
+    revoke_all_sessions(db, current_user.id)
     db.commit()
-    new_refresh = ac_token(current_user.id, current_user.token, cr=False)
-    new_access = ac_token(current_user.id, current_user.token, cr=True)
-
-    #return True
-    response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
-    # Runs after the response is sent: other devices lose their sockets; this tab
-    # reconnects with the new access token it just received.
+    new_access = start_session(db, response, current_user)
     background.add_task(revoke_user_sockets, current_user.id)
     return {"access_token": new_access, "token_type": "bearer"}
 
@@ -627,7 +695,7 @@ def add_avat(request: Request, file: UploadFile = File(...), current_user: user 
 
 @router.get("/users/{username}")
 def get_public_profile(
-    username: str,
+    username: str = ApiPath(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$") ,
     current_user: user | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -636,7 +704,7 @@ def get_public_profile(
     from modules.chat.socket_handlers import is_user_online
     from modules.friends.service import are_friends
 
-    target = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+    target = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     post_count = db.scalar(select(func.count(Post.id)).where(Post.author_id == target.id)) or 0
@@ -697,23 +765,33 @@ def verify_2fa_setup(
 
     check_totp_lockout(current_user)
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
         record_totp_failure(db, current_user)
 
+    # reset_totp_failures(current_user)
+    # current_user.totp_enabled = True
+    # # Turning 2FA on ends every other session (they never passed the second factor):
+    # # bump the token version, give this tab fresh tokens, and drop all open sockets.
+    # current_user.token += 1
+    # db.commit()
+
+    # set_refresh_cookie_simple(response, current_user.id, current_user.token)
+    # background.add_task(revoke_user_sockets, current_user.id)
+    # return {
+    #     "totp_enabled": True,
+    #     "access_token": ac_token(current_user.id, current_user.token, cr=True),
+    #     "token_type": "bearer",
+    # }
     reset_totp_failures(current_user)
     current_user.totp_enabled = True
-    # Turning 2FA on ends every other session (they never passed the second factor):
-    # bump the token version, give this tab fresh tokens, and drop all open sockets.
+    # Turning 2FA on ends every other session (they never passed the second factor)
     current_user.token += 1
+    revoke_all_sessions(db, current_user.id)
     db.commit()
 
-    set_refresh_cookie_simple(response, current_user.id, current_user.token)
+    new_access = start_session(db, response, current_user)
     background.add_task(revoke_user_sockets, current_user.id)
-    return {
-        "totp_enabled": True,
-        "access_token": ac_token(current_user.id, current_user.token, cr=True),
-        "token_type": "bearer",
-    }
+    return {"totp_enabled": True, "access_token": new_access, "token_type": "bearer"}
 
 
 @router.post("/2fa/login", status_code=200)
@@ -741,30 +819,33 @@ def login_2fa(
 
     check_totp_lockout(db_user)
     secret = decrypt_totp_secret(db_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
         record_totp_failure(db, db_user)
 
     reset_totp_failures(db_user)
     db.commit()
 
-    access = ac_token(db_user.id, db_user.token, cr=True)
-    refresh = ac_token(db_user.id, db_user.token, cr=False)
-    response.set_cookie(
-        "refresh",
-        refresh,
-        max_age=60 * 60 * 12,
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
-        path="/auth",
-    )
-    response.delete_cookie(
-        "2fa_pending",
-        path="/auth",
-        secure=COOKIE_SECURE,
-        httponly=True,
-        samesite="lax",
-    )
+    # access = ac_token(db_user.id, db_user.token, cr=True)
+    # refresh = ac_token(db_user.id, db_user.token, cr=False)
+    # response.set_cookie(
+    #     "refresh",
+    #     refresh,
+    #     max_age=60 * 60 * 12,
+    #     httponly=True,
+    #     secure=COOKIE_SECURE,
+    #     samesite="lax",
+    #     path="/auth",
+    # )
+    # response.delete_cookie(
+    #     "2fa_pending",
+    #     path="/auth",
+    #     secure=COOKIE_SECURE,
+    #     httponly=True,
+    #     samesite="lax",
+    # )
+    # return {"access_token": access, "token_type": "bearer"}
+    access = start_session(db, response, db_user)
+    response.delete_cookie("2fa_pending", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")
     return {"access_token": access, "token_type": "bearer"}
 
 
@@ -788,30 +869,37 @@ def disable_2fa(
             raise HTTPException(status_code=401, detail="Current password is incorrect")
 
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
         record_totp_failure(db, current_user)
 
     reset_totp_failures(current_user)
     current_user.totp_enabled = False
     current_user.totp_secret = None
     current_user.totp_last_used_step = None
+    # current_user.token += 1
+    # db.commit()
+
+    # new_access = ac_token(current_user.id, current_user.token, cr=True)
+    # new_refresh = ac_token(current_user.id, current_user.token, cr=False)
+    # response.set_cookie(
+    #     "refresh",
+    #     new_refresh,
+    #     max_age=60 * 60 * 12,
+    #     httponly=True,
+    #     secure=COOKIE_SECURE,
+    #     samesite="lax",
+    #     path="/auth",
+    # )
+    # background.add_task(revoke_user_sockets, current_user.id)
+    # return {
+    #     "totp_enabled": False,
+    #     "access_token": new_access,
+    #     "token_type": "bearer",
+    # }
     current_user.token += 1
+    revoke_all_sessions(db, current_user.id)
     db.commit()
 
-    new_access = ac_token(current_user.id, current_user.token, cr=True)
-    new_refresh = ac_token(current_user.id, current_user.token, cr=False)
-    response.set_cookie(
-        "refresh",
-        new_refresh,
-        max_age=60 * 60 * 12,
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
-        path="/auth",
-    )
+    new_access = start_session(db, response, current_user)
     background.add_task(revoke_user_sockets, current_user.id)
-    return {
-        "totp_enabled": False,
-        "access_token": new_access,
-        "token_type": "bearer",
-    }
+    return {"totp_enabled": False, "access_token": new_access, "token_type": "bearer"}

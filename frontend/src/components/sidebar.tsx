@@ -1,7 +1,8 @@
 import { NavLink } from "react-router-dom";
+import { useI18n } from "../i18n";
 
 export default function Sidebar() {
-    
+    const { t } = useI18n();
     const linkStyle = ({ isActive }: { isActive: boolean }) => `block rounded-lg px-3 py-3 text-sm ${ isActive ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary" }`;
 
   return (
@@ -9,27 +10,27 @@ export default function Sidebar() {
 
       <nav className="flex-1 space-y-2">
         <NavLink to="/dashboard" className={linkStyle}>
-          🏠 Feed
+          🏠 {t("Feed")}
         </NavLink>
 
         <NavLink to="/explore" className={linkStyle}>
-          🌍 Explore
+          🌍 {t("Explore")}
         </NavLink>
 
         <NavLink to="/connections" className={linkStyle}>
-          👥 Connections
+          👥 {t("Connections")}
         </NavLink>
 
         <NavLink to="/messages" className={linkStyle}>
-          💬 Messages
+          💬 {t("Messages")}
         </NavLink>
 
         <NavLink to="/notifications" className={linkStyle}>
-          🔔 Notifications
+          🔔 {t("Notifications")}
         </NavLink>
 
         <NavLink to="/settings" className={linkStyle}>
-          ⚙️ Settings
+          ⚙️ {t("Settings")}
         </NavLink>
       </nav>
 

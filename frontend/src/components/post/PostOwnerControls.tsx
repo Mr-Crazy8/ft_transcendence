@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { postApi } from '../../api/postApi'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
+import { toast } from '../ui/ToastProvider'
 
 type PostOwnerControlsProps = {
     postId: number
@@ -34,9 +35,12 @@ export default function PostOwnerControls({ postId, onDeleted, size = 'sm' }: Po
         setError(null)
         try {
             await postApi.remove(postId)
+            toast.success(t('Post deleted.'))
             onDeleted?.(postId)
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('Could not delete the post.'))
+            const msg = err instanceof Error ? err.message : t('Could not delete the post.')
+            setError(msg)
+            toast.error(msg)
             setBusy(false)
         }
     }

@@ -1,5 +1,6 @@
 import type { MutableRefObject, ReactNode } from "react";
 import type { PostBlock } from "../../types/posts";
+import { useI18n } from "../../i18n";
 
 export type { PostBlock };
 
@@ -29,6 +30,7 @@ export default function CreatePostEditor({
   toolbar,
   blockRefs,
 }: CreatePostEditorProps) {
+  const { t } = useI18n();
   const handleBodyTab = (
     e: React.KeyboardEvent<HTMLTextAreaElement>,
     index: number,
@@ -57,6 +59,7 @@ export default function CreatePostEditor({
           }}
           rows={1}
           value={title}
+          maxLength={120}
           onChange={(e) => {
             autoResize(e.currentTarget);
             onTitleChange(e.target.value);
@@ -67,7 +70,7 @@ export default function CreatePostEditor({
               blockRefs?.current[0]?.focus();
             }
           }}
-          placeholder="Give your idea a title..."
+          placeholder={t("Give your idea a title...")}
           className="w-full bg-transparent border-0 px-0 py-0 text-3xl sm:text-[38px] font-[Newsreader,Georgia,serif] font-normal tracking-tight text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none resize-none leading-[1.2]"
         />
       </div>
@@ -102,8 +105,8 @@ export default function CreatePostEditor({
                   onKeyDown={(e) => handleBodyTab(e, index, block.text)}
                   placeholder={
                     index === 0
-                      ? "Share an insight, challenge an assumption, or explain something only experience could teach you..."
-                      : "Continue writing..."
+                      ? t("Share an insight, challenge an assumption, or explain something only experience could teach you...")
+                      : t("Continue writing...")
                   }
                   rows={index === 0 && blocks.length === 1 ? 8 : 1}
                   className="w-full overflow-hidden bg-transparent border-0 px-0 pt-1 text-[17px] leading-[1.8] text-text-primary placeholder-text-muted focus:ring-0 focus:outline-none resize-none font-normal"
@@ -125,7 +128,7 @@ export default function CreatePostEditor({
                       blockRefs?.current[index + 1]?.focus();
                     }
                   }}
-                  placeholder="Section heading..."
+                  placeholder={t("Section heading...")}
                   className="w-full bg-transparent border-0 px-0 py-1 text-[25px] font-[Newsreader,Georgia,serif] text-text-primary placeholder-[#505466] focus:ring-0 focus:outline-none"
                 />
               )}
@@ -143,9 +146,9 @@ export default function CreatePostEditor({
                     onUpdateBlock(index, e.target.value);
                   }}
                   onKeyDown={(e) => handleBodyTab(e, index, block.text)}
-                  placeholder="Quote text..."
+                  placeholder={t("Quote text...")}
                   rows={1}
-                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
+                  className="w-full overflow-hidden bg-transparent border-0 border-s-2 border-[#5d55fa] ps-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
                 />
               )}
             </div>
@@ -155,7 +158,7 @@ export default function CreatePostEditor({
                 type="button"
                 tabIndex={-1}
                 onClick={() => onRemoveBlock(index)}
-                aria-label="Remove block"
+                aria-label={t("Remove block")}
                 className="opacity-0 group-hover:opacity-100 text-xs text-[#717688] hover:text-[#EF4444] transition-opacity pt-2 px-1"
               >
                 ×

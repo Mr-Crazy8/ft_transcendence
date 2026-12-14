@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../../api/functions'
 import { api } from '../../api/api'
 import { useI18n } from '../../i18n'
@@ -31,7 +31,7 @@ export default function RegisterCom() {
       const res = await api('/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: form.username, email: form.email, password: form.password }),
+        body: JSON.stringify({ username: form.username.trim().toLowerCase(), email: form.email, password: form.password }),
       })
 
       if (!res.ok) {
@@ -68,13 +68,14 @@ export default function RegisterCom() {
             label="Username"
             type="text"
             value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
             placeholder="e.g. maya_chen"
             autoComplete="username"
             required
             minLength={3}
             maxLength={20}
-            pattern="[A-Za-z0-9_-]+"
+            pattern="[A-Za-z0-9_\-]+"
+            title={t('3–20 characters: letters, numbers, underscores, or hyphens.')}
           />
 
           <AuthInput
@@ -86,6 +87,7 @@ export default function RegisterCom() {
             placeholder="you@example.com"
             autoComplete="email"
             required
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
           />
 
           <AuthInput
@@ -98,6 +100,7 @@ export default function RegisterCom() {
             autoComplete="new-password"
             required
             minLength={8}
+            maxLength={72}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
@@ -112,12 +115,13 @@ export default function RegisterCom() {
             autoComplete="new-password"
             required
             minLength={8}
+            maxLength={72}
             visible={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
           />
 
           {error && (
-            <div className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+            <div className="text-red-700 dark:text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -139,6 +143,24 @@ export default function RegisterCom() {
           </div>
 
           <Signin />
+
+          <p className="text-xs text-text-muted text-center leading-relaxed">
+            {t('By registering, you agree to our')}{' '}
+            <Link
+              to="/terms"
+              className="text-text-secondary hover:text-text-primary underline underline-offset-2 transition-colors"
+            >
+              {t('Terms of Service')}
+            </Link>{' '}
+            {t('and our')}{' '}
+            <Link
+              to="/privacy"
+              className="text-text-secondary hover:text-text-primary underline underline-offset-2 transition-colors"
+            >
+              {t('Privacy Policy')}
+            </Link>
+            .
+          </p>
 
           <AuthLinks mode="register" />
         </form>

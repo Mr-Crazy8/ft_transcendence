@@ -224,7 +224,7 @@ export default function DangerZone({
                       <label htmlFor="delete-2fa-code" className="text-xs font-medium text-text-primary">
                         {t('6-digit authenticator code')}
                       </label>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                         2FA
                       </span>
                     </div>

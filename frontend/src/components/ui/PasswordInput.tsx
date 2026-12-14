@@ -26,14 +26,14 @@ export default function PasswordInput({
       <input
         {...props}
         type={visible ? 'text' : 'password'}
-        className={`${className} pr-10`.trim()}
+        className={`${className} pe-10`.trim()}
       />
       <button
         type="button"
         onClick={handleToggle}
         aria-label={visible ? t('Hide password') : t('Show password')}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-text-secondary hover:text-text-primary focus:outline-none focus:text-text-primary cursor-pointer transition-colors"
+        className="absolute inset-y-0 end-0 flex items-center px-3 text-text-secondary hover:text-text-primary focus:outline-none focus:text-text-primary cursor-pointer transition-colors"
       >
         {visible ? (
           <svg

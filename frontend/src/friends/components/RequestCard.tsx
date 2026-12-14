@@ -18,7 +18,7 @@ export function RequestCard({ person, receivedDate, mutualConnections = 0, onAcc
         : t("{count} mutual connections", { count: mutualConnections });
 
     return (
-        <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-left">
+        <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-start">
             <div>
                 <div className="text-[11px] text-zinc-500 mb-3.5">
                     {t("Received {time}", { time: timeAgo(receivedDate) })}
@@ -30,7 +30,7 @@ export function RequestCard({ person, receivedDate, mutualConnections = 0, onAcc
                         </p>
                     )}
             </div>
-            <div className="mt-5 pt-3 border-t border-[#1e2027] flex items-center justify-between gap-2">
+            <div className="mt-5 pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-400">
                     {mutualLabel}
                 </span>
@@ -76,7 +76,7 @@ export function RequestCard({ person, receivedDate, mutualConnections = 0, onAcc
 // | border-slate-700 | Sets the border color |
 // | bg-slate-900 | Adds a dark background |
 // | p-5 | Adds space inside the card |
-// | text-left | Aligns text to the left |
+// | text-start | Aligns text to the start |
 // | text-text-primary | Gives ordinary text a light color |
 
 

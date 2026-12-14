@@ -38,7 +38,7 @@ def search_all(
     type: Literal["all", "posts", "users"] = Query("all"),
     sort: Literal["relevance", "recent", "popular"] = Query("relevance"),
     date_range: Literal["all", "24h", "7d", "30d"] = Query("all"),
-    expertise: str | None = Query(None, max_length=40),
+    expertise: Literal["engineering", "product", "datascience", "business"] | None = Query(None),
     has_comments: bool = Query(False),
     page: int = Query(1, ge=1, le=MAX_PAGE),
     limit: int = Query(10, ge=1, le=50),

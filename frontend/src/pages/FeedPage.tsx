@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PostCard from "../components/post/PostCard";
 import Avatar from "../components/Avatar";
+import { EmptyState, PostCardSkeleton } from "../components/ui/Skeleton";
 import { apiPostToPost, postApi } from "../api/postApi";
 import { useAuth } from "../api/api";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
@@ -97,7 +98,7 @@ export default function FeedPage() {
                     }`}
                 >
                     <Avatar
-                        name={user?.username ?? "Guest"}
+                        name={user?.username ?? t("Guest")}
                         src={user?.avatar_url}
                         size="w-9 h-9"
                     />
@@ -130,13 +131,25 @@ export default function FeedPage() {
                 </button>
             </div>
 
-            {loading && <p className="py-8 text-sm text-text-secondary">{t("Loading posts...")}</p>}
-            {error && <p className="py-8 text-sm text-[#EF4444]">{error}</p>}
+            {loading && <PostCardSkeleton count={3} />}
+            {error && <p className="py-8 text-sm text-danger">{error}</p>}
 
             {!loading && !error && posts.length === 0 && (
-                <p className="py-8 text-sm text-text-secondary">
-                    {t("No posts yet. Create the first one!")}
-                </p>
+                <EmptyState
+                    title={t("No posts yet.")}
+                    description={t("Share an insight, question, or reflection...")}
+                    action={
+                        !isFailed ? (
+                            <button
+                                type="button"
+                                onClick={handleWriteClick}
+                                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover transition-colors cursor-pointer"
+                            >
+                                {t("Write")}
+                            </button>
+                        ) : undefined
+                    }
+                />
             )}
 
             <div>

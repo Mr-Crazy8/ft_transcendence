@@ -86,8 +86,13 @@ class send_m(BaseModel):
     email: Email
 
 class deletes(BaseModel):
-    confirm: str
+    confirm: str = Field(max_length=32)
     code: str = Field(pattern=r"^\d{6}$")
+
+    @field_validator("confirm")
+    @classmethod
+    def _strip_confirm(cls, v: str) -> str:
+        return v.strip()
 
 
 class user_login(BaseModel):
@@ -107,7 +112,7 @@ class TwoFACodePayload(BaseModel):
 
 
 class TwoFALoginPayload(BaseModel):
-    temp_token: str | None = Field(default=None, min_length=1)
+    temp_token: str | None = Field(default=None, min_length=1, max_length=512)
     code: str = Field(pattern=r"^\d{6}$")
 
 

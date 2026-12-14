@@ -114,7 +114,7 @@ export function FriendsPage()
     return (
         <div className="w-full max-w-6xl py-8 px-2 sm:px-4 text-text-primary">
             {userError && (
-                <div className="mb-6 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
+                <div className="mb-6 rounded-xl border border-red-500/35 dark:border-red-500/25 bg-red-500/10 px-4 py-2.5 text-xs text-red-700 dark:text-red-200">
                     {userError}
                 </div>
             )}
@@ -197,12 +197,12 @@ export function FriendsPage()
                                         <div className="flex items-center gap-3">
                                             <div
                                                 aria-hidden="true"
-                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-xs font-medium text-zinc-200"
+                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-xs font-medium text-text-primary"
                                             >
                                                 {request.other_user.username.slice(0, 2).toUpperCase()}
                                             </div>
                                             <div>
-                                                <p className="text-sm font-medium text-zinc-100">
+                                                <p className="text-sm font-medium text-text-primary">
                                                     {request.other_user.username}
                                                 </p>
                                                 <p className="text-[11px] text-zinc-500">{t("Pending response")}</p>

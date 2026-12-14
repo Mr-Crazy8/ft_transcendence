@@ -17,12 +17,16 @@ import {
 } from "../components/discussion/discussionUtils";
 import type { Author, CommentNode, CommentSort, FlatComment } from "../components/discussion/discussionUtils";
 import { apiCommentToFlat, apiPostToPost, postApi } from "../api/postApi";
+import { ApiError } from "../api/client";
 import { useAuth } from "../api/api";
 import { expertiseLabel } from "../api/functions";
 import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import { getInitials } from "../utils/initials";
 import type { Post } from "../types/posts";
 import { useI18n } from "../i18n";
+import NotFoundPage from "./NotFoundPage";
+import ReadingProgressBar from "../components/ui/ReadingProgressBar";
+import { PostDetailSkeleton } from "../components/ui/Skeleton";
 
 function flatToNode({ parent_id: _parentId, ...rest }: FlatComment): CommentNode {
     void _parentId;
@@ -43,6 +47,7 @@ export default function PostDetailPage() {
     const [sort, setSort] = useState<CommentSort>("insightful");
     const [loading, setLoading] = useState(postId !== undefined);
     const [error, setError] = useState<string | null>(null);
+    const [notFound, setNotFound] = useState(postId === undefined);
 
     const currentUser: Author | null = useMemo(
         () =>
@@ -63,8 +68,16 @@ export default function PostDetailPage() {
     const totalCount = useMemo(() => countComments(comments), [comments]);
 
     useEffect(() => {
-        if (postId === undefined) return;
+        if (postId === undefined || !Number.isSafeInteger(postId) || postId < 1 || postId > 2_147_483_647) {
+            setNotFound(true);
+            setError(null);
+            setLoading(false);
+            return;
+        }
         let cancelled = false;
+        setLoading(true);
+        setNotFound(false);
+        setError(null);
 
         Promise.all([postApi.get(postId), postApi.comments(postId)])
             .then(([apiPost, apiComments]) => {
@@ -72,9 +85,16 @@ export default function PostDetailPage() {
                 setPost(apiPostToPost(apiPost));
                 setComments(buildTree(apiComments.map(apiCommentToFlat)));
                 setError(null);
+                setNotFound(false);
             })
             .catch((err) => {
-                if (!cancelled) setError(err instanceof Error ? err.message : t("Failed to load post"));
+                if (cancelled) return;
+                if (err instanceof ApiError && err.status === 404) {
+                    setNotFound(true);
+                    setError(null);
+                } else {
+                    setError(err instanceof Error ? err.message : t("Failed to load post"));
+                }
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -131,13 +151,30 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">Loading post...</p></section>;
+    if (loading) return <PostDetailSkeleton />;
+    if (notFound) {
+        return (
+            <NotFoundPage
+                title="Post not found"
+                description="The post you are looking for does not exist or may have been deleted."
+            />
+        );
+    }
     if (error) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-[#EF4444]">{error}</p></section>;
-    if (!post) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">Post not found.</p></section>;
+    if (!post) {
+        return (
+            <NotFoundPage
+                title="Post not found"
+                description="The post you are looking for does not exist or may have been deleted."
+            />
+        );
+    }
 
     const isOwner = authUser?.id === post.author.id;
 
     return (
+        <>
+        <ReadingProgressBar />
         <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
                 <div className="flex items-center justify-between gap-4">
@@ -157,6 +194,7 @@ export default function PostDetailPage() {
                 <AuthorBlock
                     authorId={post.author.id}
                     avatarInitials={post.author.initials}
+                    avatarUrl={post.author.avatarUrl}
                     name={post.author.name}
                     role={post.author.role}
                     verified={post.author.verified}
@@ -164,7 +202,7 @@ export default function PostDetailPage() {
                     authorUsername={post.author.name}
                 />
                 <div className="mt-6">
-                    <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                    <PostActions postId={post.id} likes={post.likes} initialLiked={post.likedByMe} comments={totalCount} />
                 </div>
             </div>
             <DiscussionSection
@@ -181,5 +219,6 @@ export default function PostDetailPage() {
                 onDelete={handleDelete}
             />
         </section>
+        </>
     );
 }

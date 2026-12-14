@@ -16,6 +16,7 @@ type User = {
   avatar_url: string | null
   expertise: string | null
   bio: string | null
+  interview_passed?: boolean
   totp_enabled?: boolean
   has_password?: boolean
 }
@@ -41,11 +42,11 @@ export default function Setting() {
   useEffect(() => {
     api('/auth/me')
       .then((res) => {
-        if (res.status == 401) {
+        if (res.status === 401) {
           navigate('/login')
           return null
         }
-        if (!res.ok) throw new Error('server')
+        if (!res.ok) return null
         return res.json()
       })
       .then((data) => {
@@ -54,7 +55,7 @@ export default function Setting() {
           setProfile({ username: data.username, bio: data.bio ?? '' })
         }
       })
-      .catch(() => navigate('/login'))
+      .catch(() => { /* keep user on page if server is temporarily unreachable */ })
       .finally(() => setLoading(false))
   }, [navigate])
 
@@ -66,7 +67,7 @@ export default function Setting() {
       const res = await api('/auth/me', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: profile.username }),
+        body: JSON.stringify({ username: profile.username.trim().toLowerCase() }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -75,6 +76,7 @@ export default function Setting() {
       }
       setUser(body)
       setCurrentUser(body)
+      setProfile((prev) => ({ ...prev, username: body.username }))
       setUsernameMsg({ type: 'ok', text: t('Username updated.') })
     } catch {
       setUsernameMsg({ type: 'err', text: t('server down try later') })
@@ -240,7 +242,7 @@ export default function Setting() {
               passwordMsg={passwordMsg}
               avatarMsg={avatarMsg}
               busy={busy}
-              setNewUsername={(username) => setProfile({ ...profile, username })}
+              setNewUsername={(username) => setProfile({ ...profile, username: username.toLowerCase() })}
               setNewBio={(bio) => setProfile({ ...profile, bio })}
               setCurrentPassword={(currentPassword) => setPasswords({ ...passwords, currentPassword })}
               setNewPassword={(newPassword) => setPasswords({ ...passwords, newPassword })}
@@ -259,7 +261,7 @@ export default function Setting() {
               }
             />
 
-            <ApiKeysSection />
+            {user.interview_passed && <ApiKeysSection />}
 
             <DangerZone
               userEmail={user.email}

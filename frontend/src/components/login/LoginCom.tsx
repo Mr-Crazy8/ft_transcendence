@@ -146,7 +146,7 @@ export default function LoginCom() {
             </div>
 
             {error && (
-              <div className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+              <div className="text-red-700 dark:text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
                 {error}
               </div>
             )}
@@ -201,6 +201,7 @@ export default function LoginCom() {
             placeholder="email@example.com"
             autoComplete="email"
             required
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
           />
 
           <AuthInput
@@ -213,6 +214,7 @@ export default function LoginCom() {
             autoComplete="current-password"
             required
             minLength={8}
+            maxLength={72}
           />
 
           {error && (

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuthUser } from "../../api/api";
 import type { PostBlock } from "../../types/posts";
 import {
@@ -25,10 +25,34 @@ interface PostComposerProps {
   submitLabel?: string;
   submittingLabel?: string;
   requireChange?: boolean;
+  draftKey?: string;
   onSubmit: (content: string) => Promise<void>;
 }
 
 const DEFAULT_BLOCKS: PostBlock[] = [{ type: "paragraph", text: "" }];
+
+function loadDraft(key?: string): { title: string; blocks: PostBlock[] } | null {
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { title?: unknown; blocks?: unknown };
+    if (typeof parsed.title !== "string" || !Array.isArray(parsed.blocks)) return null;
+    const validBlocks = parsed.blocks.filter(
+      (b): b is PostBlock =>
+        Boolean(b) &&
+        typeof b === "object" &&
+        ("type" in b) &&
+        ("text" in b) &&
+        (b.type === "paragraph" || b.type === "heading" || b.type === "quote") &&
+        typeof b.text === "string",
+    );
+    if (!parsed.title.trim() && validBlocks.every((b) => !b.text.trim())) return null;
+    return { title: parsed.title, blocks: validBlocks.length > 0 ? validBlocks : DEFAULT_BLOCKS };
+  } catch {
+    return null;
+  }
+}
 
 export default function PostComposer({
   user,
@@ -40,11 +64,18 @@ export default function PostComposer({
   submitLabel = "Publish",
   submittingLabel = "Publishing...",
   requireChange = false,
+  draftKey,
   onSubmit,
 }: PostComposerProps) {
-  const [title, setTitle] = useState(initialTitle);
-  const [blocks, setBlocks] = useState<PostBlock[]>(
-    initialBlocks.length > 0 ? initialBlocks : DEFAULT_BLOCKS,
+  const { t } = useI18n();
+  const restoredDraft = useMemo(() => (initialTitle ? null : loadDraft(draftKey)), [draftKey, initialTitle]);
+  const [title, setTitle] = useState(() => restoredDraft?.title ?? initialTitle);
+  const [blocks, setBlocks] = useState<PostBlock[]>(() => {
+    if (restoredDraft) return restoredDraft.blocks;
+    return initialBlocks.length > 0 ? initialBlocks : DEFAULT_BLOCKS;
+  });
+  const [draftStatus, setDraftStatus] = useState<"idle" | "saved" | "restored">(
+    restoredDraft ? "restored" : "idle",
   );
   const [activeBlockIndex, setActiveBlockIndex] = useState(0);
   const blockRefs = useRef<(HTMLTextAreaElement | HTMLInputElement | null)[]>([]);
@@ -69,6 +100,47 @@ export default function PostComposer({
     const words = currentSerialized.split(/\s+/).filter(Boolean).length;
     return words === 0 ? 0 : Math.max(1, Math.round(words / 200));
   }, [currentSerialized]);
+
+  // Auto-save draft to localStorage
+  useEffect(() => {
+    if (!draftKey) return;
+    if (!title.trim() && blocks.every((b) => !b.text.trim())) {
+      try {
+        localStorage.removeItem(draftKey);
+      } catch { /* ignore storage errors */ }
+      setDraftStatus("idle");
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ title, blocks }));
+        setDraftStatus("saved");
+      } catch { /* ignore quota errors */ }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [draftKey, title, blocks]);
+
+  // Warn before closing/reloading tab with unsaved changes
+  useEffect(() => {
+    if (!isDirty || submitting) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty, submitting]);
+
+  const clearDraft = () => {
+    if (draftKey) {
+      try {
+        localStorage.removeItem(draftKey);
+      } catch { /* ignore */ }
+    }
+    setTitle(initialTitle);
+    setBlocks(initialBlocks.length > 0 ? initialBlocks : DEFAULT_BLOCKS);
+    setDraftStatus("idle");
+  };
 
   const addBlock = (type: BlockType, afterIndex: number) => {
     const newBlocks = [...blocks];
@@ -106,22 +178,22 @@ export default function PostComposer({
     let selStart = start;
     let selEnd = start;
     if (syntax === "bold") {
-      const inner = selected || "bold text";
+      const inner = selected || t("bold text");
       replacement = `**${inner}**`;
       selStart = selected ? start + replacement.length : start + 2;
       selEnd = selected ? start + replacement.length : start + 2 + inner.length;
     } else if (syntax === "italic") {
-      const inner = selected || "italic text";
+      const inner = selected || t("italic text");
       replacement = `*${inner}*`;
       selStart = selected ? start + replacement.length : start + 1;
       selEnd = selected ? start + replacement.length : start + 1 + inner.length;
     } else if (syntax === "code") {
-      const inner = selected || "code";
+      const inner = selected || t("code");
       replacement = `\`${inner}\``;
       selStart = selected ? start + replacement.length : start + 1;
       selEnd = selected ? start + replacement.length : start + 1 + inner.length;
     } else {
-      const inner = selected || "link text";
+      const inner = selected || t("link text");
       const url = "https://example.com";
       replacement = `[${inner}](${url})`;
       selStart = start + 2 + inner.length + 1;
@@ -136,7 +208,6 @@ export default function PostComposer({
     });
   };
 
-  const { t } = useI18n();
   const handleSubmit = async () => {
     if (!title.trim()) {
       setError(t("Title is required."));
@@ -164,6 +235,11 @@ export default function PostComposer({
 
     try {
       await onSubmit(content);
+      if (draftKey) {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch { /* ignore */ }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Failed to save post"));
     } finally {
@@ -198,7 +274,7 @@ export default function PostComposer({
       {error && (
         <p
           role="alert"
-          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-400"
         >
           {error}
         </p>
@@ -207,7 +283,22 @@ export default function PostComposer({
       <CreatePostAuthorStrip user={user} topic={topic} />
 
         {!preview ? (
-          <>
+          <div
+            onKeyDown={(e) => {
+              if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+              const key = e.key.toLowerCase();
+              if (key === "b") {
+                e.preventDefault();
+                handleFormatInline("bold");
+              } else if (key === "i") {
+                e.preventDefault();
+                handleFormatInline("italic");
+              } else if (key === "e") {
+                e.preventDefault();
+                handleFormatInline("code");
+              }
+            }}
+          >
             <CreatePostEditor
               title={title}
               onTitleChange={setTitle}
@@ -223,22 +314,39 @@ export default function PostComposer({
                 />
               }
             />
-            <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-[#6E7488]">
-              <span>{readMinutes > 0 ? `${readMinutes} min read` : "Draft"}</span>
+            <div className="mt-6 pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+              <div className="flex items-center gap-3">
+                <span>{readMinutes > 0 ? `${readMinutes} ${t("min read")}` : t("Draft")}</span>
+                {draftKey && draftStatus !== "idle" && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-text-secondary">
+                      {draftStatus === "restored" ? t("Draft restored") : t("Draft saved")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearDraft}
+                      className="text-text-muted hover:text-danger underline underline-offset-2 cursor-pointer transition-colors"
+                    >
+                      {t("Clear")}
+                    </button>
+                  </>
+                )}
+              </div>
               <span
                 className={`tabular-nums ${
-                  isTooLong ? "text-[#EF4444] font-medium" : ""
+                  isTooLong ? "text-danger font-medium" : ""
                 }`}
               >
                 {charCount} / {POST_CONTENT_MAX_LENGTH}
               </span>
             </div>
-          </>
+          </div>
         ) : (
           <div className="space-y-6">
-            <article className="prose prose-invert max-w-none">
+            <article className="prose dark:prose-invert max-w-none">
               <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6">
-                {title || "Untitled post"}
+                {title || t("Untitled post")}
               </h1>
               <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (
@@ -254,7 +362,7 @@ export default function PostComposer({
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
+                      <blockquote className="mt-4 border-s-2 border-[#5d55fa] ps-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}

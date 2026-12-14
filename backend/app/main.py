@@ -1,5 +1,8 @@
+import logging
 import socketio
-from fastapi import FastAPI 
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from rate_limit import limiter
@@ -16,13 +19,20 @@ from fastapi.staticfiles import StaticFiles
 
 
 app = FastAPI(
-    title="FD Transcendence API",
-    description="Includes a secured Public API under `/api/v1/*` authenticated via `X-API-Key`.",
+    title="Verity API",
+    description="Verity platform API, including the secured Public API under `/api/v1/*` authenticated via `X-API-Key`.",
     version="1.0.0",
 )
+logger = logging.getLogger(__name__)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(SQLAlchemyError)
+async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
+    logger.exception("Unhandled database error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Database error"})
 app.include_router(auth)
 app.include_router(posts)
 app.include_router(chat_router)
