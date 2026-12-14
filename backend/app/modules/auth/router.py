@@ -518,7 +518,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
             resp.delete_cookie("oauth_state")
             resp.delete_cookie("oauth_verifier")
             return resp
-    return oauth_success(search.id, search.token)
+        return oauth_success(db, search)
 
     email_taken = db.execute(select(user).where(user.email == info["email"])).scalar_one_or_none()
     if email_taken:
@@ -550,7 +550,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         return oauth_fail("created_failed")
     db.refresh(new_user)
 
-    return oauth_success(new_user.id, new_user.token)
+    return oauth_success(db, new_user)
         
 
 

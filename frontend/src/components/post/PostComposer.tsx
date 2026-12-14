@@ -362,7 +362,7 @@ export default function PostComposer({
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-l-2 border-[#5d55fa] pl-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
+                      <blockquote className="mt-4 border-s-2 border-[#5d55fa] ps-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}

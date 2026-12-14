@@ -49,6 +49,7 @@ from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E4
 from modules.posts.router import router as posts_router  # noqa: E402
 from modules.public_api.dependencies import (  # noqa: E402
     MAX_API_KEYS_PER_USER,
+    generate_api_key,
     public_api_limiter,
     rate_limit_by_api_key,
 )
@@ -178,10 +179,22 @@ class AmineSecurityFixesTests(unittest.TestCase):
             )
             self.assertEqual(rest_resp.status_code, 403)
 
-            key = self._make_api_key(blocked_user, name=f"key-{blocked_user.username}")
+            create_key_resp = self.client.post("/api-keys", json={"name": f"key-{blocked_user.username}"})
+            self.assertEqual(create_key_resp.status_code, 403)
+
+            raw_key, key_prefix, key_hash = generate_api_key()
+            self.db.add(
+                ApiKey(
+                    user_id=blocked_user.id,
+                    name=f"key-{blocked_user.username}",
+                    key_prefix=key_prefix,
+                    key_hash=key_hash,
+                )
+            )
+            self.db.commit()
             pub_resp = self.client.post(
                 "/api/v1/posts",
-                headers={"X-API-Key": key},
+                headers={"X-API-Key": raw_key},
                 json={"content": "This is a valid post length over ten chars"},
             )
             self.assertEqual(pub_resp.status_code, 403)

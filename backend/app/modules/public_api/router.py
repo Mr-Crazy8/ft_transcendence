@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from databases import get_db
 from rate_limit import limiter
 from modules.auth.models import user
-from modules.auth.session import get_current_user
+from modules.auth.session import get_current_user, require_not_failed
 from modules.chat.service import create_notifications, push_notifications
 from modules.friends.service import accepted_friend_ids
 from modules.posts.model import Post
@@ -38,7 +38,7 @@ keys_router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 def create_api_key(
     request: Request,
     payload: ApiKeyCreate,
-    current_user: user = Depends(get_current_user),
+    current_user: user = Depends(require_not_failed),
     db: Session = Depends(get_db),
 ):
     existing_count = (

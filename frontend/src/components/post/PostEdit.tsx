@@ -148,7 +148,7 @@ export default function CreatePostEditor({
                   onKeyDown={(e) => handleBodyTab(e, index, block.text)}
                   placeholder={t("Quote text...")}
                   rows={1}
-                  className="w-full overflow-hidden bg-transparent border-0 border-l-2 border-[#5d55fa] pl-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
+                  className="w-full overflow-hidden bg-transparent border-0 border-s-2 border-[#5d55fa] ps-5 py-1 text-[17px] italic leading-[1.8] text-text-light placeholder-[#585c6d] focus:ring-0 focus:outline-none resize-none"
                 />
               )}
             </div>

@@ -144,6 +144,8 @@ def rotate_session(db: Session, resp, db_user: user, sid: str, rv: int) -> str |
           and now - _aware(sess.rotated_at) <= GRACE):
         pass
     else:
+        db.delete(sess)
+        db.commit()
         return None
 
     sess.expires_at = now + REFRESH_TTL

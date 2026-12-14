@@ -37,7 +37,7 @@ export function ConnectionCard({
         }
 
         return (
-            <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-left">
+            <article className="bg-bg-surface border border-border-subtle rounded-xl p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors shadow-sm text-start">
                 <div>
                     <div className="text-[11px] text-zinc-500 mb-3.5">
                         {t("Connected {date}", { date: formatDate(connectedDate) })}
