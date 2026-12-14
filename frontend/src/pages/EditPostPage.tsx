@@ -22,50 +22,52 @@ export default function EditPostPage() {
     paramPostId && !Number.isNaN(Number(paramPostId)) ? Number(paramPostId) : undefined;
   const fromPath = (location.state as { from?: string } | null)?.from;
 
+  const validPostId =
+    postId !== undefined && Number.isSafeInteger(postId) && postId >= 1 && postId <= 2_147_483_647
+      ? postId
+      : null;
   const [apiPost, setApiPost] = useState<ApiPost | null>(null);
-  const [loading, setLoading] = useState(postId !== undefined);
-  const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(postId === undefined);
+  const [fetchedId, setFetchedId] = useState<number | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetchNotFound, setFetchNotFound] = useState(false);
+
+  const loading = validPostId !== null && fetchedId !== validPostId;
+  const notFound = validPostId === null || (fetchedId === validPostId && fetchNotFound);
+  const error = validPostId !== null && fetchedId === validPostId ? fetchError : null;
 
   useEffect(() => {
-    if (postId === undefined || !Number.isSafeInteger(postId) || postId < 1 || postId > 2_147_483_647) {
-      setNotFound(true);
-      setError(null);
-      setLoading(false);
+    if (validPostId === null) {
       return;
     }
     let cancelled = false;
-    setLoading(true);
-    setNotFound(false);
-    setError(null);
 
     postApi
-      .get(postId)
+      .get(validPostId)
       .then((data) => {
         if (!cancelled) {
           setApiPost(data);
-          setError(null);
-          setNotFound(false);
+          setFetchError(null);
+          setFetchNotFound(false);
         }
       })
       .catch((err) => {
         if (!cancelled) {
           if (err instanceof ApiError && err.status === 404) {
-            setNotFound(true);
-            setError(null);
+            setFetchNotFound(true);
+            setFetchError(null);
           } else {
-            setError(err instanceof Error ? err.message : t("Failed to load post"));
+            setFetchError(err instanceof Error ? err.message : t("Failed to load post"));
           }
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setFetchedId(validPostId);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [postId]);
+  }, [validPostId, t]);
 
   const parsed = useMemo(
     () => (apiPost ? parsePostContentForEdit(apiPost.content) : null),

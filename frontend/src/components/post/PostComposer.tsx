@@ -108,8 +108,8 @@ export default function PostComposer({
       try {
         localStorage.removeItem(draftKey);
       } catch { /* ignore storage errors */ }
-      setDraftStatus("idle");
-      return;
+      const timer = window.setTimeout(() => setDraftStatus("idle"), 0);
+      return () => window.clearTimeout(timer);
     }
     const timer = window.setTimeout(() => {
       try {

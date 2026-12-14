@@ -103,7 +103,6 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const anyOf = (items: string[]) => items.map(escapeRegExp).join('|')
 
 const MESSAGE_RE = /^New message from ([^:]+): ([\s\S]*)$/
-const CONVERSATION_RE = /^(\S+) started a conversation with you$/
 // The backend writes "edited their comment on your post" / "deleted their reply to
 // your comment"; older rows may say "a" instead of "their". Both are accepted.
 const COMMENT_CHANGE_RE = /^(\S+) (edited|deleted) (?:a|their) (comment on your post|reply to your comment)$/
@@ -172,7 +171,7 @@ export default function NotificationSection() {
 
     const [filter, setFilter] = useState<'all' | 'unread'>('all')
 
-    const [loading, setLoading] = useState(true)
+    const [loadedKey, setLoadedKey] = useState('')
 
     const [error, setError] = useState<string | null>(null)
 
@@ -192,12 +191,15 @@ export default function NotificationSection() {
     // latest total (read inside the socket callback without re-subscribing).
     const liveSeenIds = useRef(new Set<number>())
     const totalRef = useRef(0)
-    totalRef.current = totalNotifications
+    const requestKey = `${currentPage}:${filter}:${reloadKey}`
+    const loading = loadedKey !== requestKey
 
+    useEffect(() => {
+        totalRef.current = totalNotifications
+    }, [totalNotifications])
 
     useEffect(() => {
         let cancelled = false
-        setLoading(true)
 
         chatApi.fetchNotifications(currentPage, PAGE_SIZE, filter === 'unread').then((data) => {
             if (cancelled) return
@@ -213,10 +215,10 @@ export default function NotificationSection() {
             devError('Could not load notifications:', err)
             if (!cancelled) setError(t('Could not load notifications.'))
         }).finally(() => {
-            if (!cancelled) setLoading(false)    
+            if (!cancelled) setLoadedKey(requestKey)
         })
         return () => { cancelled = true}
-    }, [currentPage, filter, reloadKey])
+    }, [currentPage, filter, reloadKey, requestKey, t])
 
 
     // Live updates: the server pushes "notification:new" to the user's socket room

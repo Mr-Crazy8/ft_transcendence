@@ -3,7 +3,7 @@ import type { Post } from "../types/posts";
 import type { Author, FlatComment } from "../components/discussion/discussionUtils";
 import { timeAgo } from "../api/datetime";
 import { expertiseLabel } from "./functions";
-import { getInitials } from "../components/ui/Avatar";
+import { getInitials } from "../utils/initials";
 import { parseBlocksFromBody } from "../utils/postContent";
 import { translate } from "../i18n";
 

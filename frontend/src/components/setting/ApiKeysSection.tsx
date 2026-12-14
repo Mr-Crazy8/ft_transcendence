@@ -32,7 +32,9 @@ const formatDate = (iso: string | null) =>
 export default function ApiKeysSection() {
   const { t } = useI18n()
   const tRef = useRef(t)
-  tRef.current = t
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
   const [keys, setKeys] = useState<ApiKeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')

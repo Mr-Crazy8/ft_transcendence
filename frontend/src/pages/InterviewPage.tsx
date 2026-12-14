@@ -19,10 +19,19 @@ export default function InterviewPage() {
     const { isLocked } = useInterviewCooldown()
 
     const [field, setField] = useState<string>(user?.expertise || 'engineering')
+    const [prevExpertise, setPrevExpertise] = useState<string | undefined>(user?.expertise ?? undefined)
+    if (user?.expertise && user.expertise !== prevExpertise) {
+        setPrevExpertise(user.expertise)
+        setField(user.expertise)
+    }
     const [session, setSession] = useState<SessionOut | null>(null)
     const [currentStep, setCurrentStep] = useState(0)
     const [answers, setAnswers] = useState<Record<number, string>>({})
-    const [loadingSession, setLoadingSession] = useState(true)
+    const [sessionLoaded, setSessionLoaded] = useState(false)
+    const savedSessionId = Number(sessionStorage.getItem(SESSION_STORAGE_KEY))
+    const hasSavedSession = Number.isInteger(savedSessionId) && savedSessionId > 0
+    const loadingSession =
+        !ready || (Boolean(user) && !user?.interview_passed && hasSavedSession && !sessionLoaded)
     const [starting, setStarting] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -53,19 +62,14 @@ export default function InterviewPage() {
             navigate('/feed')
             return
         }
-        if (user.expertise) {
-            setField(user.expertise)
-        }
 
-        const savedId = Number(sessionStorage.getItem(SESSION_STORAGE_KEY))
-        if (!Number.isInteger(savedId) || savedId <= 0) {
-            setLoadingSession(false)
+        if (!hasSavedSession) {
             return
         }
 
         let cancelled = false
         interviewApi
-            .getSession(savedId)
+            .getSession(savedSessionId)
             .then((existing) => {
                 if (cancelled) return
                 if (existing.status === 'passed') {
@@ -97,13 +101,13 @@ export default function InterviewPage() {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY)
             })
             .finally(() => {
-                if (!cancelled) setLoadingSession(false)
+                if (!cancelled) setSessionLoaded(true)
             })
 
         return () => {
             cancelled = true
         }
-    }, [ready, user, navigate])
+    }, [ready, user, navigate, hasSavedSession, savedSessionId])
 
     const handleStart = async (previousQuestions: string[] = []) => {
         if (activeRequest.current)

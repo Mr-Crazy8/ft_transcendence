@@ -21,6 +21,7 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 type ToastListener = (message: string, variant: ToastVariant) => void
 const listeners = new Set<ToastListener>()
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const toast = {
     show: (message: string, variant: ToastVariant = 'info') => {
         listeners.forEach((fn) => fn(message, variant))
@@ -113,6 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast(): ToastContextValue {
     const ctx = useContext(ToastContext)
     if (!ctx) {

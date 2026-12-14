@@ -18,24 +18,41 @@ export default function SearchBar() {
     const location = useLocation()
     const listboxId = useId()
 
-    const [query, setQuery] = useState('')
+    const [query, setQuery] = useState(() => {
+        if (location.pathname === '/search') {
+            const params = new URLSearchParams(location.search)
+            return sanitizeSearchQuery(params.get('q') ?? '').slice(0, MAX_SEARCH_QUERY_LENGTH)
+        }
+        return ''
+    })
     const [open, setOpen] = useState(false)
-    const [loading, setLoading] = useState(false)
-    const [users, setUsers] = useState<SearchUserItem[]>([])
-    const [posts, setPosts] = useState<SearchPostItem[]>([])
+    const [suggestions, setSuggestions] = useState<{
+        query: string
+        users: SearchUserItem[]
+        posts: SearchPostItem[]
+    }>({ query: '', users: [], posts: [] })
     const [activeIndex, setActiveIndex] = useState(-1)
 
     const containerRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
 
-    // Sync input value when landing on /search?q=...
-    useEffect(() => {
-        if (location.pathname === '/search') {
-            const params = new URLSearchParams(location.search)
+    const trimmedQuery = sanitizeSearchQuery(query)
+    const isValidQuery = Boolean(trimmedQuery) && trimmedQuery.length <= MAX_SEARCH_QUERY_LENGTH
+    const users = isValidQuery && suggestions.query === trimmedQuery ? suggestions.users : []
+    const posts = isValidQuery && suggestions.query === trimmedQuery ? suggestions.posts : []
+    const loading = isValidQuery && suggestions.query !== trimmedQuery
+
+    // Sync input value when navigating to /search?q=...
+    const searchLocationKey = location.pathname === '/search' ? location.search : null
+    const [prevSearchLocationKey, setPrevSearchLocationKey] = useState(searchLocationKey)
+    if (searchLocationKey !== prevSearchLocationKey) {
+        setPrevSearchLocationKey(searchLocationKey)
+        if (searchLocationKey !== null) {
+            const params = new URLSearchParams(searchLocationKey)
             const q = sanitizeSearchQuery(params.get('q') ?? '').slice(0, MAX_SEARCH_QUERY_LENGTH)
             setQuery(q)
         }
-    }, [location.pathname, location.search])
+    }
 
     // Focus shortcut: "/" or Cmd/Ctrl+K
     useEffect(() => {
@@ -73,34 +90,23 @@ export default function SearchBar() {
 
     // Debounced live suggestions with AbortController
     useEffect(() => {
-        const trimmed = sanitizeSearchQuery(query)
-        if (!trimmed || trimmed.length > MAX_SEARCH_QUERY_LENGTH) {
-            setUsers([])
-            setPosts([])
-            setLoading(false)
-            setActiveIndex(-1)
+        if (!isValidQuery) {
             return
-        }  
+        }
 
         const controller = new AbortController()
-        setLoading(true)
 
         const timer = window.setTimeout(() => {
             searchApi
-                .suggest(trimmed, controller.signal)
+                .suggest(trimmedQuery, controller.signal)
                 .then((data) => {
                     if (controller.signal.aborted) return
-                    setUsers(data.users)
-                    setPosts(data.posts)
+                    setSuggestions({ query: trimmedQuery, users: data.users, posts: data.posts })
                     setActiveIndex(-1)
                 })
                 .catch((err) => {
                     if (controller.signal.aborted || err?.name === 'AbortError') return
-                    setUsers([])
-                    setPosts([])
-                })
-                .finally(() => {
-                    if (!controller.signal.aborted) setLoading(false)
+                    setSuggestions({ query: trimmedQuery, users: [], posts: [] })
                 })
         }, 300)
 
@@ -108,7 +114,7 @@ export default function SearchBar() {
             window.clearTimeout(timer)
             controller.abort()
         }
-    }, [query])
+    }, [isValidQuery, trimmedQuery])
 
     const entries = useMemo<DropdownEntry[]>(() => {
         const trimmed = sanitizeSearchQuery(query).slice(0, MAX_SEARCH_QUERY_LENGTH)
@@ -165,7 +171,6 @@ export default function SearchBar() {
         }
     }
 
-    const trimmedQuery = sanitizeSearchQuery(query)
     const showDropdown = open && trimmedQuery.length > 0
 
     return (
@@ -213,8 +218,8 @@ export default function SearchBar() {
                             aria-label={t('Clear search')}
                             onClick={() => {
                                 setQuery('')
-                                setUsers([])
-                                setPosts([])
+                                setSuggestions({ query: '', users: [], posts: [] })
+                                setActiveIndex(-1)
                                 inputRef.current?.focus()
                             }}
                             className="absolute end-2.5 text-text-muted hover:text-text-primary p-0.5 cursor-pointer"

@@ -13,14 +13,14 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     const { t } = useI18n()
     const navigate = useNavigate()
     const [posts, setPosts] = useState<Post[]>([])
-    const [loading, setLoading] = useState(true)
+    const [loadedKey, setLoadedKey] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [reloadKey, setReloadKey] = useState(0)
+    const requestKey = `${username ?? ''}:${refreshKey}:${reloadKey}`
+    const loading = loadedKey !== requestKey
 
     useEffect(() => {
     let alive = true
-    setLoading(true)
-    setError(null)
 
     const request = username ? postApi.userPosts(username) : postApi.feed(50, 0)
 
@@ -28,6 +28,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
       .then((data) => {
         if (!alive)
             return
+        setError(null)
         setPosts(data.map(apiPostToPost))
         onCountChange?.(data.length)
       })
@@ -37,13 +38,13 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
       })
       .finally(() => {
         if (alive)
-          setLoading(false)
+          setLoadedKey(requestKey)
       })
 
     return () => {
       alive = false
     }
-  }, [username, refreshKey, reloadKey, onCountChange])
+  }, [username, refreshKey, reloadKey, onCountChange, requestKey, t])
 
   function handleDeleted(id: number){
     setPosts((prev) => {

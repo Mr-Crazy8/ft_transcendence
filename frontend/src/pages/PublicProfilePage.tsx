@@ -25,54 +25,53 @@ export default function PublicProfilePage() {
     const navigate = useNavigate()
     const currentUser = useAuth()
 
+    const normalizedUsername = username ? username.toLowerCase() : null
     const [profile, setProfile] = useState<PublicUserProfile | null>(null)
     const [postCount, setPostCount] = useState(0)
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
-    const [notFound, setNotFound] = useState(false)
+    const [fetchedUsername, setFetchedUsername] = useState<string | null>(null)
+    const [fetchError, setFetchError] = useState<string | null>(null)
+    const [fetchNotFound, setFetchNotFound] = useState(false)
     const [openingChat, setOpeningChat] = useState(false)
     const [loadedFriend, setLoadedFriend] = useState<{ id: number; status: FriendStatus } | null>(null)
     const [sendingFriend, setSendingFriend] = useState(false)
     const [friendError, setFriendError] = useState('')
     const liveOnline = useIsOnline(profile?.id)
 
+    const loading = Boolean(normalizedUsername) && fetchedUsername !== normalizedUsername
+    const notFound = !normalizedUsername || (fetchedUsername === normalizedUsername && fetchNotFound)
+    const error = normalizedUsername && fetchedUsername === normalizedUsername ? fetchError : null
+
     useEffect(() => {
-        if (!username) {
-            setNotFound(true)
-            setError(null)
-            setLoading(false)
+        if (!normalizedUsername) {
             return
         }
         const controller = new AbortController()
-        setLoading(true)
-        setNotFound(false)
-        setError(null)
 
         searchApi
-            .getPublicProfile(username.toLowerCase(), controller.signal)
+            .getPublicProfile(normalizedUsername, controller.signal)
             .then((data) => {
                 if (controller.signal.aborted) return
                 setProfile(data)
                 setPostCount(data.post_count)
-                setError(null)
-                setNotFound(false)
+                setFetchError(null)
+                setFetchNotFound(false)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
                 if (err instanceof ApiError && err.status === 404) {
-                    setNotFound(true)
-                    setError(null)
+                    setFetchNotFound(true)
+                    setFetchError(null)
                 } else {
-                    setError(err instanceof Error ? err.message : t('User not found.'))
+                    setFetchError(err instanceof Error ? err.message : t('User not found.'))
                 }
                 setProfile(null)
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false)
+                if (!controller.signal.aborted) setFetchedUsername(normalizedUsername)
             })
 
         return () => controller.abort()
-    }, [username])
+    }, [normalizedUsername, t])
 
     const friendStatus: FriendStatus =
         !profile || !currentUser || currentUser.id === profile.id

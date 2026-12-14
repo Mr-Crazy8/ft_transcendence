@@ -34,35 +34,37 @@ export default function AuthorBlock({
     const canConnect =
     userId !== undefined && authorId !== undefined && userId !== authorId && !isFailed
 
-    const [status, setStatus] = useState<
-        "loading" | "none" | "sent" | "connected" | "incoming" | "unavailable"
-    >("loading")
+    const connectKey = `${userId ?? ''}:${authorId ?? ''}`
+    const [statusState, setStatusState] = useState<{
+        key: string
+        value: "loading" | "none" | "sent" | "connected" | "incoming" | "unavailable"
+    } | null>(null)
+    const status = statusState?.key === connectKey ? statusState.value : "loading"
     const [sending, setSending] = useState(false)
     const [requestError, setRequestError] = useState("")
     useEffect(() => {
         if (!canConnect)
             return
         let cancelled = false
-        setStatus("loading")
 
         Promise.all([getConnections(), getOutgoingRequests(), getIncomingrequests()])
         .then(([Friends, sent, incoming]) => {
             if (cancelled)
                 return
             if(Friends.some((item) => item.other_user.id === authorId))
-                setStatus("connected")
+                setStatusState({ key: connectKey, value: "connected" })
             else if (sent.some((item) => item.other_user.id === authorId))
-                setStatus("sent")
+                setStatusState({ key: connectKey, value: "sent" })
             else if (incoming.some((item) => item.other_user.id === authorId))
-                setStatus("incoming")
+                setStatusState({ key: connectKey, value: "incoming" })
             else
-                setStatus("none")
+                setStatusState({ key: connectKey, value: "none" })
         }) .catch(() => {
             if(!cancelled)
-                    setStatus("unavailable")
+                    setStatusState({ key: connectKey, value: "unavailable" })
         })
         return () => { cancelled = true }
-    }, [canConnect, authorId, userId])
+    }, [canConnect, authorId, userId, connectKey])
     async function handleConnect() {
         if(!canConnect || authorId === undefined || sending)
             return
@@ -70,7 +72,7 @@ export default function AuthorBlock({
         setRequestError("")
         try {
             await sendFriendRequest(authorId)
-            setStatus("sent")
+            setStatusState({ key: connectKey, value: "sent" })
             toast.success(t("Friend request sent."))
         } catch(error){
             const msg = error instanceof Error ? error.message : t("Could not send request")

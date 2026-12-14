@@ -57,33 +57,32 @@ export default function SearchPage() {
     const hasComments = searchParams.get('has_comments') === 'true'
     const page = parsePage(searchParams.get('page'))
 
-    const [result, setResult] = useState<PaginatedSearchResponse | null>(null)
-    const [loading, setLoading] = useState(false)
-    const [errorKind, setErrorKind] = useState<'too_long' | 'generic' | null>(null)
+    const [fetchResult, setFetchResult] = useState<PaginatedSearchResponse | null>(null)
+    const [loadedKey, setLoadedKey] = useState('')
+    const [fetchErrorKind, setFetchErrorKind] = useState<'too_long' | 'generic' | null>(null)
     const [reloadKey, setReloadKey] = useState(0)
     const [messagingUserId, setMessagingUserId] = useState<number | null>(null)
 
     const isQueryTooLong = q.length > MAX_SEARCH_QUERY_LENGTH
     const displayQuery = isQueryTooLong ? `${q.slice(0, MAX_SEARCH_QUERY_LENGTH)}…` : q
+    const requestKey =
+        !q || isQueryTooLong
+            ? ''
+            : `${q}|${type}|${sort}|${dateRange}|${expertise}|${hasComments}|${page}|${reloadKey}`
+    const loading = Boolean(requestKey) && loadedKey !== requestKey
+    const result = requestKey && loadedKey === requestKey ? fetchResult : null
+    const errorKind: 'too_long' | 'generic' | null = isQueryTooLong
+        ? 'too_long'
+        : requestKey && loadedKey === requestKey
+            ? fetchErrorKind
+            : null
 
     useEffect(() => {
-        if (!q) {
-            setResult(null)
-            setErrorKind(null)
-            setLoading(false)
-            return
-        }
-
-        if (isQueryTooLong) {
-            setResult(null)
-            setErrorKind('too_long')
-            setLoading(false)
+        if (!requestKey) {
             return
         }
 
         const controller = new AbortController()
-        setLoading(true)
-        setErrorKind(null)
 
         searchApi
             .search(
@@ -101,23 +100,24 @@ export default function SearchPage() {
             )
             .then((data) => {
                 if (controller.signal.aborted) return
-                setResult(data)
+                setFetchErrorKind(null)
+                setFetchResult(data)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
-                setResult(null)
+                setFetchResult(null)
                 if (err instanceof ApiError && (err.status === 431 || err.status === 414)) {
-                    setErrorKind('too_long')
+                    setFetchErrorKind('too_long')
                 } else {
-                    setErrorKind('generic')
+                    setFetchErrorKind('generic')
                 }
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false)
+                if (!controller.signal.aborted) setLoadedKey(requestKey)
             })
 
         return () => controller.abort()
-    }, [q, isQueryTooLong, type, sort, dateRange, expertise, hasComments, page, reloadKey])
+    }, [requestKey, q, type, sort, dateRange, expertise, hasComments, page])
 
     const updateParams = (patch: Record<string, string | null>, resetPage = true) => {
         const next = new URLSearchParams(searchParams)
