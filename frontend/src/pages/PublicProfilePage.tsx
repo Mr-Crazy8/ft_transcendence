@@ -48,7 +48,7 @@ export default function PublicProfilePage() {
         setError(null)
 
         searchApi
-            .getPublicProfile(username, controller.signal)
+            .getPublicProfile(username.toLowerCase(), controller.signal)
             .then((data) => {
                 if (controller.signal.aborted) return
                 setProfile(data)

@@ -4,6 +4,7 @@ import asyncio
 import os
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -29,7 +30,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 import main  # noqa: E402,F401  (registers every model so relationships resolve)
 from databases import Base, get_db  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import UserSession, user as User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.auth.tokens import ac_token  # noqa: E402
@@ -43,7 +44,7 @@ from socket_manager import sio  # noqa: E402
 
 def _make_engine():
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    tables = [User.__table__, Conversation.__table__, ConversationParticipant.__table__,
+    tables = [User.__table__, UserSession.__table__, Conversation.__table__, ConversationParticipant.__table__,
               Message.__table__, MessageRead.__table__]
     pg_indexes = []
     for table in tables:
@@ -260,9 +261,9 @@ class AuthRevokesSocketsTests(_AppCase):
         socket_handlers.active_connections[self.alice.id] = {"sid-a", "sid-b"}
         socket_handlers.sid_to_user_id.update({"sid-a": self.alice.id, "sid-b": self.alice.id})
 
-    def _token(self, kind="access"):
+    def _token(self, kind="access", sid=None):
         self.db.refresh(self.alice)
-        return ac_token(self.alice.id, self.alice.token, cr=(kind == "access"))
+        return ac_token(self.alice.id, self.alice.token, cr=(kind == "access"), sid=sid)
 
     def _assert_sockets_revoked(self):
         kicked = {call.args[0] for call in self.disconnect.await_args_list}
@@ -270,7 +271,14 @@ class AuthRevokesSocketsTests(_AppCase):
         self.assertNotIn(self.alice.id, socket_handlers.active_connections)
 
     def test_logout_disconnects_sockets(self):
-        token = self._token()
+        sess = UserSession(
+            user_id=self.alice.id,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+        )
+        self.db.add(sess)
+        self.db.commit()
+        self.db.refresh(sess)
+        token = self._token(sid=sess.id)
         response = self.client.post("/auth/logout", headers={"Authorization": f"Bearer {token}"})
         self.assertEqual(response.status_code, 200)
         self._assert_sockets_revoked()

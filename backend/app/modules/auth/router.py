@@ -16,7 +16,7 @@ from modules.auth.schemas import (
 )
 from modules.auth.models import user, ResetPassword, AccountDeletionCode
 from sqlalchemy.orm import Session
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from modules.auth.session import delete_session, get_current_user, get_optional_user, set_refresh_cookie_simple
 from modules.interview.failure_service import serialize_user_interview_fields
@@ -138,7 +138,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         # pass
     hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
-    seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalars().first()
+    seeing = db.execute(select(user).where(or_(user.email == data.email, func.lower(user.username) == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
 
@@ -186,7 +186,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
 #     return True
 
 @router.post("/logout")
-def logout(response: Response, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
+def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
     payload = None
     if authorization and authorization.startswith("Bearer "):
         payload = decode_token(authorization.removeprefix("Bearer "), "access")
@@ -195,8 +195,10 @@ def logout(response: Response, refresh: str | None = Cookie(None), authorization
     if payload is not None and payload.get("sid"):
         sess = db.get(UserSession, payload["sid"])
         if sess is not None and sess.user_id == int(payload["sub"]):
+            uid = sess.user_id
             db.delete(sess)
             db.commit()
+            background.add_task(revoke_user_sockets, uid)
     delete_session(response)
     return True
 
@@ -516,10 +518,10 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         return oauth_fail("email_in_use")
     
     # base = info["name"].replace(" ", "_")[:17]
-    base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17] or "user"
+    base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17].lower() or "user"
     username = base
     n = 1
-    while db.execute(select(user).where(user.username == username)).scalar_one_or_none():
+    while db.execute(select(user).where(func.lower(user.username) == username)).scalar_one_or_none():
         n += 1
         suffix = f"_{n}"
         username = base[: 20 - len(suffix)] + suffix
@@ -549,7 +551,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
 @router.patch("/me", status_code=200)
 @limiter.limit("10/minute")
 def update_my_username(request: Request, data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    search = db.execute(select(user).where(user.username == data.username)).scalar_one_or_none()
+    search = db.execute(select(user).where(func.lower(user.username) == data.username)).scalar_one_or_none()
     if search and search.id != current_user.id:
         raise HTTPException(status_code=409, detail="Username already taken")
     current_user.username = data.username
@@ -695,7 +697,7 @@ def get_public_profile(
     from modules.chat.socket_handlers import is_user_online
     from modules.friends.service import are_friends
 
-    target = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+    target = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     post_count = db.scalar(select(func.count(Post.id)).where(Post.author_id == target.id)) or 0

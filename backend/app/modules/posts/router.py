@@ -100,7 +100,7 @@ def list_own_posts(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
-    author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
+    author = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
