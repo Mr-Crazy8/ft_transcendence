@@ -446,14 +446,21 @@ def oauth_fail(reason: str) -> RedirectResponse:
     return resp
 
 
-def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
-    # resp = RedirectResponse(FRONTEND_URL)
-    # set_refresh_cookie_simple(resp, user_id, token_v)
-    # resp.delete_cookie("oauth_state")
-    # resp.delete_cookie("oauth_verifier")
-    # return resp
+# def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
+#     # resp = RedirectResponse(FRONTEND_URL)
+#     # set_refresh_cookie_simple(resp, user_id, token_v)
+#     # resp.delete_cookie("oauth_state")
+#     # resp.delete_cookie("oauth_verifier")
+#     # return resp
+#     resp = RedirectResponse(FRONTEND_URL)
+#     start_session(db, resp, db_user)  # sets the refresh cookie on resp
+#     resp.delete_cookie("oauth_state")
+#     resp.delete_cookie("oauth_verifier")
+#     return resp
+
+def oauth_success(db: Session, db_user: user) -> RedirectResponse:
     resp = RedirectResponse(FRONTEND_URL)
-    start_session(db, resp, db_user)  # sets the refresh cookie on resp
+    start_session(db, resp, db_user)
     resp.delete_cookie("oauth_state")
     resp.delete_cookie("oauth_verifier")
     return resp
