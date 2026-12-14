@@ -25,6 +25,7 @@ from datetime import timezone, datetime, timedelta
 import secrets
 from modules.auth.email import mail_sender, send_delete_code_email
 from modules.chat.socket_handlers import revoke_user_sockets
+from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from fastapi.responses import RedirectResponse
 from modules.auth.tokens import ac_token, decode_token, make_2fa_token, REFRESH_MAX_AGE
 from modules.auth.totp import (
@@ -134,7 +135,7 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
 
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
-def register(request: Request,data: user_create, db: Session = Depends(get_db)):
+def register(request: Request,data: user_create, db: Session = Depends(get_db), background: BackgroundTasks = None):
         # pass
     hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
     # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
@@ -157,6 +158,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
     
     db.refresh(new_user)
+    notify_in_background(db, background, new_user.id, "You created your account")
     return {
         "id": new_user.id,
         "username": new_user.username,
@@ -351,6 +353,7 @@ async def delete(
     from modules.friends.service import get_friend_ids
 
     deleted_user_id = current_user.id
+    deleted_username = current_user.username
     try:
         friend_ids = get_friend_ids(db, deleted_user_id)
     except SQLAlchemyError:
@@ -367,6 +370,10 @@ async def delete(
             avatar_file.unlink(missing_ok=True)
         except OSError as e:
             print(f"[WARN] could not delete avatar {avatar_file}: {e}")
+    # The account's own notifications are gone with it (ON DELETE CASCADE), so the
+    # deletion event goes to the people who could see the account: its friends.
+    payloads = create_notifications(db, sorted(friend_ids), f"{deleted_username} deleted their account")
+    await push_notifications(payloads)
     await revoke_user_sockets(deleted_user_id, friend_ids=friend_ids)
     delete_session(response)
     return True
@@ -550,6 +557,8 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         db.rollback()
         return oauth_fail("created_failed")
     db.refresh(new_user)
+    # Saved only: the user has no socket yet, they see it on their first visit.
+    notify_in_background(db, None, new_user.id, "You created your account")
 
     return oauth_success(db, new_user)
         
@@ -558,10 +567,11 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
 
 @router.patch("/me", status_code=200)
 @limiter.limit("10/minute")
-def update_my_username(request: Request, data: update_username, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_my_username(request: Request, data: update_username, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     search = db.execute(select(user).where(func.lower(user.username) == data.username)).scalar_one_or_none()
     if search and search.id != current_user.id:
         raise HTTPException(status_code=409, detail="Username already taken")
+    changed = current_user.username != data.username
     current_user.username = data.username
     try:
         db.commit()
@@ -569,6 +579,8 @@ def update_my_username(request: Request, data: update_username, current_user: us
         db.rollback()
         raise HTTPException(status_code=409, detail="Username already taken")
     db.refresh(current_user)
+    if changed:
+        notify_in_background(db, background, current_user.id, f"You changed your username: {current_user.username}")
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -584,7 +596,7 @@ def update_my_username(request: Request, data: update_username, current_user: us
 
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
-def update_my_bio(request: Request, data: update_bio, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_my_bio(request: Request, data: update_bio, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if not has_passed_interview(db, current_user.id):
         raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
@@ -594,6 +606,7 @@ def update_my_bio(request: Request, data: update_bio, current_user: user = Depen
         db.rollback()
         raise HTTPException(status_code=500, detail="Could not update bio")
     db.refresh(current_user)
+    notify_in_background(db, background, current_user.id, "You updated your bio")
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -629,6 +642,8 @@ def chenge_pass(request: Request, data: change_pass, response: Response, backgro
     revoke_all_sessions(db, current_user.id)
     db.commit()
     new_access = start_session(db, response, current_user)
+    # Pushed before the socket kick; it is saved either way, so other devices see it on next login.
+    notify_in_background(db, background, current_user.id, "You changed your password")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"access_token": new_access, "token_type": "bearer"}
 
@@ -658,7 +673,7 @@ def normalize_image(raw: bytes) -> tuple[bytes, str]:
 
 @router.post("/avatar")
 @limiter.limit("10/minute")
-def add_avat(request: Request, file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
     extention = Path(file.filename or "").suffix.lower()
     if extention not in ALLOWED_EX:
@@ -691,6 +706,7 @@ def add_avat(request: Request, file: UploadFile = File(...), current_user: user 
     if old_avatar:
         (UPLOAD_AVATAR / Path(old_avatar).name).unlink(missing_ok=True)
 
+    notify_in_background(db, background, current_user.id, "You updated your profile picture")
     return {"avatar_url": current_user.avatar_url, "size": len(data)}
 
 
@@ -791,6 +807,7 @@ def verify_2fa_setup(
     db.commit()
 
     new_access = start_session(db, response, current_user)
+    notify_in_background(db, background, current_user.id, "You enabled two-factor authentication")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"totp_enabled": True, "access_token": new_access, "token_type": "bearer"}
 
@@ -902,5 +919,6 @@ def disable_2fa(
     db.commit()
 
     new_access = start_session(db, response, current_user)
+    notify_in_background(db, background, current_user.id, "You disabled two-factor authentication")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"totp_enabled": False, "access_token": new_access, "token_type": "bearer"}

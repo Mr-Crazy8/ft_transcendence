@@ -97,7 +97,7 @@ def cleanup():
 
 
 def token_for(user_id):
-    """Mint an access token like /auth/login does (avoids the 5/minute login limit)."""
+    """Log in for real. Since user_sessions, a token made without a session row is rejected."""
     db = SessionLocal()
     try:
         u = db.get(User, user_id)
@@ -108,6 +108,14 @@ def token_for(user_id):
         return ac_token(u.id, u.token, cr=True, sid=sess.id)
     finally:
         db.close()
+    for attempt in range(2):
+        r = httpx.post(f"{BASE}/auth/login", json={"email": email, "password": PASSWORD}, timeout=10)
+        if r.status_code == 429 and attempt == 0:
+            print("INFO login rate limit (5/minute) hit - waiting 61s, then trying again ...")
+            time.sleep(61)
+            continue
+        r.raise_for_status()
+        return r.json()["access_token"]
 
 
 def http(token=None):
@@ -290,8 +298,9 @@ def run():
                 A = http(a_tok)
                 sa.close()
                 sa = LiveSocket(a_tok)
-                time.sleep(1)
-                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).now(), "password": NEW_PASSWORD})
+                # next 30-second step: a code that was already used may be refused (replay protection)
+                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).at(time.time() + 30),
+                                                      "password": NEW_PASSWORD})
                 check("auth: disabling 2FA -> 200", r.status_code == 200, f"{r.status_code} {r.text[:200]}")
                 check("socket: disabling 2FA disconnects the open socket", sa.kicked.wait(5), "still connected after 5s")
                 a_tok = r.json().get("access_token", a_tok)

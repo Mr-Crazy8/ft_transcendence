@@ -2,6 +2,7 @@
 socket revocation on auth changes, and 400/404 (not 500) from POST /chat/conversations."""
 import asyncio
 import os
+import time
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -19,6 +20,7 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+import pyotp  # noqa: E402
 from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from slowapi import _rate_limit_exceeded_handler  # noqa: E402
@@ -307,6 +309,11 @@ class AuthRevokesSocketsTests(_AppCase):
         self.assertEqual(response.status_code, 401)
         self.disconnect.assert_not_awaited()
 
+    def _start_2fa_setup(self):
+        response = self.client.post("/auth/2fa/setup")
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["secret"]
+
     def test_enabling_2fa_rotates_the_session_and_disconnects_sockets(self):
         self._as(self.alice)
         old_version = self.alice.token
@@ -336,7 +343,6 @@ class AuthRevokesSocketsTests(_AppCase):
             )
         self.assertEqual(response.status_code, 200, response.text)
         self._assert_sockets_revoked()
-
 
 if __name__ == "__main__":
     unittest.main()

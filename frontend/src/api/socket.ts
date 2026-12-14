@@ -19,6 +19,16 @@ class SocketManager {
     // handlers that pages had registered on the old instance.
     private listeners = new Map<string, Set<Listener>>();
 
+    // The user the current socket belongs to (set by startPresence).
+    private userId: number | null = null;
+
+    // A disconnect that waits one tick so a remount can cancel it. React
+    // StrictMode (dev) mounts, unmounts and mounts every effect again right
+    // away: an immediate disconnect() in the cleanup closed the WebSocket while
+    // it was still CONNECTING, and the browser logged "WebSocket is closed
+    // before the connection is established" on every page with the sidebar.
+    private pendingDisconnect: ReturnType<typeof setTimeout> | null = null;
+
 
     private createSocket(): Socket {
         const socket = io('/', {
@@ -79,9 +89,27 @@ class SocketManager {
     }
 
 
-    /** Connects only once an access token exists, so the handshake never races auth. */
-    connect(): void {
+    private cancelPendingDisconnect(): void {
+        if (this.pendingDisconnect !== null) {
+            clearTimeout(this.pendingDisconnect);
+            this.pendingDisconnect = null;
+        }
+    }
+
+    /**
+     * Connects only once an access token exists, so the handshake never races auth.
+     * Pass userId when the caller knows who is signed in: a socket left over from
+     * another account is closed first instead of being reused.
+     */
+    connect(userId?: number): void {
         if (!getAccessToken()) return;
+        this.cancelPendingDisconnect();
+        if (userId !== undefined) {
+            if (this.socket && this.userId !== null && this.userId !== userId) {
+                this.disconnect();
+            }
+            this.userId = userId;
+        }
         if (!this.socket) {
             this.socket = this.createSocket();
         }
@@ -90,10 +118,26 @@ class SocketManager {
         }
     }
 
+    /** Closes the socket now (logout, account switch). */
     disconnect(): void {
+        this.cancelPendingDisconnect();
         this.socket?.disconnect();
         this.socket = null;
+        this.userId = null;
         this.authRetryUsed = false;
+    }
+
+    /**
+     * Closes the socket on the next tick unless connect() is called before then.
+     * Use this from React effect cleanups: a StrictMode remount or a layout that
+     * re-renders keeps the same connection instead of killing a half-open one.
+     */
+    release(): void {
+        this.cancelPendingDisconnect();
+        this.pendingDisconnect = setTimeout(() => {
+            this.pendingDisconnect = null;
+            this.disconnect();
+        }, 0);
     }
 
 
