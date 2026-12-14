@@ -102,7 +102,7 @@ def list_own_posts(
 ):
     author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if author is None:
-        raise HTTPException(status_code=404, detail="User no found")
+        raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
     liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
     return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
@@ -114,9 +114,9 @@ async def delete_posts(request: Request, post_id: PositiveId, current_user: user
     # pass
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     if post.author_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Error")
+        raise HTTPException(status_code=403, detail="You can't delete this post")
     db.delete(post)
     db.commit()
     await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
@@ -147,7 +147,7 @@ async def edit_post(request: Request, payload: post_content, post_id: PositiveId
 @router.get("/{post_id}/like", response_model=like_response)
 def like_status(post_id: PositiveId, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
     if db.get(Post, post_id) is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": like is not None, "like_count": count}
@@ -157,7 +157,7 @@ def like_status(post_id: PositiveId, current_user: user = Depends(get_current_us
 async def toggle_like(request: Request, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     if like is None:
         db.add(PostLike(post_id=post_id, user_id=current_user.id))
@@ -182,7 +182,7 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: user 
 @router.get("/{post_id}/comments", response_model=list[comment_res])
 def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
     if db.get(Post, post_id) is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     comments = db.execute(
         select(Comment)
         .where(Comment.post_id == post_id)
@@ -209,7 +209,7 @@ def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optio
 async def creat_comm(request: Request, payload: comment_create, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
-        raise HTTPException(status_code=404, detail="Post no found")
+        raise HTTPException(status_code=404, detail="Post not found")
     parent = None
     if payload.parent_id is not None:
         parent = db.get(Comment, payload.parent_id)

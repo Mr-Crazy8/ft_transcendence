@@ -111,7 +111,7 @@ export default function ApiKeysSection() {
   }
 
   const revokeKey = async (keyItem: ApiKeyItem) => {
-    if (!window.confirm(t(`Revoke API key "${keyItem.name}"?`))) return
+    if (!window.confirm(t('Revoke API key "{name}"?', { name: keyItem.name }))) return
     setMsg(null)
     setBusy(keyItem.id)
     try {
@@ -191,7 +191,7 @@ export default function ApiKeysSection() {
       {createdKey && (
         <div className="p-4 rounded-lg bg-emerald-950/30 border border-emerald-700/40 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-emerald-300">
+            <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
               {t('Key created — copy it now, it will not be shown again.')}
             </span>
             <button
@@ -218,7 +218,7 @@ export default function ApiKeysSection() {
       )}
 
       {msg && (
-        <p className={`text-xs ${msg.type === 'ok' ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <p className={`text-xs ${msg.type === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
           {msg.text}
         </p>
       )}

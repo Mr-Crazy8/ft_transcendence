@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { apiError } from '../../api/functions'
 import { api } from '../../api/api'
 import { useI18n } from '../../i18n'
@@ -121,7 +121,7 @@ export default function RegisterCom() {
           />
 
           {error && (
-            <div className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+            <div className="text-red-700 dark:text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -143,6 +143,24 @@ export default function RegisterCom() {
           </div>
 
           <Signin />
+
+          <p className="text-xs text-text-muted text-center leading-relaxed">
+            {t('By registering, you agree to our')}{' '}
+            <Link
+              to="/terms"
+              className="text-text-secondary hover:text-text-primary underline underline-offset-2 transition-colors"
+            >
+              {t('Terms of Service')}
+            </Link>{' '}
+            {t('and our')}{' '}
+            <Link
+              to="/privacy"
+              className="text-text-secondary hover:text-text-primary underline underline-offset-2 transition-colors"
+            >
+              {t('Privacy Policy')}
+            </Link>
+            .
+          </p>
 
           <AuthLinks mode="register" />
         </form>

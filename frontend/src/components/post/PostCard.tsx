@@ -67,7 +67,7 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
             >
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-2.5">
-                        <CategoryLabel>{post.topic}</CategoryLabel>
+                        <CategoryLabel>{t(post.topic)}</CategoryLabel>
                         <span aria-hidden="true" className="text-xs text-text-muted">·</span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-[10px] font-semibold tracking-wider text-text-primary">
@@ -108,7 +108,7 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                         )}
                     </span>
                     <span aria-hidden="true" className="text-text-muted">·</span>
-                    <span className="text-text-secondary">{post.topic}</span>
+                    <span className="text-text-secondary">{t(post.topic)}</span>
                     <span aria-hidden="true" className="text-text-muted">·</span>
                     <span className="text-text-secondary">{post.readMinutes} {t('min read')}</span>
                 </div>

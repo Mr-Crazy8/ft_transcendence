@@ -7,11 +7,12 @@ import { InterviewApiError, interviewApi, readInterviewEvents, type SessionOut }
 import Button from '../components/ui/Button'
 import ProgressBar from '../components/ui/ProgressBar'
 import SectionHeader from '../components/ui/SectionHeader'
-import { translate } from '../i18n'
+import { translate, useI18n } from '../i18n'
 
 const SESSION_STORAGE_KEY = 'interview_session_id'
 
 export default function InterviewPage() {
+    const { t } = useI18n()
     const user = useAuth()
     const ready = useAuthReady()
     const navigate = useNavigate()
@@ -118,7 +119,7 @@ export default function InterviewPage() {
                 ? savedQuestionIds.current?.sessionId
                 : undefined
             if (previousQuestions.length > 0 && sessionId === undefined) {
-                throw new Error('Missing the interview ID for the next question.')
+                throw new Error(t('Missing the interview ID for the next question.'))
             }
             const res = await interviewApi.startSessionStream(
                 topic,
@@ -127,13 +128,13 @@ export default function InterviewPage() {
                 sessionId,
             )
             if(!res.body)
-                throw new Error('The question stream is missing.')
+                throw new Error(t('The question stream is missing.'))
             for await (const event of readInterviewEvents(res.body)) {
                 if(controller.signal.aborted)
                     return
                 const [eventLine, dataLine] = event.split(/\r?\n/)
                 if(!dataLine?.startsWith('data: ')) {
-                    throw new Error('Invalid question stream event.')
+                    throw new Error(t('Invalid question stream event.'))
                 }
                 const data = JSON.parse(dataLine.slice(6))
                 if (eventLine === 'event: started')
@@ -144,7 +145,7 @@ export default function InterviewPage() {
                     continue ;
                 }
                 if(eventLine == 'event: error') {
-                    throw new Error(data?.message || 'Could not prepare the interview.')
+                    throw new Error(data?.message ? t(data.message) : t('Could not prepare the interview.'))
                 }
                 if (eventLine === 'event: completed') {
                     if (
@@ -152,7 +153,7 @@ export default function InterviewPage() {
                         typeof data.question_text !== 'string' ||
                         !data.question_text.trim()
                     )
-                        throw new Error('The question is incomplete.')
+                        throw new Error(t('The question is incomplete.'))
                     const question = data.question_text.trim()
                     setPreview(question)
                     const { session_id, question_id } = data
@@ -163,7 +164,7 @@ export default function InterviewPage() {
                         !Number.isSafeInteger(question_id) ||
                         question_id < 1
                     ) {
-                        throw new Error('Missing saved IDs for this question.')
+                        throw new Error(t('Missing saved IDs for this question.'))
                     }
 
                     const currentIds = savedQuestionIds.current
@@ -174,7 +175,7 @@ export default function InterviewPage() {
                         }
                     } else {
                         if (!currentIds || currentIds.sessionId !== session_id) {
-                            throw new Error('The question belongs to a different interview.')
+                            throw new Error(t('The question belongs to a different interview.'))
                         }
 
                         savedQuestionIds.current = {
@@ -185,9 +186,9 @@ export default function InterviewPage() {
                     setReadyQuestion(question)
                     return
                 }
-                throw new Error('Unexpected question stream event.')
+                throw new Error(t('Unexpected question stream event.'))
             }
-            throw new Error('The stream closed before the interview was ready.')
+            throw new Error(t('The stream closed before the interview was ready.'))
         } catch (err) {
             if (controller.signal.aborted)
                 return;
@@ -203,10 +204,10 @@ export default function InterviewPage() {
                     }
                     return
                 }
-                setError('too many requests. Please try again shortly.')
+                setError(t('Too many requests. Please try again shortly.'))
                 return
             }
-            setError(err instanceof Error ? err.message : translate('Failed to start interview'))
+            setError(err instanceof Error ? t(err.message) : translate('Failed to start interview'))
         } finally {
             activeRequest.current = null
             if(!controller.signal.aborted)
@@ -220,7 +221,7 @@ export default function InterviewPage() {
 
         const ids = savedQuestionIds.current
         if (!ids) {
-            setError('Missing saved IDs for this question.')
+            setError(t('Missing saved IDs for this question.'))
             return
         }
 
@@ -258,7 +259,7 @@ export default function InterviewPage() {
             }
 
             if (result.session_status !== 'in_progress') {
-                throw new Error('Unexpected interview status.')
+                throw new Error(t('Unexpected interview status.'))
             }
 
             setHistory(nextHistory)
@@ -270,7 +271,7 @@ export default function InterviewPage() {
                 void handleStart(nextHistory.map(item => item.question))
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not save your answer.')
+            setError(err instanceof Error ? t(err.message) : t('Could not save your answer.'))
         } finally {
             setSubmitting(false)
         }
@@ -282,7 +283,7 @@ export default function InterviewPage() {
     if (!ready || loadingSession) {
         return (
             <section className="mx-auto max-w-3xl py-8">
-                <p className="text-sm text-text-secondary">Loading interview...</p>
+                <p className="text-sm text-text-secondary">{t('Loading interview...')}</p>
             </section>
         )
     }
@@ -290,16 +291,15 @@ export default function InterviewPage() {
     if (!session) {
         return (
             <section className="mx-auto max-w-3xl py-8 space-y-6">
-                <SectionHeader title="AI Expertise Interview" />
+                <SectionHeader title={t('AI Expertise Interview')} />
 
                 <div className="bg-bg-elevated border border-border-subtle rounded-lg p-6 space-y-5">
                     <p className="text-sm text-text-light leading-relaxed">
-                        You will be asked 3 tailored questions based on your area of expertise.
-                        Answer each question to continue.
+                        {t('You will be asked 3 tailored questions based on your area of expertise. Answer each question to continue.')}
                     </p>
                     <div>
                         <label htmlFor="interview-field" className="block text-sm font-medium text-text-primary mb-2">
-                            Area of expertise
+                            {t('Area of expertise')}
                         </label>
                         <select
                             id="interview-field"
@@ -310,27 +310,27 @@ export default function InterviewPage() {
                         >
                             {Object.entries(EXPERTISE_LABELS).map(([key, label]) => (
                                 <option key={key} value={key}>
-                                    {label}
+                                    {t(label)}
                                 </option>
                             ))}
                         </select>
                     </div>
                         {preview && !error && (
-                            <p className="whitespace-pre-wrap text-sm text-[#C4C9D5]">
+                            <p className="whitespace-pre-wrap text-sm text-text-primary">
                                 {preview}
                             </p>
                         )}
                     {error && (
-                        <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
+                        <div className="text-sm text-red-700 dark:text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
                             {error}
                         </div>
                     )}
                     {readyQuestion ? (
                         <div>
-                            <label htmlFor="stream-answer">Your answer</label>
+                            <label htmlFor="stream-answer">{t('Your answer')}</label>
                             <textarea
                                 id="stream-answer"
-                                className="mt-2 w-full rounded-lg bg-[#14151C] p-3"
+                                className="mt-2 w-full rounded-lg bg-bg-surface border border-border-subtle text-text-primary p-3 focus:border-brand focus:outline-none"
                                 value={draftAnswer}
                                 onChange={e => setDraftAnswer(e.target.value)}
                                 disabled={submitting}
@@ -338,14 +338,14 @@ export default function InterviewPage() {
                                 rows={4}
                             />
                             <Button type="button" disabled={starting || submitting || !draftAnswer.trim()} onClick={submitCurrentAnswer}>
-                                {history.length === 2 ? 'Finish Interview' : 'Submit Answer'}
+                                {history.length === 2 ? t('Finish Interview') : t('Submit Answer')}
                             </Button>
                         </div>
                     ) : history.length === 3 ? (
-                        <p>Interview complete.</p>
+                        <p>{t('Interview complete.')}</p>
                     ) : (
                         <Button type="button" onClick={() => void handleStart(history.map(item => item.question))} disabled={starting}>
-                            {starting ? 'Generating question...' : error ? 'Retry question' : 'Start Interview'}
+                            {starting ? t('Generating question...') : error ? t('Retry question') : t('Start Interview')}
                         </Button>
                     )}
                 </div>
@@ -355,13 +355,13 @@ export default function InterviewPage() {
     if(session.status === 'completed') {
         return(
             <section className="mx-auto max-w-3xl py-8">
-                <SectionHeader title="Practice complete" />
+                <SectionHeader title={t('Practice complete')} />
                 <p>
                 {grade === true
-                ? 'AI evaluation: passed.'
+                ? t('AI evaluation: passed.')
                 : grade === false
-                ? 'AI evaluation: not passed.'
-                : gradeMessage ?? 'Your answers are saved. the AI grade is unavailable.'}
+                ? t('AI evaluation: not passed.')
+                : gradeMessage ? t(gradeMessage) : t('Your answers are saved. The AI grade is unavailable.')}
                 </p>
 
                 {error && <p role="alert">{error}</p>}
@@ -373,7 +373,7 @@ export default function InterviewPage() {
                         setError(null)
                         const refreshed = await loadCurrentUser()
                         if (!refreshed) {
-                            setError('Could not refresh your account. Please try again.')
+                            setError(t('Could not refresh your account. Please try again.'))
                             setSubmitting(false)
                             return
                         }
@@ -381,7 +381,7 @@ export default function InterviewPage() {
                         navigate('/feed', { replace: true })
                     }}
                 >
-                    {submitting ? 'Opening feed...' : 'Continue to feed'}
+                    {submitting ? t('Opening feed...') : t('Continue to feed')}
                 </Button>
             </section>
         )
@@ -439,8 +439,8 @@ export default function InterviewPage() {
         <section className="mx-auto max-w-3xl py-8 space-y-6">
             <ProgressBar value={progress} />
             <SectionHeader
-                title={`Interview - Question ${currentStep + 1} of ${questions.length}`}
-                meta={session.field}
+                title={t('Interview - Question {current} of {total}', { current: currentStep + 1, total: questions.length })}
+                meta={t(expertiseLabel(session.field))}
             />
 
             {error && (
@@ -457,7 +457,7 @@ export default function InterviewPage() {
                 </div>
                 <div>
                     <label htmlFor="answer" className="block text-sm font-medium text-text-primary mb-2">
-                        Your answer
+                        {t('Your answer')}
                     </label>
                     <textarea
                         id="answer"
@@ -465,7 +465,7 @@ export default function InterviewPage() {
                         onChange={(e) => handleAnswerChange(e.target.value)}
                         disabled={submitting}
                         className="w-full min-h-[160px] resize-none bg-bg-surface border border-border-subtle rounded-lg px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none transition-colors"
-                        placeholder="Type your answer here"
+                        placeholder={t('Type your answer here')}
                         maxLength={4000}
                         rows={6}
                     />
@@ -473,7 +473,7 @@ export default function InterviewPage() {
                 <div className="flex justify-between pt-4 border-t border-border-subtle">
                     {currentStep > 0 ? (
                         <Button type="button" variant="ghost" onClick={handleBack} disabled={submitting}>
-                            Back
+                            {t('Back')}
                         </Button>
                     ) : (
                         <div />
@@ -484,10 +484,10 @@ export default function InterviewPage() {
                         disabled={submitting || !answers[currentQuestion.id]?.trim()}
                     >
                         {submitting
-                            ? 'Saving...'
+                            ? t('Saving...')
                             : currentStep === questions.length - 1
-                                ? 'Submit Interview'
-                                : 'Next'}
+                                ? t('Submit Interview')
+                                : t('Next')}
                     </Button>
                 </div>
             </div>

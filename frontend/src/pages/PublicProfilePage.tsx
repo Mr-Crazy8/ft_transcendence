@@ -244,7 +244,7 @@ export default function PublicProfilePage() {
                             ) : !isFailed ? (
                                 <>
                                     {friendStatus === 'friend' && (
-                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-md">
+                                        <span className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-md">
                                             {t('Connected')}
                                         </span>
                                     )}

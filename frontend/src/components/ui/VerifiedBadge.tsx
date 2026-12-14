@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n'
+
 type VerifiedBadgeProps = {
     variant?: 'expert' | 'author'
     size?: string
@@ -9,8 +11,9 @@ export default function VerifiedBadge({
     variant = 'expert',
     size = 'w-3.5 h-3.5',
 }: VerifiedBadgeProps) {
+    const { t } = useI18n()
     const color = 'text-[#EAB308]'
-    const label = variant === 'expert' ? 'Verified Expert' : 'Verified author'
+    const label = variant === 'expert' ? t('Verified Expert') : t('Verified author')
 
 
     return (

@@ -42,6 +42,7 @@ export default function PostComposer({
   requireChange = false,
   onSubmit,
 }: PostComposerProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState(initialTitle);
   const [blocks, setBlocks] = useState<PostBlock[]>(
     initialBlocks.length > 0 ? initialBlocks : DEFAULT_BLOCKS,
@@ -106,22 +107,22 @@ export default function PostComposer({
     let selStart = start;
     let selEnd = start;
     if (syntax === "bold") {
-      const inner = selected || "bold text";
+      const inner = selected || t("bold text");
       replacement = `**${inner}**`;
       selStart = selected ? start + replacement.length : start + 2;
       selEnd = selected ? start + replacement.length : start + 2 + inner.length;
     } else if (syntax === "italic") {
-      const inner = selected || "italic text";
+      const inner = selected || t("italic text");
       replacement = `*${inner}*`;
       selStart = selected ? start + replacement.length : start + 1;
       selEnd = selected ? start + replacement.length : start + 1 + inner.length;
     } else if (syntax === "code") {
-      const inner = selected || "code";
+      const inner = selected || t("code");
       replacement = `\`${inner}\``;
       selStart = selected ? start + replacement.length : start + 1;
       selEnd = selected ? start + replacement.length : start + 1 + inner.length;
     } else {
-      const inner = selected || "link text";
+      const inner = selected || t("link text");
       const url = "https://example.com";
       replacement = `[${inner}](${url})`;
       selStart = start + 2 + inner.length + 1;
@@ -136,7 +137,6 @@ export default function PostComposer({
     });
   };
 
-  const { t } = useI18n();
   const handleSubmit = async () => {
     if (!title.trim()) {
       setError(t("Title is required."));
@@ -198,7 +198,7 @@ export default function PostComposer({
       {error && (
         <p
           role="alert"
-          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+          className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-400"
         >
           {error}
         </p>
@@ -224,7 +224,7 @@ export default function PostComposer({
               }
             />
             <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-[#6E7488]">
-              <span>{readMinutes > 0 ? `${readMinutes} min read` : "Draft"}</span>
+              <span>{readMinutes > 0 ? `${readMinutes} ${t("min read")}` : t("Draft")}</span>
               <span
                 className={`tabular-nums ${
                   isTooLong ? "text-[#EF4444] font-medium" : ""
@@ -236,9 +236,9 @@ export default function PostComposer({
           </>
         ) : (
           <div className="space-y-6">
-            <article className="prose prose-invert max-w-none">
+            <article className="prose dark:prose-invert max-w-none">
               <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6">
-                {title || "Untitled post"}
+                {title || t("Untitled post")}
               </h1>
               <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (

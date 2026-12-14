@@ -94,7 +94,7 @@ export default function FailurePage() {
                                 <span className="w-2 h-2 rounded-full bg-red-400" aria-hidden="true" />
                                 {t('Verification Unsuccessful')}
                             </span>
-                            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium bg-amber-500/10 text-amber-900 dark:text-amber-300 border border-amber-500/35 dark:border-amber-500/25">
                                 {t('Read-Only Access')}
                             </span>
                         </div>
@@ -152,7 +152,7 @@ export default function FailurePage() {
                                 </div>
                             )}
 
-                            <p className="text-xs text-[#7D8394] leading-relaxed border-t border-[#1E2230] pt-3">
+                            <p className="text-xs text-text-secondary leading-relaxed border-t border-border-subtle pt-3">
                                 {t(
                                     'Attempt #{count} · Current wait: {current}h (doubles to {next}h if failed again).',
                                     {

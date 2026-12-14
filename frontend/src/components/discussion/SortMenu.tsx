@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n'
+
 export type CommentSort = 'newest' | 'oldest' | 'author'
 
 type SortMenuProps = {
@@ -6,10 +8,11 @@ type SortMenuProps = {
 }
 
 export default function SortMenu({ value, onChange }: SortMenuProps) {
+    const { t } = useI18n()
     return (
         <div className="flex items-center gap-2">
             <label htmlFor="comment-sort" className="text-xs text-text-muted">
-                Sort by:
+                {t('Sort by:')}
             </label>
             <select
                 id="comment-sort"
@@ -17,9 +20,9 @@ export default function SortMenu({ value, onChange }: SortMenuProps) {
                 onChange={(e) => onChange(e.target.value as CommentSort)}
                 className="rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-xs text-text-primary hover:border-brand focus:outline-none transition-colors cursor-pointer"
             >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="author">Author first</option>
+                <option value="newest">{t('Newest')}</option>
+                <option value="oldest">{t('Oldest')}</option>
+                <option value="author">{t('Author first')}</option>
             </select>
         </div>
     )

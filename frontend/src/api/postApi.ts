@@ -5,6 +5,7 @@ import { timeAgo } from "../api/datetime";
 import { expertiseLabel } from "./functions";
 import { getInitials } from "../components/ui/Avatar";
 import { parseBlocksFromBody } from "../utils/postContent";
+import { translate } from "../i18n";
 
 export interface ApiPost {
     id: number;
@@ -56,7 +57,7 @@ export function apiPostToPost(api: ApiPost): Post {
     const [firstLine, ...restLines] = content.split("\n");
     const bodyText = restLines.join("\n").trim();
     const excerptSource = bodyText || content;
-    const titleSource = firstLine.trim() || "Untitled post";
+    const titleSource = firstLine.trim() || translate("Untitled post");
     const title =  titleSource.length > 90 ? `${titleSource.slice(0, 90)}...` : titleSource;
 
     const excerpt = excerptSource.length > 180 ? `${excerptSource.slice(0, 180)}...` :  excerptSource;
@@ -143,7 +144,7 @@ export const postApi = {
     toggleCommentLike: (postId: number, commentId: number) =>
         client.post<{ liked: boolean; like_count: number }>(`/posts/${postId}/comments/${commentId}/like`),
 
-    likeStatus: (postId: number) => client.get<{ liked: Boolean; like_count: Number}>(`/posts/${postId}/like`),
+    likeStatus: (postId: number) => client.get<{ liked: boolean; like_count: number }>(`/posts/${postId}/like`),
 
-    toggleLike: (postId: number) => client.post<{ liked: Boolean; like_count: Number}>(`/posts/${postId}/like`),
+    toggleLike: (postId: number) => client.post<{ liked: boolean; like_count: number }>(`/posts/${postId}/like`),
 };

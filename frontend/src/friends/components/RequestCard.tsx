@@ -30,7 +30,7 @@ export function RequestCard({ person, receivedDate, mutualConnections = 0, onAcc
                         </p>
                     )}
             </div>
-            <div className="mt-5 pt-3 border-t border-[#1e2027] flex items-center justify-between gap-2">
+            <div className="mt-5 pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-400">
                     {mutualLabel}
                 </span>

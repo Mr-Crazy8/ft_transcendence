@@ -4,7 +4,7 @@ import CommentComposer from './CommentComposer'
 import { FOCUS_RING, initialsOf, timeAgo } from './discussionUtils'
 import type { Author, CommentNode } from './discussionUtils'
 import { ChevronDownIcon, ChevronUpIcon, DotsIcon, HeartIcon, ShieldCheckIcon } from './icons'
-import { translate } from '../../i18n'
+import { translate, useI18n } from '../../i18n'
 
 export type CommentItemProps = {
     comment: CommentNode
@@ -85,6 +85,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
         }
     }, [open])
 
+    const { t } = useI18n()
     const item = `block w-full rounded px-3 py-1.5 text-left text-[12.5px] transition-colors cursor-pointer ${FOCUS_RING}`
 
     return (
@@ -92,7 +93,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label="More options"
+                aria-label={t('More options')}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-controls={open ? menuId : undefined}
@@ -109,7 +110,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                 <div
                     id={menuId}
                     role="menu"
-                    className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-[#1e212b] bg-bg-surface p-1"
+                    className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-border-subtle bg-bg-surface p-1 shadow-lg"
                 >
                     <button
                         type="button"
@@ -120,7 +121,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                         }}
                         className={`${item} text-text-light hover:bg-bg-elevated hover:text-text-primary`}
                     >
-                        Edit
+                        {t('Edit')}
                     </button>
                     <button
                         type="button"
@@ -142,7 +143,7 @@ function OwnerMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => P
                         }}
                         className={`${item} text-red-400 hover:bg-red-500/10 disabled:opacity-50`}
                     >
-                        {busy ? 'Deleting...' : confirming ? 'Confirm delete' : 'Delete'}
+                        {busy ? t('Deleting...') : confirming ? t('Confirm delete') : t('Delete')}
                     </button>
                 </div>
             )}
@@ -228,12 +229,13 @@ export default function CommentItem({
         onDelete,
     }
 
+    const { t } = useI18n()
     const actionText = isTop ? 'text-[12.5px]' : 'text-[12px]'
     const actionBtn = `rounded transition-colors hover:text-text-primary cursor-pointer ${FOCUS_RING}`
 
     return (
         <article
-            aria-label={`Comment by ${comment.author.username}`}
+            aria-label={t('Comment by {name}', { name: comment.author.username })}
             className={isTop ? 'space-y-3 rounded-lg border border-border-subtle bg-bg-base p-5' : 'space-y-3'}
         >
             {/* Header */}
@@ -248,12 +250,12 @@ export default function CommentItem({
                             {comment.author.verified && (
                                 <>
                                     <ShieldCheckIcon className="h-3.5 w-3.5 text-[#eab308]" />
-                                    <span className="sr-only">Verified</span>
+                                    <span className="sr-only">{t('Verified')}</span>
                                 </>
                             )}
                             {comment.author.id === postAuthorId && (
                                 <span className="rounded bg-bg-elevated px-1.5 py-px text-[10px] font-medium text-brand">
-                                    Author
+                                    {t('Author')}
                                 </span>
                             )}
                             {comment.author.title && (
@@ -262,14 +264,14 @@ export default function CommentItem({
                                         ·
                                     </span>
                                     <span className={`truncate text-text-secondary ${isTop ? 'text-[12px]' : 'text-[11.5px]'}`}>
-                                        {comment.author.title}
+                                        {t(comment.author.title)}
                                     </span>
                                 </>
                             )}
                         </div>
                         <p className={`text-text-muted ${isTop ? 'text-[11.5px]' : 'text-[11px]'}`}>
                             <time dateTime={comment.created_at}>{timeAgo(comment.created_at)}</time>
-                            {comment.edited_at && <span> · edited</span>}
+                            {comment.edited_at && <span> · {t('edited')}</span>}
                         </p>
                     </div>
                 </div>
@@ -288,7 +290,7 @@ export default function CommentItem({
             {/* Body */}
             {replyingTo && (
                 <p className="text-[12px] text-text-muted">
-                    Replying to <span className="font-medium text-brand">@{replyingTo}</span>
+                    {t('Replying to')} <span className="font-medium text-brand">@{replyingTo}</span>
                 </p>
             )}
 
@@ -320,7 +322,11 @@ export default function CommentItem({
                     onClick={() => void handleLike()}
                     disabled={!canInteract}
                     aria-pressed={liked}
-                    aria-label={`${liked ? 'Unlike' : 'Like'} comment by ${comment.author.username} (${likeCount} likes)`}
+                    aria-label={
+                        liked
+                            ? t('Unlike comment by {name} ({count} likes)', { name: comment.author.username, count: likeCount })
+                            : t('Like comment by {name} ({count} likes)', { name: comment.author.username, count: likeCount })
+                    }
                     className={`group flex items-center space-x-1.5 disabled:cursor-default disabled:hover:text-text-secondary ${actionBtn}`}
                 >
                     <HeartIcon
@@ -339,7 +345,7 @@ export default function CommentItem({
                         aria-expanded={isReplyOpen}
                         className={actionBtn}
                     >
-                        Reply
+                        {t('Reply')}
                     </button>
                 )}
 
@@ -353,7 +359,13 @@ export default function CommentItem({
                     >
                         {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
                         <span>
-                            {collapsed ? 'Show' : 'Hide'} {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                            {collapsed
+                                ? replies.length === 1
+                                    ? t('Show {count} reply', { count: replies.length })
+                                    : t('Show {count} replies', { count: replies.length })
+                                : replies.length === 1
+                                  ? t('Hide {count} reply', { count: replies.length })
+                                  : t('Hide {count} replies', { count: replies.length })}
                         </span>
                     </button>
                 )}
@@ -399,7 +411,9 @@ export default function CommentItem({
                             onClick={() => setShowAll(true)}
                             className={`text-[12.5px] font-medium text-brand hover:text-text-primary ${actionBtn}`}
                         >
-                            Show {hiddenCount} more {hiddenCount === 1 ? 'reply' : 'replies'}
+                            {hiddenCount === 1
+                                ? t('Show {count} more reply', { count: hiddenCount })
+                                : t('Show {count} more replies', { count: hiddenCount })}
                         </button>
                     )}
                 </div>

@@ -97,7 +97,7 @@ export default function FeedPage() {
                     }`}
                 >
                     <Avatar
-                        name={user?.username ?? "Guest"}
+                        name={user?.username ?? t("Guest")}
                         src={user?.avatar_url}
                         size="w-9 h-9"
                     />

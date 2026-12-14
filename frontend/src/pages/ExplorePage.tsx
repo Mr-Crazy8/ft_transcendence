@@ -84,7 +84,7 @@ export default function ExplorePage() {
                                     : "bg-bg-surface text-text-secondary border-border-subtle hover:text-text-primary hover:border-border-strong"
                             }`}
                         >
-                            <span>{name}</span>
+                            <span>{t(name)}</span>
                             <span className="text-text-muted tabular-nums">{count}</span>
                         </button>
                     );

@@ -296,7 +296,7 @@ export default function MessagesPage() {
                         setMessages((prev) => upsertServerMessage(prev, ack.message))
                     }
                 } else {
-                    markFailed(ack?.detail || t('Message could not be sent.'))
+                    markFailed(ack?.detail ? t(ack.detail) : t('Message could not be sent.'))
                 }
             } catch (err) {
                 const offline = err instanceof Error && err.message === 'offline'
@@ -400,7 +400,7 @@ export default function MessagesPage() {
                 </div>
 
                 {!connected && selectedConversationId && (
-                    <div className="px-4 py-2 shrink-0 text-xs text-amber-300 bg-amber-500/10 border-b border-amber-500/20">
+                    <div className="px-4 py-2 shrink-0 text-xs font-medium text-amber-900 dark:text-amber-300 bg-amber-500/10 border-b border-amber-500/35 dark:border-amber-500/20">
                         {t('Connection lost. Reconnecting... Messages cannot be sent until the connection is back.')}
                     </div>
                 )}
@@ -423,7 +423,7 @@ export default function MessagesPage() {
                 </div>
 
                 {sendError && (
-                    <div className="px-4 py-2 shrink-0 text-xs text-red-400 bg-red-500/10 border-t border-red-500/20">
+                    <div className="px-4 py-2 shrink-0 text-xs text-red-700 dark:text-red-400 bg-red-500/10 border-t border-red-500/30 dark:border-red-500/20">
                         {sendError}
                     </div>
                 )}
@@ -433,7 +433,7 @@ export default function MessagesPage() {
                 {selectedConversationId && (
                     <div className="shrink-0">
                         {isFailed ? (
-                            <div className="p-4 border-t border-border-subtle bg-bg-elevated text-xs text-amber-300 text-center">
+                            <div className="p-4 border-t border-border-subtle bg-bg-elevated text-xs font-medium text-amber-900 dark:text-amber-300 text-center">
                                 {t('Read-only mode: pass the verification interview to send messages.')}
                             </div>
                         ) : (

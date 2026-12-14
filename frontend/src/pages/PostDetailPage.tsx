@@ -149,7 +149,7 @@ export default function PostDetailPage() {
         setComments((prev) => removeComment(prev, commentId));
     };
 
-    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">Loading post...</p></section>;
+    if (loading) return <section className="w-full mx-auto max-w-3xl py-8"><p className="text-sm text-text-secondary">{t("Loading post...")}</p></section>;
     if (notFound) {
         return (
             <NotFoundPage

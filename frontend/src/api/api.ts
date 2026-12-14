@@ -151,7 +151,9 @@ export async function logout(): Promise<void>
 	try{
 		await api('/auth/logout', {method: 'POST'})
 	}	
-	catch{}
+	catch {
+		// ignore logout network errors
+	}
 	accessToken = null
 	setCurrentUser(null)
 	window.location.replace('/login')

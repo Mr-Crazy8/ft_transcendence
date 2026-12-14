@@ -59,7 +59,7 @@ export default function Pagination({
 
     return (
         <nav
-            aria-label={ariaLabel}
+            aria-label={t(ariaLabel)}
             className="pt-4 mt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3"
         >
             <span className="text-xs text-text-secondary">

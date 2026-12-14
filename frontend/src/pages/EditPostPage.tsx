@@ -120,13 +120,13 @@ export default function EditPostPage() {
     return (
       <section className="w-full mx-auto max-w-3xl py-8 px-2 sm:px-4 space-y-4">
         <p className="text-sm text-[#EF4444]">
-          You don&apos;t have permission to edit this post.
+          {t("You don't have permission to edit this post.")}
         </p>
         <Link
           to={`/post/${apiPost.id}`}
           className="inline-block px-3.5 py-1.5 text-xs font-medium text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle rounded-md transition-colors"
         >
-          View post
+          {t("View post")}
         </Link>
       </section>
     );

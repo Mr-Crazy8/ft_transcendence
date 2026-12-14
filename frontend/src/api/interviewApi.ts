@@ -86,7 +86,7 @@ export async function* readInterviewEvents(body: ReadableStream<Uint8Array>) {
         }
         buffer += decoder.decode()
         if(buffer.trim())
-            throw new Error('The question stream ended in the middle of an event.')
+            throw new Error(translate('The question stream ended in the middle of an event.'))
     } finally {
         try {
             await reader.cancel()
@@ -119,7 +119,7 @@ export const interviewApi = {
         if (!res.ok)
             await jsonOrThrow(res)
         if(!res.headers.get('content-type')?.startsWith('text/event-stream') || !res.body)
-            throw new Error('Expected a question stream from the server')
+            throw new Error(translate('Expected a question stream from the server'))
         return res
     },
 

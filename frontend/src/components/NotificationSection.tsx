@@ -64,6 +64,19 @@ function parseNotification(content: string) {
         }
     }
 
+    const activityMatch = content.match(
+        /^(\S+) (liked your post|commented on your post|replied to your comment|edited a comment on your post|edited a reply to your comment|deleted a comment on your post|deleted a reply to your comment|liked your comment|created a new post|updated a post|deleted a post|sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends)$/
+    )
+
+    if (activityMatch) {
+        return {
+            actorName: activityMatch[1],
+            actionText: activityMatch[2],
+            context: "notification",
+            quote: undefined,
+        }
+    }
+
     return {
         actorName: "System",
         actionText: content,
@@ -326,7 +339,7 @@ export default function NotificationSection() {
             </div>
 
             {!loading && !error && totalPages > 1 && (
-                <nav aria-label="Notifications pagination" className="mt-auto px-4 sm:px-6 py-3.5 border-t border-border-subtle bg-bg-surface flex flex-col sm:flex-row items-center justify-between gap-3">
+                <nav aria-label={t('Notifications pagination')} className="mt-auto px-4 sm:px-6 py-3.5 border-t border-border-subtle bg-bg-surface flex flex-col sm:flex-row items-center justify-between gap-3">
                     <span className="text-xs text-text-secondary">
                         {t('Showing {start}-{end} of {total}', {
                             start: showingStart,

@@ -42,11 +42,11 @@ export default function Setting() {
   useEffect(() => {
     api('/auth/me')
       .then((res) => {
-        if (res.status == 401) {
+        if (res.status === 401) {
           navigate('/login')
           return null
         }
-        if (!res.ok) throw new Error('server')
+        if (!res.ok) return null
         return res.json()
       })
       .then((data) => {
@@ -55,7 +55,7 @@ export default function Setting() {
           setProfile({ username: data.username, bio: data.bio ?? '' })
         }
       })
-      .catch(() => navigate('/login'))
+      .catch(() => { /* keep user on page if server is temporarily unreachable */ })
       .finally(() => setLoading(false))
   }, [navigate])
 

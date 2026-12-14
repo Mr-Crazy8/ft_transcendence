@@ -57,7 +57,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   {
     return  (
         <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 text-center text-[13px] text-text-muted">
-            Loading posts
+            {t('Loading posts')}
         </div>
     )
   }
@@ -68,7 +68,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
         <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 text-center space-y-3">
             <p className="text-[13px] text-[#ea5a65]">{error}</p>
             <button type="button" onClick={() => setReloadKey(k => k + 1)} className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-[12.5px] font-medium transition-colors">
-                Try again
+                {t('Try again')}
             </button>
         </div>
     )
@@ -79,10 +79,10 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     return (
         <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[240px]">
             <h3 className="text-2xl font-['Newsreader', Georgia, serif] text-text-primary tracking-tight font-medium">
-               {username ? 'Nothing published yet.' : 'No posts yet.'}
+               {username ? t('Nothing published yet.') : t('No posts yet.')}
             </h3>
             <p className="mt-2 text-[13px] text-text-secondary leading-relaxed max-w-sm">
-                {username ? 'Your perspective starts here. Write your first post above and it will appear on your profile.' : 'Be the first to share something worth reading.'}
+                {username ? t('Your perspective starts here. Write your first post above and it will appear on your profile.') : t('Be the first to share something worth reading.')}
             </p>
         </div>
     )
