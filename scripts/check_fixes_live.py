@@ -281,8 +281,9 @@ def run():
                 A = http(a_tok)
                 sa.close()
                 sa = LiveSocket(a_tok)
-                time.sleep(1)
-                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).now(), "password": NEW_PASSWORD})
+                # next 30-second step: a code that was already used may be refused (replay protection)
+                r = A.post("/auth/2fa/disable", json={"code": pyotp.TOTP(secret).at(time.time() + 30),
+                                                      "password": NEW_PASSWORD})
                 check("auth: disabling 2FA -> 200", r.status_code == 200, f"{r.status_code} {r.text[:200]}")
                 check("socket: disabling 2FA disconnects the open socket", sa.kicked.wait(5), "still connected after 5s")
                 a_tok = r.json().get("access_token", a_tok)
