@@ -37,6 +37,8 @@ const ar: Record<string, string> = {
   'Friend request sent.': 'تم إرسال طلب الصداقة.',
   'Try another topic or view all posts.': 'جرّب موضوعًا آخر أو اعرض جميع المنشورات.',
   'Check back soon for new writing from verified members.': 'عد قريبًا لقراءة مقالات جديدة من الأعضاء الموثّقين.',
+  'Dismiss notification': 'إغلاق الإشعار',
+  'Loading post': 'جارٍ تحميل المنشور',
   'Last updated: {date}': 'آخر تحديث: {date}',
   'Knowledge deserves better.': 'المعرفة تستحق الأفضل.',
 
@@ -1015,6 +1017,8 @@ const fr: Record<string, string> = {
   'Friend request sent.': "Demande d'ami envoyée.",
   'Try another topic or view all posts.': 'Essayez un autre sujet ou affichez tous les articles.',
   'Check back soon for new writing from verified members.': 'Revenez bientôt pour découvrir de nouveaux articles de membres vérifiés.',
+  'Dismiss notification': 'Fermer la notification',
+  'Loading post': 'Chargement de la publication',
   'Last updated: {date}': 'Dernière mise à jour : {date}',
   'Knowledge deserves better.': 'Le savoir mérite mieux.',
 

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useI18n } from '../../i18n'
 
 export type ToastVariant = 'success' | 'error' | 'info'
 
@@ -32,6 +33,7 @@ export const toast = {
 let nextId = 1
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const { t } = useI18n()
     const [toasts, setToasts] = useState<ToastItem[]>([])
 
     const dismiss = useCallback((id: number) => {
@@ -96,7 +98,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             <button
                                 type="button"
                                 onClick={() => dismiss(item.id)}
-                                aria-label="Dismiss notification"
+                                aria-label={t('Dismiss notification')}
                                 className="text-text-muted hover:text-text-primary transition-colors cursor-pointer p-0.5"
                             >
                                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">

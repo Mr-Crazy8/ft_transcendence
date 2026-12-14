@@ -284,7 +284,7 @@ async def delete(
     if current_user.totp_enabled and current_user.totp_secret:
         check_totp_lockout(current_user)
         secret = decrypt_totp_secret(current_user.totp_secret)
-        if not secret or not verify_and_consume_totp_code(current_user, secret, data.code):
+        if not secret or not verify_and_consume_totp_code(current_user, secret, data.code, db=db):
             record_totp_failure(db, current_user)
         reset_totp_failures(current_user)
     else:
@@ -702,7 +702,7 @@ def verify_2fa_setup(
 
     check_totp_lockout(current_user)
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
         record_totp_failure(db, current_user)
 
     reset_totp_failures(current_user)
@@ -746,7 +746,7 @@ def login_2fa(
 
     check_totp_lockout(db_user)
     secret = decrypt_totp_secret(db_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
         record_totp_failure(db, db_user)
 
     reset_totp_failures(db_user)
@@ -793,7 +793,7 @@ def disable_2fa(
             raise HTTPException(status_code=401, detail="Current password is incorrect")
 
     secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code):
+    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
         record_totp_failure(db, current_user)
 
     reset_totp_failures(current_user)

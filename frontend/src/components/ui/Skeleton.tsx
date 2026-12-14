@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../i18n'
 
 export function PostCardSkeleton({ count = 3 }: { count?: number }) {
+    const { t } = useI18n()
     return (
-        <div aria-busy="true" aria-label="Loading posts">
+        <div aria-busy="true" aria-label={t('Loading posts')}>
             {Array.from({ length: count }).map((_, i) => (
                 <div key={i} className="border-b border-border-subtle py-8 animate-pulse">
                     <div className="mb-3 flex items-center gap-2.5">
@@ -26,8 +28,9 @@ export function PostCardSkeleton({ count = 3 }: { count?: number }) {
 }
 
 export function PostDetailSkeleton() {
+    const { t } = useI18n()
     return (
-        <section className="w-full mx-auto max-w-3xl py-8 animate-pulse" aria-busy="true" aria-label="Loading post">
+        <section className="w-full mx-auto max-w-3xl py-8 animate-pulse" aria-busy="true" aria-label={t('Loading post')}>
             <div className="flex items-center gap-3 mb-5">
                 <div className="h-4 w-28 rounded bg-bg-elevated" />
                 <div className="h-4 w-20 rounded bg-bg-elevated" />

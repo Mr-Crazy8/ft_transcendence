@@ -18,7 +18,11 @@ from modules.public_api.router import keys_router, public_router
 from fastapi.staticfiles import StaticFiles
 
 
-app = FastAPI()
+app = FastAPI(
+    title="Verity API",
+    description="Verity platform API, including the secured Public API under `/api/v1/*` authenticated via `X-API-Key`.",
+    version="1.0.0",
+)
 logger = logging.getLogger(__name__)
 
 app.state.limiter = limiter
