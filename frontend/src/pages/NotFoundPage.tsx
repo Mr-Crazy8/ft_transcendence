@@ -1,7 +1,15 @@
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../i18n'
 
-export default function NotFoundPage() {
+interface NotFoundPageProps {
+    title?: string
+    description?: string
+}
+
+export default function NotFoundPage({
+    title = 'Page not found',
+    description = 'The page you are looking for does not exist or may have been moved.',
+}: NotFoundPageProps) {
     const navigate = useNavigate()
     const { t } = useI18n()
 
@@ -28,10 +36,10 @@ export default function NotFoundPage() {
 
                     <div className="space-y-2 max-w-md">
                         <h1 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-text-primary">
-                            {t('Page not found')}
+                            {t(title)}
                         </h1>
                         <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                            {t('The page you are looking for does not exist or may have been moved.')}
+                            {t(description)}
                         </p>
                     </div>
 

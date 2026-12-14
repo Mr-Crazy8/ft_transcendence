@@ -607,6 +607,12 @@ const ar: Record<string, string> = {
   'Page not found': 'الصفحة غير موجودة',
   'The page you are looking for does not exist or may have been moved.':
     'الصفحة التي تبحث عنها غير موجودة أو ربما تم نقلها.',
+  'Post not found': 'المنشور غير موجود',
+  'The post you are looking for does not exist or may have been deleted.':
+    'المنشور الذي تبحث عنه غير موجود أو ربما تم حذفه.',
+  'Profile not found': 'الملف الشخصي غير موجود',
+  'The profile you are looking for does not exist or may have been removed.':
+    'الملف الشخصي الذي تبحث عنه غير موجود أو ربما تم حذفه.',
   'Go to Feed': 'الذهاب إلى الرئيسية',
   'Go Back': 'العودة',
 
@@ -1346,6 +1352,12 @@ const fr: Record<string, string> = {
   'Page not found': 'Page introuvable',
   'The page you are looking for does not exist or may have been moved.':
     'La page que vous recherchez n’existe pas ou a peut-être été déplacée.',
+  'Post not found': 'Publication introuvable',
+  'The post you are looking for does not exist or may have been deleted.':
+    'La publication que vous recherchez n’existe pas ou a peut-être été supprimée.',
+  'Profile not found': 'Profil introuvable',
+  'The profile you are looking for does not exist or may have been removed.':
+    'Le profil que vous recherchez n’existe pas ou a peut-être été supprimé.',
   'Go to Feed': 'Aller au fil',
   'Go Back': 'Retour',
 

@@ -5,6 +5,7 @@ import ExpertiseCards from '../components/profile/ExpertiseCard'
 import PostsFeed from '../components/post/PostsFeed'
 // import CreatePostPage from './CreatePostPage'
 import { searchApi } from '../api/searchApi'
+import { ApiError } from '../api/client'
 import { chatApi } from '../api/chatApi'
 import { useAuth } from '../api/api'
 import { useIsOnline } from '../api/presence'
@@ -13,6 +14,7 @@ import { useI18n } from '../i18n'
 import { getConnections, getOutgoingRequests, getIncomingrequests, sendFriendRequest } from '../friends/api'
 import type { PublicUserProfile } from '../types/search'
 import { devError } from '../utils/devLog'
+import NotFoundPage from './NotFoundPage'
 
 type FriendStatus = 'loading' | 'none' | 'sent' | 'friend' | 'incoming'
 
@@ -26,6 +28,7 @@ export default function PublicProfilePage() {
     const [postCount, setPostCount] = useState(0)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [notFound, setNotFound] = useState(false)
     const [openingChat, setOpeningChat] = useState(false)
     const [loadedFriend, setLoadedFriend] = useState<{ id: number; status: FriendStatus } | null>(null)
     const [sendingFriend, setSendingFriend] = useState(false)
@@ -33,8 +36,16 @@ export default function PublicProfilePage() {
     const liveOnline = useIsOnline(profile?.id)
 
     useEffect(() => {
-        if (!username) return
+        if (!username) {
+            setNotFound(true)
+            setError(null)
+            setLoading(false)
+            return
+        }
         const controller = new AbortController()
+        setLoading(true)
+        setNotFound(false)
+        setError(null)
 
         searchApi
             .getPublicProfile(username, controller.signal)
@@ -43,10 +54,16 @@ export default function PublicProfilePage() {
                 setProfile(data)
                 setPostCount(data.post_count)
                 setError(null)
+                setNotFound(false)
             })
             .catch((err) => {
                 if (controller.signal.aborted || err?.name === 'AbortError') return
-                setError(err instanceof Error ? err.message : t('User not found.'))
+                if (err instanceof ApiError && err.status === 404) {
+                    setNotFound(true)
+                    setError(null)
+                } else {
+                    setError(err instanceof Error ? err.message : t('User not found.'))
+                }
                 setProfile(null)
             })
             .finally(() => {
@@ -128,10 +145,19 @@ export default function PublicProfilePage() {
         )
     }
 
-    if (error || !profile) {
+    if (notFound) {
+        return (
+            <NotFoundPage
+                title="Profile not found"
+                description="The profile you are looking for does not exist or may have been removed."
+            />
+        )
+    }
+
+    if (error) {
         return (
             <section className="w-full max-w-[960px] mx-auto py-12 text-center space-y-4">
-                <p className="text-sm text-text-secondary">{error ?? t('User not found.')}</p>
+                <p className="text-sm text-text-secondary">{error}</p>
                 <Link
                     to="/feed"
                     className="inline-block px-4 py-2 rounded-md bg-bg-elevated text-xs font-medium text-text-primary hover:bg-bg-elevated"
@@ -139,6 +165,15 @@ export default function PublicProfilePage() {
                     {t('Back to feed')}
                 </Link>
             </section>
+        )
+    }
+
+    if (!profile) {
+        return (
+            <NotFoundPage
+                title="Profile not found"
+                description="The profile you are looking for does not exist or may have been removed."
+            />
         )
     }
 
