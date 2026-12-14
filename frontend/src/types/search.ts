@@ -55,7 +55,7 @@ export interface PublicUserProfile {
     bio?: string | null
     created_at: string
     post_count: number
-    is_online?: boolean
+    is_online?: boolean | null
 }
 
 export interface SearchParams {

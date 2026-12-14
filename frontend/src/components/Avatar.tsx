@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { getInitials } from '../utils/initials'
 import { useI18n } from '../i18n'
+
+const DEFAULT_AVATAR = '/default-avatar.svg'
 
 type AvatarProps = {
   name: string
@@ -12,23 +13,18 @@ type AvatarProps = {
 export default function Avatar({ name, src, size = "w-10 h-10", online }: AvatarProps) {
   const { t } = useI18n()
   const [imgError, setImgError] = useState(false)
-  const initials = getInitials(name)
   const baseClasses = `${size} rounded-full flex items-center justify-center font-medium text-xs shrink-0 overflow-hidden`
 
-  const avatarEl = src && !imgError ? (
+  const avatarSrc = src && !imgError ? src : DEFAULT_AVATAR
+  const avatarEl = (
     <img
-      src={src}
-      alt={name}
-      onError={() => setImgError(true)}
-      className={`${baseClasses} object-cover border border-border-subtle`}
+      src={avatarSrc}
+      alt={t('Avatar for {name}', { name })}
+      onError={() => {
+        if (!imgError) setImgError(true)
+      }}
+      className={`${baseClasses} object-cover border border-border-subtle bg-bg-elevated`}
     />
-  ) : (
-    <div
-      className={`${baseClasses} bg-bg-elevated border border-border-subtle text-text-primary`}
-      aria-label={t('Avatar for {name}', { name })}
-    >
-      {initials}
-    </div>
   )
 
   if (online === undefined) {

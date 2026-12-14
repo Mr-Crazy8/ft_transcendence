@@ -198,9 +198,10 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
         sess = db.get(UserSession, payload["sid"])
         if sess is not None and sess.user_id == int(payload["sub"]):
             uid = sess.user_id
+            sid = sess.id
             db.delete(sess)
             db.commit()
-            background.add_task(revoke_user_sockets, uid)
+            background.add_task(revoke_user_sockets, uid, session_id=sid)
     delete_session(response)
     return True
 
@@ -736,7 +737,7 @@ def get_public_profile(
         "bio": target.bio,
         "created_at": target.created_at,
         "post_count": post_count,
-        "is_online": is_user_online(target.id) if can_see_online else False,
+        "is_online": is_user_online(target.id) if can_see_online else None,
     }
 
 

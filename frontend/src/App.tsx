@@ -30,6 +30,7 @@ import OAuthError from './pages/oauth'
 import { FriendsPage } from './friends/FriendsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import { PostCardSkeleton } from './components/ui/Skeleton'
+import Footer from './components/footer'
 
 
 // Shared chrome for the logged-in app pages: one top bar and one sidebar,
@@ -39,8 +40,11 @@ function OnboardingShell() {
   return (
     <div className="min-h-screen bg-bg-base text-text-primary flex flex-col">
       <TopNavbar />
-      <main className="flex-1 w-full px-4 sm:px-6">
-        <Outlet />
+      <main className="flex-1 w-full px-4 sm:px-6 flex flex-col">
+        <div className="flex-1">
+          <Outlet />
+        </div>
+        <Footer compact />
       </main>
     </div>
   )
@@ -105,17 +109,7 @@ function Shell() {
               <PostCardSkeleton count={2} />
             </div>
           )}
-          <footer className="mt-8 border-t border-border-subtle py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
-            <span>© 2026 Verity</span>
-            <nav aria-label={t('Legal')} className="flex items-center gap-4">
-              <Link to="/privacy" className="hover:text-text-primary transition-colors">
-                {t('Privacy Policy')}
-              </Link>
-              <Link to="/terms" className="hover:text-text-primary transition-colors">
-                {t('Terms of Service')}
-              </Link>
-            </nav>
-          </footer>
+          <Footer compact className="md:hidden mt-8 border-t border-border-subtle py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted" />
         </main>
       </div>
     </div>

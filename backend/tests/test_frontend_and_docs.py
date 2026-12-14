@@ -38,8 +38,10 @@ class FrontendAndDocsTests(unittest.TestCase):
     def test_in_app_privacy_and_terms_links_and_dead_footer_removed(self):
         root = self._require_repo_root()
         app_tsx = (root / "frontend/src/App.tsx").read_text()
+        footer_tsx = (root / "frontend/src/components/footer.tsx").read_text()
         sidebar_tsx = (root / "frontend/src/components/ui/Sidebar.tsx").read_text()
-        for src in (app_tsx, sidebar_tsx):
+        self.assertIn("<Footer", app_tsx)
+        for src in (footer_tsx, sidebar_tsx):
             self.assertIn('to="/privacy"', src)
             self.assertIn('to="/terms"', src)
         self.assertFalse((root / "frontend/src/components/layout/NexusFooter.tsx").exists())

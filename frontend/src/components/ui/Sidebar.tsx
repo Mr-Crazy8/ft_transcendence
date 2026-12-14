@@ -142,7 +142,7 @@ export default function Sidebar() {
     return (
         <>
         {/* Desktop left rail */}
-        <aside className="hidden md:flex w-64 flex-col bg-bg-surface border-e border-border-subtle shrink-0 sticky top-16 self-start h-[calc(100vh-4rem)]">
+        <aside className="hidden md:flex w-64 flex-col bg-bg-surface border-e border-border-subtle shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)]">
             <nav id="primary-navigation" className="flex flex-1 p-4 flex-col gap-1 overflow-y-auto">
                 <SidebarLink to="/feed" end label="Feed" icon={feedIcon} />
                 <SidebarLink to="/explore" label="Explore" icon={exploreIcon} />

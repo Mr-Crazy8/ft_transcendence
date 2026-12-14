@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from databases import session
 from modules.auth.models import InterviewStatus, user as User
-from modules.auth.session import read_token
+from modules.auth.session import read_token, read_token_with_session
 from socket_manager import sio
 from modules.chat.models import Message
 from modules.chat.schemas import MessageCreate
@@ -16,6 +16,8 @@ from validation import MAX_INT32
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
 
 sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
+
+sid_to_session_id: dict[str, str | None] = {} # socket session ID -> auth UserSession.id
 
 
 def get_online_user_ids() -> list[int]:
@@ -49,15 +51,32 @@ async def _emit_presence_to_friends(
             await sio.emit("presence:update", payload, room=f"user_{friend_id}")
 
 
-async def revoke_user_sockets(user_id: int, friend_ids: set[int] | None = None) -> list[str]:
-    sids = list(active_connections.pop(user_id, set()))
+async def revoke_user_sockets(
+    user_id: int,
+    friend_ids: set[int] | None = None,
+    session_id: str | None = None,
+) -> list[str]:
+    user_sids = active_connections.get(user_id)
+    if not user_sids:
+        return []
+    if session_id is None:
+        sids = list(active_connections.pop(user_id, set()))
+        went_offline = bool(sids)
+    else:
+        sids = [s for s in list(user_sids) if sid_to_session_id.get(s) in (None, session_id)]
+        for s in sids:
+            user_sids.discard(s)
+        went_offline = bool(sids) and not user_sids
+        if not user_sids:
+            active_connections.pop(user_id, None)
     for sid in sids:
         sid_to_user_id.pop(sid, None)
+        sid_to_session_id.pop(sid, None)
         try:
             await sio.disconnect(sid)
         except Exception as e:
             print(f"[Socket] Failed to disconnect sid {sid} for user {user_id}: {e}")
-    if sids:
+    if went_offline:
         try:
             await _emit_presence_to_friends(user_id, False, friend_ids=friend_ids)
         except Exception as e:
@@ -71,10 +90,11 @@ async def connect(sid, environ, auth: dict | None = None):
     token = auth.get("token") if isinstance(auth, dict) else None
     if not isinstance(token, str) or not token.strip():
         return False
-    user_id = read_token(token.strip())
+    auth_info = read_token_with_session(token.strip())
 
-    if user_id is None:
+    if auth_info is None:
         return False
+    user_id, session_id = auth_info
 
     db = session()
     try:
@@ -85,6 +105,7 @@ async def connect(sid, environ, auth: dict | None = None):
     finally:
         db.close()
     sid_to_user_id[sid] = user_id
+    sid_to_session_id[sid] = session_id
     was_offline = not active_connections.get(user_id)
     if user_id not in active_connections:
         active_connections[user_id] = set()
@@ -99,6 +120,7 @@ async def connect(sid, environ, auth: dict | None = None):
 @sio.on("disconnect")
 async def disconnect(sid: str):
     user_id = sid_to_user_id.pop(sid, None)
+    sid_to_session_id.pop(sid, None)
     went_offline = False
     if user_id and user_id in active_connections:
         active_connections[user_id].discard(sid)

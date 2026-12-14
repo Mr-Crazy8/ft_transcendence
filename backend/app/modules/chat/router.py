@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from databases import get_db
@@ -23,7 +23,7 @@ from validation import MAX_OFFSET, MAX_PAGE, PositiveId
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 @router.get("/presence")
-async def get_presence(
+def get_presence(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -56,7 +56,7 @@ def _conversation_responses(db: Session, conversations, user_id: int) -> list[Co
 
 
 @router.get("/conversations", response_model=list[ConversationResponse])
-async def get_conversations(
+def get_conversations(
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0, le=1_000_000),  # upper bound stops BIGINT overflow at the DB
     db: Session = Depends(get_db),
@@ -67,13 +67,13 @@ async def get_conversations(
 
 
 @router.get("/unread-count")
-async def get_unread_count(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_unread_count(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Total unread messages over all conversations (sidebar badge), without loading the inbox."""
     return {"unread_count": MessageService.total_unread(db, current_user.id)}
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
-async def get_conversation(conversation_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
+def get_conversation(conversation_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)): 
     
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
@@ -85,7 +85,7 @@ async def get_conversation(conversation_id: PositiveId, db: Session = Depends(ge
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageResponse])
-async def get_conversation_messages(
+def get_conversation_messages(
     conversation_id: PositiveId,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),  # upper bound stops BIGINT overflow at the DB
@@ -100,7 +100,7 @@ async def get_conversation_messages(
 
 
 @router.get("/notifications", response_model=PaginatedNotificationsResponse)
-async def get_notifications(
+def get_notifications(
     page: int = Query(1, ge=1, le=MAX_PAGE),
     limit: int = Query(10, ge=1, le=100),
     unread_only: bool = False,
@@ -118,7 +118,7 @@ async def get_notifications(
 
 @router.post("/notifications/read-all", response_model=MarkAllNotificationsReadResponse)
 @limiter.limit("30/minute")
-async def mark_all_notifications_as_read(
+def mark_all_notifications_as_read(
     request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -129,7 +129,7 @@ async def mark_all_notifications_as_read(
 
 @router.post("/notifications/{notification_id}/read", response_model=NotificationResponse)
 @limiter.limit("60/minute")
-async def mark_notification_as_read(request: Request, notification_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def mark_notification_as_read(request: Request, notification_id: PositiveId, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     notification = NotificationService.mark_read(db, notification_id, current_user.id)
     if notification is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found or does not belong to you")
@@ -140,7 +140,7 @@ async def mark_notification_as_read(request: Request, notification_id: PositiveI
 
 @router.post("/conversations", response_model=ConversationResponse)
 @limiter.limit("20/minute")
-async def create_conversation(request: Request, payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
+async def create_conversation(request: Request, payload: ConversationCreate, background: BackgroundTasks, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
     # Validate before touching the conversations table: without these checks a self-chat
     # raised ValueError and an unknown id raised a foreign-key IntegrityError, both 500s.
     if payload.recipient_id == current_user.id:

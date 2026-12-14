@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import Footer from '../components/footer'
 import LanguageToggle from '../components/ui/LanguageToggle'
 import { useInterviewCooldown } from '../hooks/useInterviewCooldown'
 import { useI18n } from '../i18n'
@@ -247,6 +248,8 @@ export default function FailurePage() {
                         {t('Browse Feed (Read-Only)')}
                     </button>
                 </div>
+
+                <Footer compact className="pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted" />
             </section>
         </div>
     )

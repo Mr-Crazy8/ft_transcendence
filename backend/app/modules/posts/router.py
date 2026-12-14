@@ -4,7 +4,7 @@ from modules.posts.schemas import post_response, post_content , like_response, c
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import select, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import user
@@ -159,17 +159,18 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: user 
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
+    inserted = False
     if like is None:
         db.add(PostLike(post_id=post_id, user_id=current_user.id))
         liked = True
         try:
             db.commit()
+            inserted = True
         except IntegrityError:
             db.rollback()
-            liked = False
-
+            liked = True
     else:
-        db.delete(like)
+        db.execute(delete(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id))
         db.commit()
         liked = False
         if post.author_id != current_user.id:
@@ -281,23 +282,24 @@ async def toggle_comment_like(request: Request, post_id: PositiveId, comment_id:
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment no found")
     like = db.execute(select(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id)).scalar_one_or_none()
+    inserted = False
     if like is None:
         db.add(CommentLike(comment_id=comment_id, user_id=current_user.id))
         liked = True
         try:
             db.commit()
+            inserted = True
         except IntegrityError:
             db.rollback()
-            liked = False
-
+            liked = True
     else:
-        db.delete(like)
+        db.execute(delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id))
         db.commit()
         liked = False
         if comment.author_id != current_user.id:
             await notify_user(db, comment.author_id, f"{current_user.username} unliked your comment")
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
-    if liked and comment.author_id != current_user.id:
+    if inserted and comment.author_id != current_user.id:
         await notify_user(db, comment.author_id, f"{current_user.username} liked your comment")
     return {"liked": liked, "like_count": count}

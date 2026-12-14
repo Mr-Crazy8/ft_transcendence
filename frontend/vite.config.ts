@@ -1,64 +1,24 @@
+import fs from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+const sslCert = '/etc/nginx/ssl/we.crt'
+const sslKey = '/etc/nginx/ssl/we.key'
+const httpsConfig =
+  fs.existsSync(sslCert) && fs.existsSync(sslKey)
+    ? { cert: fs.readFileSync(sslCert), key: fs.readFileSync(sslKey) }
+    : undefined
 
 export default defineConfig({
-  plugins: [react(),tailwindcss()],
+  plugins: [react(), tailwindcss()],
   server: {
-    host: '127.0.0.1',
+    host: '0.0.0.0',
+    allowedHosts: true,
+    https: httpsConfig,
     hmr: {
       protocol: 'wss',
       clientPort: 8443,
     },
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
-      '/auth': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/friends': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/posts': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/chat': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/uploads': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/sockets': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        ws: true,
-      },
-      '/interview': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-        bypass(req) {
-          if (req.headers.accept?.includes('text/html')) {
-            return '/index.html'
-          }
-        },
-      },
-    },
   },
 })
-

@@ -117,9 +117,17 @@ function parseNotification(content: string): ParsedNotification {
         return { actorName: match[1], actionText: "sent you a message", context: "message", quote: match[2] }
     }
 
-    match = content.match(CONVERSATION_RE)
-    if (match) {
-        return { actorName: match[1], actionText: "started a conversation with you", context: "message" }
+    const activityMatch = content.match(
+        /^(\S+) (liked your post|commented on your post|replied to your comment|edited (?:a|their) comment on your post|edited (?:a|their) reply to your comment|deleted (?:a|their) comment on your post|deleted (?:a|their) reply to your comment|liked your comment|created a new post|updated a post|deleted a post|sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends)$/
+    )
+
+    if (activityMatch) {
+        return {
+            actorName: activityMatch[1],
+            actionText: activityMatch[2],
+            context: "notification",
+            quote: undefined,
+        }
     }
 
     match = content.match(COMMENT_CHANGE_RE)
