@@ -29,20 +29,26 @@ from modules.auth.tokens import ac_token, REFRESH_TTL, REFRESH_MAX_AGE
 #     finally:
 #         db.close()
 
-def read_token(token: str) -> int | None:
+def read_token_with_session(token: str) -> tuple[int, str | None] | None:
     payload = decode_token(token, "access")
     if payload is None:
         return None
     uid = int(payload["sub"])
     tv = payload["tv"]
+    sid = payload.get("sid")
     db = SessionLocal()
     try:
         db_user = db.get(user, uid)
-        if db_user is None or db_user.token != tv or not _session_ok(db, uid, payload.get("sid")):
+        if db_user is None or db_user.token != tv or not _session_ok(db, uid, sid):
             return None
-        return uid
+        return uid, sid
     finally:
         db.close()
+
+
+def read_token(token: str) -> int | None:
+    res = read_token_with_session(token)
+    return res[0] if res is not None else None
 
 # def get_current_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> user:
 #     if not authorization or not authorization.startswith("Bearer "):

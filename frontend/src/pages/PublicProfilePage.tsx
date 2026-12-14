@@ -10,6 +10,7 @@ import { chatApi } from '../api/chatApi'
 import { useAuth } from '../api/api'
 import { useIsOnline } from '../api/presence'
 import { expertiseLabel } from '../api/functions'
+import { getLocale } from '../api/datetime'
 import { useI18n } from '../i18n'
 import { getConnections, getOutgoingRequests, getIncomingrequests, sendFriendRequest } from '../friends/api'
 import type { PublicUserProfile } from '../types/search'
@@ -181,7 +182,7 @@ export default function PublicProfilePage() {
     const isFailed = currentUser?.interview_status === 'failed'
     const isOnline = isSelf || (currentUser ? liveOnline : Boolean(profile.is_online))
     const handle = `@${profile.username.toLowerCase().replace(/\s+/g, '')}`
-    const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, {
+    const joinedDate = new Date(profile.created_at).toLocaleDateString(getLocale(), {
         month: 'long',
         year: 'numeric',
     })

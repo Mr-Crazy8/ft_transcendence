@@ -6,19 +6,19 @@ export function parseServerDate(value: string): Date
     return new Date(hasTimezone ? value : `${value}Z`)
 }
 
-function locale(): string
+export function getLocale(): string
 {
     const lang = getLang()
     return lang === 'ar' ? 'ar' : lang === 'fr' ? 'fr-FR' : 'en-US'
 }
 
 export function formatTime(value: string): string {
-    return parseServerDate(value).toLocaleTimeString(locale(), { hour : '2-digit', minute: '2-digit'})
+    return parseServerDate(value).toLocaleTimeString(getLocale(), { hour : '2-digit', minute: '2-digit'})
 }
 
 
 export function formatDate(value: string) : string {
-    return parseServerDate(value).toLocaleDateString(locale(), { month: 'short', day: 'numeric'})
+    return parseServerDate(value).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric'})
 }
 
 

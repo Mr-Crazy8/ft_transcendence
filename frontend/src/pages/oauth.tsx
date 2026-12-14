@@ -1,5 +1,6 @@
 import { useSearchParams, Link } from "react-router-dom";
 import { useI18n } from "../i18n";
+import Footer from "../components/footer";
 
 type OAuthErrorInfo = {
   title: string;
@@ -79,6 +80,8 @@ export default function OAuthError() {
         >
           {t(err.action.label)}
         </Link>
+
+        <Footer compact className="mt-6 pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted" />
       </div>
     </div>
   );

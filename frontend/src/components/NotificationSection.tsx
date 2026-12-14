@@ -65,7 +65,7 @@ function parseNotification(content: string) {
     }
 
     const activityMatch = content.match(
-        /^(\S+) (liked your post|commented on your post|replied to your comment|edited a comment on your post|edited a reply to your comment|deleted a comment on your post|deleted a reply to your comment|liked your comment|created a new post|updated a post|deleted a post|sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends)$/
+        /^(\S+) (liked your post|commented on your post|replied to your comment|edited (?:a|their) comment on your post|edited (?:a|their) reply to your comment|deleted (?:a|their) comment on your post|deleted (?:a|their) reply to your comment|liked your comment|created a new post|updated a post|deleted a post|sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends)$/
     )
 
     if (activityMatch) {

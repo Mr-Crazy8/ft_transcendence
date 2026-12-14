@@ -24,6 +24,18 @@ def save_session_questions(
         normalize_expertise = normalize_expertise_key(field)
         if normalize_expertise:
             db_user.expertise = normalize_expertise
+        # close any previously open sessions so a user only has one active interview at a time
+        (
+            db.query(InterviewSession)
+            .filter(
+                InterviewSession.user_id == user_id,
+                InterviewSession.status == "in_progress",
+            )
+            .update(
+                {"status": "abandoned", "completed_at": datetime.now(timezone.utc)},
+                synchronize_session=False,
+            )
+        )
         # create the interview
         interview = InterviewSession(user_id=user_id, field=field, status="in_progress")
         db.add(interview)

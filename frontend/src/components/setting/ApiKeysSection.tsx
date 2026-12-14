@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/api'
 import { apiError } from '../../api/functions'
+import { getLocale } from '../../api/datetime'
 import { useI18n } from '../../i18n'
 
 type ApiKeyItem = {
@@ -26,7 +27,7 @@ const inputBase =
   'bg-bg-surface text-xs text-text-primary placeholder-text-muted border border-border-subtle rounded-md px-3.5 py-2.5 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors'
 
 const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString() : null
+  iso ? new Date(iso).toLocaleDateString(getLocale()) : null
 
 export default function ApiKeysSection() {
   const { t } = useI18n()

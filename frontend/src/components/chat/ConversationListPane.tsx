@@ -4,6 +4,7 @@ import type { ConversationResponse } from "../../types/api";
 import { useI18n } from "../../i18n";
 import { useOnlineUsers } from "../../api/presence";
 import { conversationName } from "../../utils/conversationName";
+import { formatDate } from "../../api/datetime";
 
 
 type ConversationListPaneProps = {
@@ -51,7 +52,7 @@ export default function ConversationListPane({ conversations, currentUserId, sel
                                 name={conversationName(conversation, currentUserId, t)}
                                 lastMessage={conversation.last_message}
                                 unreadCount={conversation.unread_count}
-                                updatedAt={new Date(conversation.updated_at).toLocaleDateString(undefined, {month: "short", day: "numeric"})}
+                                updatedAt={formatDate(conversation.updated_at)}
                                 isSelected={selectedConversationId === conversation.id}
                                 online={otherParticipants.length > 0 ? isAnyOtherOnline : undefined}
                                 onSelect={() => onSelectConversation(conversation.id)}

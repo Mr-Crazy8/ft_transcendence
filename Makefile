@@ -2,7 +2,7 @@ all:db
 
 db:
 	docker compose -f docker-compose.yml up -d 
-	@echo "App is up: https://localhost:8443  (HTTP 8080 redirects to HTTPS)"
+	@echo "App is up: https://localhost:8443"
 
 restart:
 	docker compose -f docker-compose.yml restart

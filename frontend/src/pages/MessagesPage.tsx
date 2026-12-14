@@ -355,7 +355,7 @@ export default function MessagesPage() {
     )
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100vh-4rem)] overflow-hidden -mx-4 sm:-mx-6">
+        <div className="flex flex-col md:flex-row h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-4rem)] overflow-hidden -mx-4 sm:-mx-6">
             <div
                 className={`${selectedConversationId ? 'hidden md:block' : 'flex-1 md:flex-none'} w-full md:w-80 h-full overflow-y-auto shrink-0 min-h-0 border-b md:border-b-0 md:border-e border-border-subtle`}
             >
