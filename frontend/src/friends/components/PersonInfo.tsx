@@ -6,11 +6,12 @@ import Avatar from "../../components/Avatar";
 
 export type PersonInfoProps = {
     person: Person;
+    showOnlineStatus?: boolean;
 };
 
-export function PersonInfo({ person }: PersonInfoProps) {
+export function PersonInfo({ person, showOnlineStatus = false }: PersonInfoProps) {
   const { t } = useI18n();
-  const isOnline = useIsOnline(person.id);
+  const isOnline = useIsOnline(showOnlineStatus ? person.id : undefined);
   const subtitle = [person.role, person.organization].filter(Boolean).join(" · ") || (person.expertise ? t(expertiseLabel(person.expertise)) : "");
 
   return (
@@ -19,7 +20,7 @@ export function PersonInfo({ person }: PersonInfoProps) {
         name={person.username}
         src={person.avatar_url}
         size="w-12 h-12"
-        online={isOnline}
+        online={showOnlineStatus ? isOnline : undefined}
       />
 
       <div>
@@ -52,30 +53,3 @@ export function PersonInfo({ person }: PersonInfoProps) {
     </div>
   );
 }
-// export function PersonInfo({ person }: PersonInfoProps) {
-//     return (
-//         <div>
-//             <p className="bg-red-500 p-4 text-2xl text-white">
-//             {person.username}
-//             </p>
-
-//             {person.role && (
-//                 <p className="mt-1 text-xs text-text-secondary">
-//                 {person.role}
-//                 </p>
-//             )}
-
-//             {person.organization && (
-//                 <p className="text-xs text-text-secondary">
-//                 {person.organization}
-//                 </p>
-//             )}
-//         </div>
-
-// );
-// }
-// <div>
-//     <p>{person.username}</p>
-//     {person.role && <p>{person.role}</p>}
-//     {person.organization && <p>{person.organization}</p>}
-// </div>

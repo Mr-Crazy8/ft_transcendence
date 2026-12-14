@@ -335,7 +335,7 @@ class AmineSecurityFixesTests(unittest.TestCase):
         # GET /auth/users/{username} hides online status for non-friend, shows for friend
         stranger_prof = self.client.get(f"/auth/users/{self.stranger.username}")
         self.assertEqual(stranger_prof.status_code, 200)
-        self.assertFalse(stranger_prof.json()["is_online"])
+        self.assertIsNone(stranger_prof.json()["is_online"])
 
         friend_prof = self.client.get(f"/auth/users/{self.unverified.username}")
         self.assertEqual(friend_prof.status_code, 200)

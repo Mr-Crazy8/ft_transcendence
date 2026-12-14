@@ -42,7 +42,7 @@ export function ConnectionCard({
                     <div className="text-[11px] text-zinc-500 mb-3.5">
                         {t("Connected {date}", { date: formatDate(connectedDate) })}
                     </div>
-                    <PersonInfo person={person} />
+                    <PersonInfo person={person} showOnlineStatus />
                     {person.bio?.trim() && (
                         <p className="mt-3.5 text-xs leading-relaxed text-zinc-400 line-clamp-2">
                             {person.bio}

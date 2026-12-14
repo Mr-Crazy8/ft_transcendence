@@ -32,7 +32,7 @@ def save_session_questions(
                 InterviewSession.status == "in_progress",
             )
             .update(
-                {"status": "abandoned", "completed_at": datetime.now(timezone.utc)},
+                {"status": "abandoned", "finished_at": datetime.now(timezone.utc)},
                 synchronize_session=False,
             )
         )

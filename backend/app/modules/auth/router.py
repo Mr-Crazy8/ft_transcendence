@@ -721,7 +721,7 @@ def get_public_profile(
         "bio": target.bio,
         "created_at": target.created_at,
         "post_count": post_count,
-        "is_online": is_user_online(target.id) if can_see_online else False,
+        "is_online": is_user_online(target.id) if can_see_online else None,
     }
 
 

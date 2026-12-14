@@ -1,7 +1,7 @@
 all:db
 
 db:
-	docker compose -f docker-compose.yml up -d 
+	docker compose -f docker-compose.yml up -d --build
 	@echo "App is up: https://localhost:8443"
 
 restart:
