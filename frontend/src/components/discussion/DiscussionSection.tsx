@@ -74,7 +74,7 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
                     id={listId}
                     role="listbox"
                     aria-labelledby={labelId}
-                    className="absolute right-0 top-full z-20 mt-1 w-44 rounded-md border border-border-subtle bg-bg-surface p-1 shadow-lg"
+                    className="absolute end-0 top-full z-20 mt-1 w-44 rounded-md border border-border-subtle bg-bg-surface p-1 shadow-lg"
                 >
                     {SORT_ORDER.map((option) => (
                         <li key={option} role="option" aria-selected={option === value}>
@@ -85,7 +85,7 @@ function SortDropdown({ value, onChange }: { value: CommentSort; onChange: (s: C
                                     setOpen(false)
                                     triggerRef.current?.focus()
                                 }}
-                                className={`block w-full rounded px-3 py-1.5 text-left text-[12.5px] transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer ${FOCUS_RING} ${
+                                className={`block w-full rounded px-3 py-1.5 text-start text-[12.5px] transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer ${FOCUS_RING} ${
                                     option === value ? 'text-text-primary' : 'text-text-secondary'
                                 }`}
                             >

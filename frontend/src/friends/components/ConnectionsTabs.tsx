@@ -26,7 +26,7 @@ export function ConnectionsTabs({connectionsCount, requestsCount, activeView, on
                 onClick={() => onViewChange("connections")}
             >
                 {t("My connections")}
-                <span className={`ml-1.5 ${activeView === "connections" ? "text-zinc-400" : "text-zinc-500"}`}>
+                <span className={`ms-1.5 ${activeView === "connections" ? "text-zinc-400" : "text-zinc-500"}`}>
                     {connectionsCount}
                 </span>
             </button>
@@ -41,7 +41,7 @@ export function ConnectionsTabs({connectionsCount, requestsCount, activeView, on
                 onClick={() => onViewChange("requests")}
             >
                 {t("Requests")}
-                <span className={`ml-1.5 ${activeView === "requests" ? "text-zinc-400" : "text-zinc-500"}`}>
+                <span className={`ms-1.5 ${activeView === "requests" ? "text-zinc-400" : "text-zinc-500"}`}>
                     {requestsCount}
                 </span>
             </button>

@@ -27,7 +27,7 @@ export type CommentItemProps = {
 
 const INITIAL_VISIBLE_REPLIES = 2
 
-const RAIL = 'mt-4 ml-4 pl-4 border-l-2 border-border-subtle transition-colors hover:border-brand/40'
+const RAIL = 'mt-4 ms-4 ps-4 border-s-2 border-border-subtle transition-colors hover:border-brand/40'
 
 function errorMessage(err: unknown, fallback: string): string {
     return err instanceof Error && err.message ? err.message : fallback
@@ -378,7 +378,7 @@ export default function CommentItem({
                 <div
                     className={
                         indentChildren
-                            ? 'mt-4 ml-4 border-l-2 border-border-subtle pl-5 transition-colors hover:border-brand/40'
+                            ? 'mt-4 ms-4 border-s-2 border-border-subtle ps-5 transition-colors hover:border-brand/40'
                             : 'mt-3'
                     }
                 >
