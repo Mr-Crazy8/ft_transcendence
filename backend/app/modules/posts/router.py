@@ -172,6 +172,8 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: user 
         db.delete(like)
         db.commit()
         liked = False
+        if post.author_id != current_user.id:
+            await notify_user(db, post.author_id, f"{current_user.username} unliked your post")
     if liked and post.author_id != current_user.id:
         await notify_user(db, post.author_id, f"{current_user.username} liked your post")
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
@@ -292,6 +294,8 @@ async def toggle_comment_like(request: Request, post_id: PositiveId, comment_id:
         db.delete(like)
         db.commit()
         liked = False
+        if comment.author_id != current_user.id:
+            await notify_user(db, comment.author_id, f"{current_user.username} unliked your comment")
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
     if liked and comment.author_id != current_user.id:

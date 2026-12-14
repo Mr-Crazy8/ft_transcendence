@@ -256,7 +256,8 @@ class PublicApiTests(unittest.TestCase):
             ["alice created a new post", "alice updated a post", "alice deleted a post"],
         )
         self.assertEqual(self._notifications_for(carol), [])
-        self.assertEqual(self._notifications_for(self.alice), [])
+        # Alice only has her own account event (API key created); no post notifications.
+        self.assertEqual(self._notifications_for(self.alice), ["You created an API key: alice-key"])
         self.assertEqual(emit.await_count, 3)
         self.assertEqual(emit.await_args.kwargs["to"], f"user_{self.bob.id}")
 

@@ -6,7 +6,7 @@ from modules.auth.models import user as User
 from modules.auth.session import get_current_user, require_not_failed
 from socket_manager import sio
 
-from modules.chat.service import ConversationService, MessageService, NotificationService
+from modules.chat.service import ConversationService, MessageService, NotificationService, notify_user
 from modules.chat.socket_handlers import get_online_friend_ids
 from modules.chat.schemas import (
     ConversationResponse,
@@ -148,8 +148,15 @@ async def create_conversation(request: Request, payload: ConversationCreate, db:
     if db.get(User, payload.recipient_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    low_id, high_id = sorted((current_user.id, payload.recipient_id))
+    already_existed = ConversationService._find_by_pair(db, low_id, high_id) is not None
     conversation = ConversationService.create(db, current_user.id, payload.recipient_id)
     await sio.emit("conversation:new", {"conversation_id": conversation.id}, room=f"user_{payload.recipient_id}")
+    if not already_existed:
+        try:
+            await notify_user(db, payload.recipient_id, f"{current_user.username} started a conversation with you")
+        except Exception:  # a notification failure must not fail the create
+            db.rollback()
     conversation = ConversationService.get_with_participants(db, conversation.id)
     return _conversation_responses(db, [conversation], current_user.id)[0]
 

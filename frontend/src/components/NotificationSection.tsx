@@ -7,6 +7,7 @@ import type { NotificationResponse } from "../types/api"
 import { parseServerDate, timeAgo } from "../api/datetime"
 import { useI18n } from "../i18n"
 import { devError } from "../utils/devLog"
+import { socketManager } from "../api/socket"
 
 const PAGE_SIZE = 7
 
@@ -51,38 +52,98 @@ function SectionLabel({ label, withTopBorder = false }: SectionLabelProps) {
     )
 }
 
-function parseNotification(content: string) {
+type ParsedNotification = {
+    actorName: string
+    actionText: string
+    context: string
+    quote?: string
+}
 
-    const match = content.match(/^New message from ([^:]+): ([\s\S]*)$/)
+// Actions another user did to you. The text after the username must match the
+// strings the backend writes (posts/router.py, friends/router.py, chat/router.py,
+// auth/router.py), and each one has a translation in i18n.tsx.
+const ACTIVITY_ACTIONS = [
+    'liked your post',
+    'unliked your post',
+    'commented on your post',
+    'replied to your comment',
+    'liked your comment',
+    'unliked your comment',
+    'created a new post',
+    'updated a post',
+    'deleted a post',
+    'sent you a friend request',
+    'accepted your friend request',
+    'declined your friend request',
+    'canceled their friend request',
+    'removed you from their friends',
+    'deleted their account',
+]
 
+// Your own account and security events ("You changed your password").
+const SELF_ACTIONS: Record<string, 'account' | 'security'> = {
+    'created your account': 'account',
+    'updated your bio': 'account',
+    'updated your profile picture': 'account',
+    'passed the verification interview': 'account',
+    'did not pass the verification interview': 'account',
+    'changed your password': 'security',
+    'enabled two-factor authentication': 'security',
+    'disabled two-factor authentication': 'security',
+}
+
+// Self events that carry a value (new username, API key name) shown as a quote.
+const SELF_ACTIONS_WITH_VALUE: Record<string, 'account' | 'security'> = {
+    'changed your username': 'account',
+    'created an API key': 'security',
+    'revoked an API key': 'security',
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const anyOf = (items: string[]) => items.map(escapeRegExp).join('|')
+
+const MESSAGE_RE = /^New message from ([^:]+): ([\s\S]*)$/
+const CONVERSATION_RE = /^(\S+) started a conversation with you$/
+// The backend writes "edited their comment on your post" / "deleted their reply to
+// your comment"; older rows may say "a" instead of "their". Both are accepted.
+const COMMENT_CHANGE_RE = /^(\S+) (edited|deleted) (?:a|their) (comment on your post|reply to your comment)$/
+const ACTIVITY_RE = new RegExp(`^(\\S+) (${anyOf(ACTIVITY_ACTIONS)})$`)
+const SELF_RE = new RegExp(`^You (${anyOf(Object.keys(SELF_ACTIONS))})$`)
+const SELF_WITH_VALUE_RE = new RegExp(`^You (${anyOf(Object.keys(SELF_ACTIONS_WITH_VALUE))}): ([\\s\\S]+)$`)
+
+function parseNotification(content: string): ParsedNotification {
+    let match = content.match(MESSAGE_RE)
     if (match) {
-        return {
-            actorName: match[1],
-            actionText: "sent you a message",
-            context: "message",
-            quote: match[2],
-        }
+        return { actorName: match[1], actionText: "sent you a message", context: "message", quote: match[2] }
     }
 
-    const activityMatch = content.match(
-        /^(\S+) (liked your post|commented on your post|replied to your comment|edited a comment on your post|edited a reply to your comment|deleted a comment on your post|deleted a reply to your comment|liked your comment|created a new post|updated a post|deleted a post|sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends)$/
-    )
-
-    if (activityMatch) {
-        return {
-            actorName: activityMatch[1],
-            actionText: activityMatch[2],
-            context: "notification",
-            quote: undefined,
-        }
+    match = content.match(CONVERSATION_RE)
+    if (match) {
+        return { actorName: match[1], actionText: "started a conversation with you", context: "message" }
     }
 
-    return {
-        actorName: "System",
-        actionText: content,
-        context: "notification",
-        quote: undefined,
+    match = content.match(COMMENT_CHANGE_RE)
+    if (match) {
+        // Same wording as the i18n keys: "edited a comment on your post", ...
+        return { actorName: match[1], actionText: `${match[2]} a ${match[3]}`, context: "notification" }
     }
+
+    match = content.match(ACTIVITY_RE)
+    if (match) {
+        return { actorName: match[1], actionText: match[2], context: "notification" }
+    }
+
+    match = content.match(SELF_RE)
+    if (match) {
+        return { actorName: "You", actionText: match[1], context: SELF_ACTIONS[match[1]] }
+    }
+
+    match = content.match(SELF_WITH_VALUE_RE)
+    if (match) {
+        return { actorName: "You", actionText: match[1], context: SELF_ACTIONS_WITH_VALUE[match[1]], quote: match[2] }
+    }
+
+    return { actorName: "System", actionText: content, context: "notification" }
 }
 
 
@@ -119,6 +180,12 @@ export default function NotificationSection() {
 
     const sectionRef = useRef<HTMLElement | null>(null)
 
+    // For the live listener: ids already received over the socket, and the
+    // latest total (read inside the socket callback without re-subscribing).
+    const liveSeenIds = useRef(new Set<number>())
+    const totalRef = useRef(0)
+    totalRef.current = totalNotifications
+
 
     useEffect(() => {
         let cancelled = false
@@ -142,6 +209,38 @@ export default function NotificationSection() {
         })
         return () => { cancelled = true}
     }, [currentPage, filter, reloadKey])
+
+
+    // Live updates: the server pushes "notification:new" to the user's socket room
+    // (the sidebar badge already listened; now the list does too). A new item goes
+    // on top of page 1; on other pages only the counters move, so the rows the user
+    // is reading do not jump.
+    useEffect(() => {
+        const handleNew = (payload: NotificationResponse) => {
+            if (!payload || typeof payload.id !== 'number') return
+            if (user && payload.user_id !== user.id) return
+            // The same event can arrive twice (socket reconnect); count it once.
+            if (liveSeenIds.current.has(payload.id)) return
+            liveSeenIds.current.add(payload.id)
+
+            if (currentPage === 1) {
+                setNotifications((prev) =>
+                    prev.some((n) => n.id === payload.id) ? prev : [payload, ...prev].slice(0, PAGE_SIZE)
+                )
+            }
+            const nextTotal = totalRef.current + 1
+            totalRef.current = nextTotal
+            setTotalNotifications(nextTotal)
+            setTotalPages(Math.max(1, Math.ceil(nextTotal / PAGE_SIZE)))
+            if (!payload.is_read) setUnreadCount((count) => count + 1)
+            setError(null)
+        }
+
+        socketManager.on('notification:new', handleNew)
+        return () => {
+            socketManager.off('notification:new', handleNew)
+        }
+    }, [currentPage, user?.id])
 
 
     const handleMarkAllAsRead = async () => {

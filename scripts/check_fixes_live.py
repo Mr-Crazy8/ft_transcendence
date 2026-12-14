@@ -42,7 +42,6 @@ from sqlalchemy import delete, or_, select  # noqa: E402
 from databases import session as SessionLocal  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
 from modules.auth.models import user as User  # noqa: E402
-from modules.auth.tokens import ac_token  # noqa: E402
 from modules.chat.models import Conversation, ConversationParticipant, Notification  # noqa: E402
 
 TAG = "qa" + secrets.token_hex(3)
@@ -94,13 +93,20 @@ def cleanup():
 
 
 def token_for(user_id):
-    """Mint an access token like /auth/login does (avoids the 5/minute login limit)."""
+    """Log in for real. Since user_sessions, a token made without a session row is rejected."""
     db = SessionLocal()
     try:
-        u = db.get(User, user_id)
-        return ac_token(u.id, u.token, cr=True)
+        email = db.get(User, user_id).email
     finally:
         db.close()
+    for attempt in range(2):
+        r = httpx.post(f"{BASE}/auth/login", json={"email": email, "password": PASSWORD}, timeout=10)
+        if r.status_code == 429 and attempt == 0:
+            print("INFO login rate limit (5/minute) hit - waiting 61s, then trying again ...")
+            time.sleep(61)
+            continue
+        r.raise_for_status()
+        return r.json()["access_token"]
 
 
 def http(token=None):

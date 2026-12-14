@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from modules.auth.session import get_current_user
@@ -12,6 +12,7 @@ from modules.interview.schemas import (
    SessionResultOut,
 )
 from modules.interview import service
+from modules.chat.service import notify_in_background
 from modules.interview.failure_service import get_interview_status, assert_can_retake
 import asyncio
 import json
@@ -129,13 +130,20 @@ def save_answer(
    request: Request,
    session_id: PositiveId,
    payload: SubmitAnswerRequest,
+   background: BackgroundTasks,
    db: Session = Depends(get_db),
    current_user: User = Depends(get_current_user),
 ):
-   return service.submit_answer(
+   result = service.submit_answer(
       db=db,
       user_id=current_user.id,
       session_id=session_id,
       question_id=payload.question_id,
       answer_text=payload.answer_text,
    )
+   # passed is None until the 3rd answer is graded (or when the AI grade is unavailable).
+   if result.get("passed") is True:
+      notify_in_background(db, background, current_user.id, "You passed the verification interview")
+   elif result.get("passed") is False:
+      notify_in_background(db, background, current_user.id, "You did not pass the verification interview")
+   return result
