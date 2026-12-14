@@ -197,7 +197,7 @@ export default function PostDetailPage() {
                     authorUsername={post.author.name}
                 />
                 <div className="mt-6">
-                    <PostActions postId={post.id} likes={post.likes} comments={totalCount} />
+                    <PostActions postId={post.id} likes={post.likes} initialLiked={post.likedByMe} comments={totalCount} />
                 </div>
             </div>
             <DiscussionSection

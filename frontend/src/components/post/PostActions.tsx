@@ -6,14 +6,15 @@ import { postApi } from '../../api/postApi'
 type PostActionsProps = {
     postId?: number
     likes: number
+    initialLiked?: boolean
     comments: number
     onCommentClick?: () => void
 }
 
-export default function PostActions({ postId, likes, comments, onCommentClick }: PostActionsProps) {
+export default function PostActions({ postId, likes, initialLiked, comments, onCommentClick }: PostActionsProps) {
     const { t } = useI18n()
     const { isFailed } = useInterviewCooldown()
-    const [liked, setLiked] = useState(false)
+    const [liked, setLiked] = useState(Boolean(initialLiked))
     const [likeCount, setLikeCount] = useState(likes)
 
     useEffect(() => {
@@ -21,7 +22,13 @@ export default function PostActions({ postId, likes, comments, onCommentClick }:
     }, [likes])
 
     useEffect(() => {
-        if (postId === undefined) return
+        if (initialLiked !== undefined) {
+            setLiked(initialLiked)
+        }
+    }, [initialLiked])
+
+    useEffect(() => {
+        if (postId === undefined || initialLiked !== undefined) return
         let cancelled = false
         postApi
             .likeStatus(postId)
@@ -35,7 +42,7 @@ export default function PostActions({ postId, likes, comments, onCommentClick }:
         return () => {
             cancelled = true
         }
-    }, [postId])
+    }, [postId, initialLiked])
 
     const handleToggleLike = async (event: React.MouseEvent) => {
         event.stopPropagation()

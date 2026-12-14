@@ -16,10 +16,23 @@ from validation import MAX_OFFSET, PositiveId
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
-def serialize_post(db: Session, post: Post) -> post_response:
+def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> post_response:
     response = post_response.model_validate(post)
     response.author.verified = has_passed_interview(db, post.author_id)
+    response.liked_by_me = liked_by_me
     return response
+
+
+def _liked_post_ids(db: Session, post_ids: list[int], current_user: user | None) -> set[int]:
+    if current_user is None or not post_ids:
+        return set()
+    rows = db.execute(
+        select(PostLike.post_id).where(
+            PostLike.user_id == current_user.id,
+            PostLike.post_id.in_(post_ids),
+        )
+    ).scalars().all()
+    return set(rows)
 
 def serialize_comment(db: Session, comment: Comment) -> comment_res:
     response = comment_res.model_validate(comment)
@@ -55,28 +68,44 @@ async def create_post(request: Request, payload: post_content, current_user: use
     return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
-def list_posts(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
+def list_posts(
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
+):
     posts = db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
-    return [serialize_post(db, p) for p in posts]
+    liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
+    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
     # pass
     # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
 
 @router.get("/{post_id}", response_model=post_response)
-def get_post(post_id: PositiveId, db: Session = Depends(get_db)):
+def get_post(
+    post_id: PositiveId,
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     post = db.execute(select(Post).where(Post.id == post_id).options(joinedload(Post.author))).scalar_one_or_none()
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
-    response = post_response.model_validate(post)
-    response.author.verified = has_passed_interview(db, post.author_id)
-    return serialize_post(db, post)
+    liked_ids = _liked_post_ids(db, [post.id], current_user)
+    return serialize_post(db, post, liked_by_me=(post.id in liked_ids))
 
 @router.get("/user/{username}", response_model=list[post_response])
-def list_own_posts(username: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$"), db: Session = Depends(get_db) ,limit: int = Query(50, ge=1, le=100),  offset: int = Query(0, ge=0, le=MAX_OFFSET)):
+def list_own_posts(
+    username: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$"),
+    current_user: user | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
+):
     author = db.execute(select(user).where(user.username == username)).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User no found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
-    return [serialize_post(db, p) for p in posts]
+    liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
+    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
     # return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
 
 @router.delete("/{post_id}", status_code=204)

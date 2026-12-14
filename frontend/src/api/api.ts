@@ -84,10 +84,10 @@ export async function tryRefresh(): Promise<boolean>
 		try
 		{
 			const res = await fetch('/auth/refresh', {method: 'POST', credentials: 'include'})
-			if (!res.ok)
+			if (!res.ok || res.status === 204)
 				return false
 			const data = await res.json()
-			if(typeof data?.access_token !== 'string')
+			if (typeof data?.access_token !== 'string')
 				return false
 			accessToken = data.access_token
 			return true

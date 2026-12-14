@@ -92,7 +92,7 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
 @limiter.limit("30/minute")
 def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
     if not refresh:
-        raise HTTPException(status_code=401, detail="No refresh token")
+        return {"authenticated": False, "access_token": None}
     payload = decode_token(refresh, "refresh")
     if payload is None:
         raise HTTPException(status_code=401, detail="Invalid refresh token")

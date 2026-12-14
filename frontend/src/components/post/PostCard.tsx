@@ -132,7 +132,7 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                 </p>
             )}
             <div onClick={(event) => event.stopPropagation()}>
-                <PostActions postId={post.id} likes={post.likes} comments={post.comments} onCommentClick={onCommentClick} />
+                <PostActions postId={post.id} likes={post.likes} initialLiked={post.likedByMe} comments={post.comments} onCommentClick={onCommentClick} />
             </div>
         </article>
     )

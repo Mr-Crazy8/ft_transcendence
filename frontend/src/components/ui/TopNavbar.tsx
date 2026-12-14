@@ -69,14 +69,14 @@ export default function TopNavbar() {
                 fillOpacity="0.18"
               />
             </svg>
-            <span>Verity</span>
+            <span className="hidden sm:inline">Verity</span>
           </Link>
 
             {/* Global Search */}
             <SearchBar />
 
             {/* Avatar and Dropdown */}
-            <div className="flex items-center gap-x-2.5 sm:gap-x-5 relative shrink-0" ref={menuRef}>
+            <div className="flex items-center gap-x-1.5 sm:gap-x-5 relative shrink-0" ref={menuRef}>
 
                 <ThemeToggle />
                 <LanguageToggle />

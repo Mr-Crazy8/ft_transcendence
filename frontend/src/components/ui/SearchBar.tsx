@@ -169,7 +169,7 @@ export default function SearchBar() {
     const showDropdown = open && trimmedQuery.length > 0
 
     return (
-        <div ref={containerRef} className="relative flex-1 min-w-0 max-w-md mx-1 sm:mx-4">
+        <div ref={containerRef} className="relative flex-1 min-w-0 max-w-md mx-0 sm:mx-4">
             <form onSubmit={handleSubmit} role="search">
                 <div className="relative flex items-center">
                     <svg
@@ -204,7 +204,7 @@ export default function SearchBar() {
                             setOpen(true)
                         }}
                         onKeyDown={handleKeyDown}
-                        className="w-full min-w-0 ps-8 sm:ps-9 pe-8 sm:pe-14 py-1.5 rounded-lg bg-bg-elevated border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand transition-colors"
+                        className="w-full min-w-0 ps-8 sm:ps-9 pe-7 sm:pe-14 py-1.5 rounded-lg bg-bg-elevated border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand transition-colors"
                     />
 
                     {query ? (

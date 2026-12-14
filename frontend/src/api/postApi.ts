@@ -14,6 +14,7 @@ export interface ApiPost {
     author: { id: number; username: string; expertise?: string | null; verified?: boolean };
     like_count: number;
     comment_count: number;
+    liked_by_me?: boolean;
 }
 
 
@@ -81,6 +82,7 @@ export function apiPostToPost(api: ApiPost): Post {
         },
         body: parsedBody.length > 0 ? parsedBody : [{ type: "paragraph", text: excerptSource }],
         likes: api.like_count,
+        likedByMe: Boolean(api.liked_by_me),
         comments: api.comment_count,
         edited: Boolean(api.edited_at),
     };

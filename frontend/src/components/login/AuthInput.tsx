@@ -12,7 +12,7 @@ type Props = {
   autoComplete?: string
   visible?: boolean
   onToggleVisibility?: () => void
-} & Pick<InputHTMLAttributes<HTMLInputElement>, 'required' | 'minLength' | 'maxLength' | 'pattern'>
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'required' | 'minLength' | 'maxLength' | 'pattern' | 'title'>
 
 const inputClass =
   'w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none transition-all duration-150'
