@@ -2,7 +2,7 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, Column, Integer, String, Boolean, ForeignKey, DateTime, Index, UniqueConstraint, Text, JSON
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from databases import Base
-from modules.auth.models import user
+from modules.auth.models import User
 
 
 
@@ -42,7 +42,7 @@ class ConversationParticipant(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="participants")
-    user: Mapped["user"] = relationship("user")
+    user: Mapped["User"] = relationship("User")
 
     @property
     def username(self) -> str:

@@ -19,7 +19,7 @@ export function ListToolbar({ label, sortOrder, onSortChange }: ListToolbarProps
                     aria-label={t("Sort by")}
                     value={sortOrder}
                     onChange={(e) => onSortChange(e.target.value as "newest" | "oldest")}
-                    className="cursor-pointer bg-transparent text-xs text-zinc-400 hover:text-zinc-200 focus:outline-none transition-colors"
+                    className="cursor-pointer bg-transparent rounded text-xs text-zinc-400 hover:text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 transition-colors"
                 >
                     <option value="newest" className="bg-bg-surface text-zinc-200">
                         {t("Newest first")}

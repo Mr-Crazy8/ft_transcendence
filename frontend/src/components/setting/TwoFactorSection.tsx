@@ -242,7 +242,7 @@ export default function TwoFactorSection({
                 value={setupCode}
                 onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 dir="ltr"
-                className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm tracking-[0.25em] font-mono text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
+                className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm tracking-[0.25em] font-mono text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus-visible:ring-1 focus-visible:ring-brand"
               />
             </div>
 
@@ -306,7 +306,7 @@ export default function TwoFactorSection({
                   onChange={(e) => setDisablePassword(e.target.value)}
                   required
                   maxLength={72}
-                  className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
+                  className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus-visible:ring-1 focus-visible:ring-brand"
                 />
               </div>
             )}
@@ -326,7 +326,7 @@ export default function TwoFactorSection({
                 onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 dir="ltr"
                 required
-                className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm tracking-[0.25em] font-mono text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
+                className="w-full px-3.5 py-2 rounded-lg bg-bg-base border border-border-subtle text-sm tracking-[0.25em] font-mono text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus-visible:ring-1 focus-visible:ring-brand"
               />
             </div>
           </div>

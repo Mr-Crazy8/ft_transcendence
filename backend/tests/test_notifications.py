@@ -25,7 +25,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from databases import Base, get_db  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.chat.models import Notification  # noqa: E402
 from modules.friends.models import Friendships  # noqa: E402
@@ -186,6 +186,9 @@ class NotificationActionTests(unittest.TestCase):
         request = self._friendship(self.alice, self.bob, "pending")
         self.assertEqual(self.client.post(f"/friends/requests/{request.id}/decline").status_code, 200)
         self.assertEqual(self._notifications_for(self.alice), ["bob declined your friend request"])
+        events = [(call.args[0], call.kwargs.get("room")) for call in self.emit.await_args_list]
+        self.assertIn(("friends:updated", f"user_{self.alice.id}"), events)
+        self.assertIn(("friends:updated", f"user_{self.bob.id}"), events)
 
     def test_cancel_notifies_receiver(self):
         request = self._friendship(self.bob, self.alice, "pending")

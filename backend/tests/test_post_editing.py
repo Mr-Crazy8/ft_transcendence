@@ -14,10 +14,10 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from databases import Base  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.posts.model import Comment, Post, PostLike  # noqa: E402
 from modules.posts.router import edit_post  # noqa: E402
-from modules.posts.schemas import post_content, post_response  # noqa: E402
+from modules.posts.schemas import PostContent, PostResponse  # noqa: E402
 from modules.interview.models import InterviewSession
 
 def _make_request(path: str = "/posts/1") -> Request:
@@ -89,7 +89,7 @@ class PostEditingTests(unittest.TestCase):
             updated = edit_post(
                 request=_make_request(f"/posts/{self.post.id}"),
                 background=self.background,
-                payload=post_content(content="Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2"),
+                payload=PostContent(content="Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2"),
                 post_id=self.post.id,
                 current_user=self.owner,
                 db=self.db,
@@ -112,7 +112,7 @@ class PostEditingTests(unittest.TestCase):
             updated = edit_post(
                 request=_make_request(f"/posts/{self.post.id}"),
                 background=self.background,
-                payload=post_content(content="  Original Title\n\nOriginal paragraph body.  "),
+                payload=PostContent(content="  Original Title\n\nOriginal paragraph body.  "),
                 post_id=self.post.id,
                 current_user=self.owner,
                 db=self.db,
@@ -127,7 +127,7 @@ class PostEditingTests(unittest.TestCase):
             edit_post(
                 request=_make_request(f"/posts/{self.post.id}"),
                 background=self.background,
-                payload=post_content(content="Hacked content that is long enough"),
+                payload=PostContent(content="Hacked content that is long enough"),
                 post_id=self.post.id,
                 current_user=self.other,
                 db=self.db,
@@ -139,7 +139,7 @@ class PostEditingTests(unittest.TestCase):
             edit_post(
                 request=_make_request("/posts/99999"),
                 background=self.background,
-                payload=post_content(content="Valid content for missing post"),
+                payload=PostContent(content="Valid content for missing post"),
                 post_id=99999,
                 current_user=self.owner,
                 db=self.db,
@@ -148,17 +148,17 @@ class PostEditingTests(unittest.TestCase):
 
     def test_content_schema_enforces_min_and_max_length(self):
         with self.assertRaises(ValidationError):
-            post_content(content="short")
+            PostContent(content="short")
         with self.assertRaises(ValidationError):
-            post_content(content="   " + "a" * 9 + "   ")
+            PostContent(content="   " + "a" * 9 + "   ")
         with self.assertRaises(ValidationError):
-            post_content(content="a" * 5001)
+            PostContent(content="a" * 5001)
 
     def test_post_response_exposes_author_avatar_url(self):
         self.owner.avatar_url = "/uploads/author.webp"
         self.db.commit()
         self.db.refresh(self.post)
-        serialized = post_response.model_validate(self.post)
+        serialized = PostResponse.model_validate(self.post)
         self.assertEqual(serialized.author.avatar_url, "/uploads/author.webp")
 
 

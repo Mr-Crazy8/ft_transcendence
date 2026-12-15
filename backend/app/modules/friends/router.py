@@ -6,12 +6,17 @@ from modules.chat.socket_handlers import is_user_online
 from socket_manager import sio
 from databases import get_db
 from modules.auth.session import get_current_user, require_not_failed
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.friends import service
 from modules.friends.schemas import FriendRequestCreate, FriendshipRead, FriendshipListItem
 from validation import PositiveId
 
 router = APIRouter(prefix="/friends", tags=["Friends"])
+
+
+def _emit_friends_updated(background: BackgroundTasks, action: str, *user_ids: int) -> None:
+    for user_id in dict.fromkeys(user_ids):
+        background.add_task(sio.emit, "friends:updated", {"action": action}, room=f"user_{user_id}")
 
 
 @router.post("/requests", response_model=FriendshipRead, status_code=status.HTTP_201_CREATED)
@@ -24,6 +29,7 @@ def create_request(
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.send_request(db, current_user.id, payload.receiver_id)
+    _emit_friends_updated(background, "request_created", current_user.id, payload.receiver_id)
     notify_in_background(db, background, payload.receiver_id, f"{current_user.username} sent you a friend request")
     return friendship
 
@@ -54,6 +60,7 @@ def accept_request(
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.accept_request(db, current_user.id, id)
+    _emit_friends_updated(background, "request_accepted", current_user.id, friendship.requester_id)
     notify_in_background(db, background, friendship.requester_id, f"{current_user.username} accepted your friend request")
     background.add_task(
         sio.emit,
@@ -80,6 +87,7 @@ def decline_request(
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.decline_request(db, current_user.id, id)
+    _emit_friends_updated(background, "request_declined", current_user.id, friendship.requester_id)
     payloads = create_notifications(
         db, [friendship.requester_id], f"{current_user.username} declined your friend request"
     )
@@ -97,6 +105,7 @@ def cancel_request(
     current_user: User = Depends(require_not_failed),
 ):
     receiver_id = service.cancel_request(db, current_user.id, id)
+    _emit_friends_updated(background, "request_canceled", current_user.id, receiver_id)
     payloads = create_notifications(
         db, [receiver_id], f"{current_user.username} canceled their friend request"
     )
@@ -122,6 +131,7 @@ def remove_friend(
     current_user: User = Depends(require_not_failed),
 ):
     service.remove_friend(db, current_user.id, other_user_id)
+    _emit_friends_updated(background, "friend_removed", current_user.id, other_user_id)
     payloads = create_notifications(
         db, [other_user_id], f"{current_user.username} removed you from their friends"
     )

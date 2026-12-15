@@ -32,7 +32,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 import main  # noqa: E402,F401  (registers every model so relationships resolve)
 from databases import Base, get_db  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import UserSession, user as User  # noqa: E402
+from modules.auth.models import UserSession, User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.auth.tokens import ac_token  # noqa: E402
@@ -306,8 +306,31 @@ class AuthRevokesSocketsTests(_AppCase):
             "/auth/change-password",
             json={"c_password": "wrong-password-9", "n_password": "new-password-2"},
         )
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 400)
         self.disconnect.assert_not_awaited()
+
+    def test_wrong_2fa_code_on_authenticated_routes_returns_400(self):
+        self._as(self.alice)
+        self.db.query(User).filter_by(id=self.alice.id).update({"totp_secret": "encrypted", "totp_enabled": False})
+        self.db.commit()
+        with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=False):
+            verify_resp = self.client.post("/auth/2fa/verify-setup", json={"code": "000000"})
+        self.assertEqual(verify_resp.status_code, 400)
+
+        self.db.query(User).filter_by(id=self.alice.id).update({"totp_enabled": True, "totp_failed_attempts": 0})
+        self.db.commit()
+        wrong_pw_resp = self.client.post(
+            "/auth/2fa/disable", json={"code": "123456", "password": "wrong-password-9"}
+        )
+        self.assertEqual(wrong_pw_resp.status_code, 400)
+
+        with patch("modules.auth.router.decrypt_totp_secret", return_value="SECRET"), \
+             patch("modules.auth.router.verify_and_consume_totp_code", return_value=False):
+            wrong_code_resp = self.client.post(
+                "/auth/2fa/disable", json={"code": "000000", "password": "old-password-1"}
+            )
+        self.assertEqual(wrong_code_resp.status_code, 400)
 
     def _start_2fa_setup(self):
         response = self.client.post("/auth/2fa/setup")

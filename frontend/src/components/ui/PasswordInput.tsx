@@ -33,7 +33,7 @@ export default function PasswordInput({
         onClick={handleToggle}
         aria-label={visible ? t('Hide password') : t('Show password')}
         aria-pressed={visible}
-        className="absolute inset-y-0 end-0 flex items-center px-3 text-text-secondary hover:text-text-primary focus:outline-none focus:text-text-primary cursor-pointer transition-colors"
+        className="absolute inset-y-0 end-0 flex items-center px-3 rounded-md text-text-secondary hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus:text-text-primary cursor-pointer transition-colors"
       >
         {visible ? (
           <svg

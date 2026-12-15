@@ -6,7 +6,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.friends.models import Friendships
 from modules.friends.schemas import FriendshipListItem
 from modules.interview.verification import is_user_verified
@@ -157,7 +157,7 @@ def _respond_to_request(
         row = _locked_request(db, request_id)
         if row.receiver_id != current_user_id:
             raise HTTPException(
-                status.HTTP_403_FORBIDDEN, "Only the reciever may response to this request"
+                status.HTTP_403_FORBIDDEN, "Only the receiver may respond to this request"
             )
         _require_pending(row)
         row.status = new_status
@@ -190,7 +190,7 @@ def remove_friend(db: Session, current_user_id: int, other_user_id: int) -> None
     with _mutation(db):
         if current_user_id == other_user_id:
             raise HTTPException(
-                status.HTTP_400_BAD_REQUEST, "You cannot removeyourself as a friend"
+                status.HTTP_400_BAD_REQUEST, "You cannot remove yourself as a friend"
             )
         row = _locked_pair(db, current_user_id, other_user_id)
         if row is None:

@@ -3,7 +3,7 @@ from modules.interview.models import InterviewSession, Question, Answer
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from datetime import datetime, timezone
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.interview.failure_service import (
     assert_can_retake,
     record_failure,

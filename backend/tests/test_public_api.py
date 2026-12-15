@@ -26,7 +26,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from databases import Base, get_db  # noqa: E402
 from rate_limit import limiter  # noqa: E402
-from modules.auth.models import InterviewStatus, user as User  # noqa: E402
+from modules.auth.models import InterviewStatus, User  # noqa: E402
 from modules.auth.session import get_current_user  # noqa: E402
 from modules.chat.models import Notification  # noqa: E402
 from modules.friends.models import Friendships  # noqa: E402

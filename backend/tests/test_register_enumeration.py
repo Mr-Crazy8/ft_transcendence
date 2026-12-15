@@ -16,11 +16,12 @@ if str(APP_DIR) not in sys.path:
 
 from fastapi import HTTPException  # noqa: E402
 from sqlalchemy import create_engine, func, select  # noqa: E402
+from sqlalchemy.exc import IntegrityError  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import modules.auth.router as auth_router  # noqa: E402
 from databases import Base  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.posts.model import Post  # noqa: E402, F401
 
 
@@ -48,7 +49,7 @@ class RegistrationEnumerationTests(unittest.TestCase):
         # The limiter wrapper is not part of this behaviour; call the endpoint body.
         return auth_router.register.__wrapped__(
             None,
-            auth_router.user_create(username=username, email=email, password=password),
+            auth_router.UserCreate(username=username, email=email, password=password),
             self.db,
         )
 
@@ -99,6 +100,14 @@ class RegistrationEnumerationTests(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 409)
         self.assertEqual(ctx.exception.detail, auth_router.REGISTRATION_FAILED)
         self.assertEqual(self.db.scalar(select(func.count()).select_from(User)), 1)
+
+    def test_username_case_uniqueness_enforced_at_db_level(self):
+        self.db.add(User(username="Bob", email="bob1@example.com", password="hashed"))
+        self.db.commit()
+        self.db.add(User(username="bob", email="bob2@example.com", password="hashed"))
+        with self.assertRaises(IntegrityError):
+            self.db.commit()
+        self.db.rollback()
 
     def test_no_register_error_mentions_specific_fields(self):
         source = Path(auth_router.__file__).read_text()

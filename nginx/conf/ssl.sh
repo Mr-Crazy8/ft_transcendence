@@ -3,20 +3,18 @@
 set -e
 
 SSL_DIR=/etc/nginx/ssl
-export CAROOT="$SSL_DIR"
-
 mkdir -p "$SSL_DIR"
-if [ ! -f "$SSL_DIR/we.crt" ] || [ ! -f "$SSL_DIR/we.key" ] || [ ! -f "$SSL_DIR/.san-internal" ]; then
-    mkcert -cert-file "$SSL_DIR/we.crt" -key-file "$SSL_DIR/we.key" \
-        "${DOMAIN_NAME:-localhost}" localhost backend frontend 127.0.0.1 ::1
-    touch "$SSL_DIR/.san-internal"
+
+if [ ! -f "$SSL_DIR/we.crt" ] || [ ! -f "$SSL_DIR/we.key" ]; then
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+        -keyout "$SSL_DIR/we.key" \
+        -out "$SSL_DIR/we.crt" \
+        -subj "/CN=${DOMAIN_NAME:-localhost}" \
+        -addext "subjectAltName=DNS:${DOMAIN_NAME:-localhost},DNS:localhost,DNS:backend,DNS:frontend,DNS:nginx,IP:127.0.0.1"
 fi
 
-chmod 600 "$SSL_DIR/we.key" "$SSL_DIR/rootCA-key.pem" 2>/dev/null || true
-
-if [ "${1:-}" = "--init-only" ]; then
-    exit 0
-fi
+chmod 644 "$SSL_DIR/we.crt" 2>/dev/null || true
+chmod 600 "$SSL_DIR/we.key" 2>/dev/null || true
 
 nginx -t
 

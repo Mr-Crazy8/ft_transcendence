@@ -32,7 +32,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from databases import get_db  # noqa: E402
 from main import app  # noqa: E402
-from modules.auth.models import InterviewStatus, UserSession, user as User  # noqa: E402
+from modules.auth.models import InterviewStatus, UserSession, User  # noqa: E402
 from modules.auth.tokens import make_2fa_token  # noqa: E402
 from modules.auth.totp import (  # noqa: E402
     encrypt_totp_secret,

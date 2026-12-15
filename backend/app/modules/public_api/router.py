@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from databases import get_db
 from rate_limit import limiter
-from modules.auth.models import user
+from modules.auth.models import User
 from modules.auth.session import get_current_user, require_not_failed
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.friends.service import accepted_friend_ids
@@ -39,7 +39,7 @@ def create_api_key(
     request: Request,
     payload: ApiKeyCreate,
     background: BackgroundTasks,
-    current_user: user = Depends(require_not_failed),
+    current_user: User = Depends(require_not_failed),
     db: Session = Depends(get_db),
 ):
     existing_count = (
@@ -86,7 +86,7 @@ def create_api_key(
 
 @keys_router.get("", response_model=list[ApiKeyInfo])
 def list_api_keys(
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     return (
@@ -104,7 +104,7 @@ def list_api_keys(
 def revoke_api_key(
     key_id: PositiveId,
     background: BackgroundTasks,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     record = db.execute(
@@ -129,7 +129,7 @@ def _get_post_or_404(db: Session, post_id: int) -> Post:
     return post
 
 
-def _notify_post_change(db: Session, background: BackgroundTasks, author: user, friends_text: str, self_text: str) -> None:
+def _notify_post_change(db: Session, background: BackgroundTasks, author: User, friends_text: str, self_text: str) -> None:
     """Same notifications as the REST /posts routes: the author's friends get `friends_text`,
     the author gets `self_text`. Saved now, pushed after the response."""
     payloads = create_notifications(db, accepted_friend_ids(db, author.id), friends_text)
@@ -137,7 +137,7 @@ def _notify_post_change(db: Session, background: BackgroundTasks, author: user, 
     background.add_task(push_notifications, payloads)
 
 
-def _require_post_owner(post: Post, api_user: user, action: str) -> None:
+def _require_post_owner(post: Post, api_user: User, action: str) -> None:
     if post.author_id != api_user.id:
         raise HTTPException(
             status_code=403, detail=f"You can only {action} your own posts"
@@ -155,7 +155,7 @@ def api_list_posts(
     request: Request,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
-    _api_user: user = Depends(get_api_key_user),
+    _api_user: User = Depends(get_api_key_user),
     db: Session = Depends(get_db),
 ):
     posts = (
@@ -178,7 +178,7 @@ def api_list_posts(
 def api_get_post(
     request: Request,
     post_id: PositiveId,
-    _api_user: user = Depends(get_api_key_user),
+    _api_user: User = Depends(get_api_key_user),
     db: Session = Depends(get_db),
 ):
     return _get_post_or_404(db, post_id)
@@ -196,7 +196,7 @@ def api_create_post(
     request: Request,
     payload: PublicPostCreate,
     background: BackgroundTasks,
-    api_user: user = Depends(require_api_key_not_failed),
+    api_user: User = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
     post = Post(content=payload.content, author_id=api_user.id)
@@ -219,7 +219,7 @@ def api_update_post(
     post_id: PositiveId,
     payload: PublicPostUpdate,
     background: BackgroundTasks,
-    api_user: user = Depends(require_api_key_not_failed),
+    api_user: User = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
     post = _get_post_or_404(db, post_id)
@@ -245,7 +245,7 @@ def api_delete_post(
     request: Request,
     post_id: PositiveId,
     background: BackgroundTasks,
-    api_user: user = Depends(require_api_key_not_failed),
+    api_user: User = Depends(require_api_key_not_failed),
     db: Session = Depends(get_db),
 ):
     post = _get_post_or_404(db, post_id)

@@ -36,7 +36,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from databases import Base, get_db  # noqa: E402
 from modules.auth import router as auth_module  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import ResetPassword, UserSession, user as User  # noqa: E402
+from modules.auth.models import ResetPassword, UserSession, User  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.chat.models import (  # noqa: E402
     Conversation, ConversationParticipant, Message, MessageRead, Notification,

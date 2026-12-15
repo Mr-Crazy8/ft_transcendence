@@ -9,7 +9,7 @@ from validation import (
 )
 
 
-class post_content(BaseModel):
+class PostContent(BaseModel):
     content: str = Field(min_length=POST_CONTENT_MIN_LENGTH, max_length=POST_CONTENT_MAX_LENGTH)
 
     @field_validator("content")
@@ -18,7 +18,7 @@ class post_content(BaseModel):
         return validate_post_content(v)
 
 
-class author_public(BaseModel):
+class AuthorPublic(BaseModel):
     id: int
     username: str
     avatar_url: str | None = None
@@ -27,24 +27,24 @@ class author_public(BaseModel):
     verified: bool = False
 
 
-class post_response(BaseModel):
+class PostResponse(BaseModel):
     id: int
     content: str
     created_at: datetime
     edited_at: datetime | None
-    author: author_public
+    author: AuthorPublic
     like_count: int = 0
     comment_count: int = 0
     liked_by_me: bool = False
     model_config = {"from_attributes": True}
 
 
-class like_response(BaseModel):
+class LikeResponse(BaseModel):
     liked: bool
     like_count: int
 
 
-class comment_create(BaseModel):
+class CommentCreate(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
     parent_id: int | None = Field(default=None, ge=1, le=MAX_INT32)
 
@@ -58,7 +58,7 @@ class comment_create(BaseModel):
         return v
 
 
-class comment_update(BaseModel):
+class CommentUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
     @field_validator("content")
@@ -71,7 +71,7 @@ class comment_update(BaseModel):
         return v
 
 
-class comment_author(BaseModel):
+class CommentAuthor(BaseModel):
     id: int
     username: str
     avatar_url: str | None = None
@@ -81,13 +81,13 @@ class comment_author(BaseModel):
     verified: bool = False
 
 
-class comment_res(BaseModel):
+class CommentResponse(BaseModel):
     id: int
     content: str
     created_at: datetime
     edited_at: datetime | None = None
     parent_id: int | None = None
-    author: comment_author
+    author: CommentAuthor
     like_count: int = 0
     liked_by_me: bool = False
     model_config = {"from_attributes": True}

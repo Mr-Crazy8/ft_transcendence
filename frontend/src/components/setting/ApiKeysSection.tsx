@@ -163,7 +163,11 @@ export default function ApiKeysSection() {
       </div>
 
       <form onSubmit={createKey} className="flex flex-col sm:flex-row gap-3">
+        <label htmlFor="api-key-name" className="sr-only">
+          {t('API key name')}
+        </label>
         <input
+          id="api-key-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -172,7 +176,11 @@ export default function ApiKeysSection() {
           disabled={busy !== null}
           className={`${inputBase} w-full min-w-0 flex-1`}
         />
+        <label htmlFor="api-key-expiration" className="sr-only">
+          {t('API key expiration')}
+        </label>
         <select
+          id="api-key-expiration"
           value={expiresInDays}
           onChange={(e) => setExpiresInDays(e.target.value)}
           disabled={busy !== null}

@@ -883,9 +883,11 @@ const ar: Record<string, string> = {
   'View post': 'عرض المنشور',
   '3–20 characters: letters, numbers, underscores, or hyphens.': '3–20 حرفاً: أحرف أو أرقام أو شرطات سفلية أو واصلات.',
   'Last updated: 8 December 2026': 'آخر تحديث: 8 ديسمبر 2026',
+  'Last updated: 15 December 2026': 'آخر تحديث: 15 ديسمبر 2026',
   '1. Data we collect': '1. البيانات التي نجمعها',
   '2. How we use your data': '2. كيف نستخدم بياناتك',
   '3. Cookies and local storage': '3. ملفات تعريف الارتباط والتخزين المحلي',
+  '3. Cookies and browser storage': '3. ملفات تعريف الارتباط وتخزين المتصفح',
   '4. Third-party services': '4. خدمات الطرف الثالث',
   '5. Retention and deletion': '5. الاحتفاظ بالبيانات وحذفها',
   '6. Your choices and rights': '6. خياراتك وحقوقك',
@@ -943,40 +945,52 @@ const ar: Record<string, string> = {
   'Unexpected interview status.': 'حالة مقابلة غير متوقعة.',
   'Unexpected question stream event.': 'حدث غير متوقع في تدفّق الأسئلة.',
 
+  // Avatar validation & accessibility labels
+  'Only PNG and JPEG images are allowed.': 'يُسمح فقط بصور PNG وJPEG.',
+  'Selected image file is empty.': 'ملف الصورة المحدد فارغ.',
+  'Image must be 5 MB or smaller.': 'يجب أن يكون حجم الصورة 5 ميغابايت أو أقل.',
+  'Upload profile picture': 'رفع صورة الملف الشخصي',
+  'New password': 'كلمة المرور الجديدة',
+  'API key name': 'اسم مفتاح API',
+  'API key expiration': 'انتهاء صلاحية مفتاح API',
+  'Write a message': 'اكتب رسالة',
+  'Search conversations': 'ابحث في المحادثات',
+  'Post title': 'عنوان المنشور',
+  'Paragraph block': 'فقرة نصية',
+  'Section heading': 'عنوان القسم',
+  'Quote block': 'اقتباس',
+
   // Privacy Policy body
   'Verity is a student project built for the 42 curriculum. This page explains what data the application stores, why it needs it, and how you can remove it.':
     'Verity هو مشروع طلابي مبني ضمن منهج 42. توضح هذه الصفحة البيانات التي يخزنها التطبيق، ولماذا يحتاجها، وكيف يمكنك إزالتها.',
   'Account data:': 'بيانات الحساب:',
-  'username, email address, a bcrypt hash of your password, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
-    'اسم المستخدم، وعنوان البريد الإلكتروني، وتجزئة bcrypt لكلمة المرور، وإذا سجّلت الدخول عبر Google — معرّف حسابك على Google وبريدك الإلكتروني الموثّق. يمكنك أيضاً رفع صورة شخصية.',
+  'username, email address, a bcrypt hash of your password, your selected expertise and bio, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
+    'اسم المستخدم، وعنوان البريد الإلكتروني، وتجزئة bcrypt لكلمة المرور، ومجال خبرتك ونبذتك التعريفية، وإذا سجّلت الدخول عبر Google — معرّف حسابك على Google وبريدك الإلكتروني الموثّق. يمكنك أيضاً رفع صورة شخصية.',
   'Content you create:': 'المحتوى الذي تنشئه:',
   'posts, comments, likes, friend requests, conversations, direct messages and notifications.':
     'المنشورات والتعليقات والإعجابات وطلبات الصداقة والمحادثات والرسائل المباشرة والإشعارات.',
   'Verification interview:': 'مقابلة التحقق:',
-  'the field you select, the generated questions, your answers, and the pass/fail result. Answers are sent to an AI model for evaluation (see section 4).':
-    'المجال الذي تختاره، والأسئلة المُولَّدة، وإجاباتك، ونتيجة النجاح أو الرسوب. تُرسل الإجابات إلى نموذج ذكاء اصطناعي للتقييم (راجع القسم 4).',
-  'Security data:': 'بيانات الأمان:',
-  'expiry timestamps and hashed one-time codes for password reset and account deletion, and an encrypted authenticator secret if you enable two-factor authentication. Rate limiting is applied in memory to your IP address on sign-in, registration, posting, search, chat and interview requests, and is not stored in the database.':
-    'الطوابع الزمنية للانتهاء والرموز المجزّأة لمرة واحدة لإعادة تعيين كلمة المرور وحذف الحساب، وسرّ المصادقة المشفّر إذا فعّلت المصادقة الثنائية. يُطبَّق تحديد المعدّل في الذاكرة على عنوان IP الخاص بك عند تسجيل الدخول والتسجيل والنشر والبحث والمحادثة وطلبات المقابلة، ولا يُخزَّن في قاعدة البيانات.',
-  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset, account deletion, two-factor codes). We do not sell your data, show advertising, or use third-party analytics or tracking.':
-    'نستخدم بياناتك لإنشاء حسابك وتأمينه، ونشر محتواك وعرضه، وتسليم الرسائل والإشعارات، وإجراء مقابلة التحقق، وإرسال رسائل البريد الإلكتروني التي تطلبها (إعادة تعيين كلمة المرور، حذف الحساب، رموز المصادقة الثنائية). لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم أدوات تحليل أو تتبع من جهات خارجية.',
-  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth, so you stay signed in. The frontend stores your language preference in your browser's local storage. No advertising or analytics cookies are used.":
-    'عند تسجيل الدخول، يُصدر الخادم رمز وصول قصير الأمد تحتفظ به الواجهة الأمامية في الذاكرة (وليس في التخزين المحلي) وملف تعريف ارتباط تحديث HttpOnly مقتصر على /auth لبقائك مسجلاً. تخزّن الواجهة الأمامية تفضيل لغتك في التخزين المحلي للمتصفح. لا تُستخدم أي ملفات تعريف ارتباط للإعلان أو التحليلات.',
+  'the field you select, the generated questions, your answers, and your interview results (pass/fail status, score, feedback, failure reason, attempt count, and retry cooldown timestamp). Answers are sent to an AI model for evaluation (see section 4).':
+    'المجال الذي تختاره، والأسئلة المُولَّدة، وإجاباتك، ونتائج مقابلتك (حالة النجاح أو الرسوب، والدرجة، والملاحظات، وسبب الرسوب، وعدد المحاولات، وتوقيت فترة الانتظار قبل إعادة المحاولة). تُرسل الإجابات إلى نموذج ذكاء اصطناعي للتقييم (راجع القسم 4).',
+  'Security, sessions and API keys:': 'الأمان والجلسات ومفاتيح API:',
+  'active login sessions, one-time verification records for password reset and account deletion, two-factor authentication settings if you enable them, and Public API key metadata (such as key name, creation, last-used and expiration dates). Temporary request-rate checks based on your IP address are used to prevent abuse and are not stored in your account.':
+    'جلسات تسجيل الدخول النشطة، وسجلات التحقق لمرة واحدة لإعادة تعيين كلمة المرور وحذف الحساب، وإعدادات المصادقة الثنائية إذا فعّلتها، والبيانات الوصفية لمفاتيح Public API (مثل اسم المفتاح وتواريخ الإنشاء وآخر استخدام والانتهاء). تُستخدم فحوصات مؤقتة لمعدّل الطلبات بناءً على عنوان IP الخاص بك لمنع إساءة الاستخدام ولا تُخزَّن في حسابك.',
+  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset and account deletion verification codes). Two-factor authentication codes are generated by your authenticator app and are never emailed. We do not sell your data, show advertising, or use third-party analytics or tracking.':
+    'نستخدم بياناتك لإنشاء حسابك وتأمينه، ونشر محتواك وعرضه، وتسليم الرسائل والإشعارات، وإجراء مقابلة التحقق، وإرسال رسائل البريد الإلكتروني التي تطلبها (رموز إعادة تعيين كلمة المرور والتحقق لحذف الحساب). تُولَّد رموز المصادقة الثنائية بواسطة تطبيق المصادقة الخاص بك ولا تُرسل بالبريد الإلكتروني أبداً. لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم أدوات تحليل أو تتبع من جهات خارجية.',
+  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth so you stay signed in. Temporary HttpOnly cookies are also used during Google OAuth sign-in and pending OAuth two-factor verification. The frontend uses your browser's local storage for your language preference, theme preference, and unsaved post drafts, and session storage to resume an in-progress verification interview in the same tab. No advertising or analytics cookies are used.":
+    'عند تسجيل الدخول، يُصدر الخادم رمز وصول قصير الأمد تحتفظ به الواجهة الأمامية في الذاكرة (وليس في التخزين المحلي) وملف تعريف ارتباط تحديث HttpOnly مقتصر على /auth لبقائك مسجلاً. كما تُستخدم ملفات تعريف ارتباط HttpOnly مؤقتة أثناء تسجيل الدخول عبر Google OAuth والتحقق الثنائي المعلّق عبر OAuth. تستخدم الواجهة الأمامية التخزين المحلي للمتصفح لحفظ تفضيل اللغة والمظهر ومسودات المنشورات غير المنشورة، وتخزين الجلسة (session storage) لاستئناف مقابلة التحقق الجارية في نفس التبويب. لا تُستخدم أي ملفات تعريف ارتباط للإعلان أو التحليلات.',
   'Google OAuth:': 'مصادقة Google OAuth:',
   "if you choose Google sign-in, Google shares your basic profile and verified email with us. Google's own privacy policy applies to that exchange.":
     'إذا اخترت تسجيل الدخول عبر Google، تشارك Google معنا ملفك الشخصي الأساسي وبريدك الإلكتروني الموثّق. وتنطبق سياسة الخصوصية الخاصة بـ Google على هذا التبادل.',
   'Cloudflare Workers AI:': 'Cloudflare Workers AI:',
   "interview questions and your answers are sent to Cloudflare's AI API to grade the interview. Do not include sensitive personal information in your answers.":
     'تُرسل أسئلة المقابلة وإجاباتك إلى واجهة برمجة الذكاء الاصطناعي لـ Cloudflare لتقييم المقابلة. لا تُدرج معلومات شخصية حساسة في إجاباتك.',
-  'Email delivery:': 'إرسال البريد الإلكتروني:',
-  'an SMTP provider processes the address and message needed to send verification and reset codes.':
-    'يعالج مزوّد SMTP العنوان والرسالة اللازمين لإرسال رموز التحقق وإعادة التعيين.',
-  'Account data and content are kept until you delete your account. Account deletion is available in Settings after email verification; it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications and friend requests, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
-    'يُحتفظ ببيانات الحساب والمحتوى حتى تحذف حسابك. يتوفر حذف الحساب في الإعدادات بعد التحقق عبر البريد الإلكتروني؛ إذ يزيل سجلّك في قاعدة البيانات، وبالتتابع يحذف منشوراتك وتعليقاتك وإعجاباتك ورسائلك ومقابلاتك وإشعاراتك وطلبات صداقتك، كما يحذف ملف صورتك المرفوعة. قد تبقى الرسائل التي وصلت بالفعل إلى مشارك آخر مرئية له.',
-  'You can view and update your profile, change your password, manage two-factor authentication, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
-    'يمكنك عرض ملفك الشخصي وتحديثه، وتغيير كلمة المرور، وإدارة المصادقة الثنائية، وحذف حسابك من الإعدادات. لأي طلب آخر يتعلق ببياناتك، تواصل مع فريق المشروع عبر المستودع أو أثناء تقييم 42.',
-  'Passwords are hashed with bcrypt, sessions use signed tokens, and the application is served over HTTPS with rate limits on authentication endpoints. No system is perfectly secure; use a unique password and do not share your account.':
-    'تُجزّأ كلمات المرور باستخدام bcrypt، وتستخدم الجلسات رموزاً موقّعة، ويُقدَّم التطبيق عبر HTTPS مع حدود لمعدّل الطلبات على نقاط المصادقة. لا يوجد نظام آمن تماماً؛ استخدم كلمة مرور فريدة ولا تشارك حسابك.',
+  'Account data and content are kept until you delete your account. Account deletion is available in Settings after verification (with your authenticator app if two-factor authentication is enabled, or an emailed code otherwise); it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications, friend requests, active sessions and API keys, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
+    'يُحتفظ ببيانات الحساب والمحتوى حتى تحذف حسابك. يتوفر حذف الحساب في الإعدادات بعد التحقق (باستخدام تطبيق المصادقة إذا كانت المصادقة الثنائية مفعّلة، أو عبر رمز يُرسل بالبريد الإلكتروني خلاف ذلك)؛ إذ يزيل سجلّك في قاعدة البيانات، وبالتتابع يحذف منشوراتك وتعليقاتك وإعجاباتك ورسائلك ومقابلاتك وإشعاراتك وطلبات صداقتك وجلساتك النشطة ومفاتيح API الخاصة بك، كما يحذف ملف صورتك المرفوعة. قد تبقى الرسائل التي وصلت بالفعل إلى مشارك آخر مرئية له.',
+  'You can view and update your profile, change your password, manage two-factor authentication and Public API keys, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
+    'يمكنك عرض ملفك الشخصي وتحديثه، وتغيير كلمة المرور، وإدارة المصادقة الثنائية ومفاتيح Public API، وحذف حسابك من الإعدادات. لأي طلب آخر يتعلق ببياناتك، تواصل مع فريق المشروع عبر المستودع أو أثناء تقييم 42.',
+  'We use standard security measures, including encrypted connections and protected credential storage, to help safeguard your account and data. No system is perfectly secure; use a unique password and do not share your account.':
+    'نستخدم تدابير أمان قياسية، بما في ذلك الاتصالات المشفّرة والتخزين الآمن لبيانات الاعتماد، للمساعدة في حماية حسابك وبياناتك. لا يوجد نظام آمن تماماً؛ استخدم كلمة مرور فريدة ولا تشارك حسابك.',
   'The service is intended for students and adults and is not directed at children under 13. Do not create an account if you are under the age required by your local law.':
     'الخدمة موجّهة للطلاب والبالغين وليست موجّهة للأطفال دون سن 13 عاماً. لا تنشئ حساباً إذا كنت دون السن القانوني المطلوب في بلدك.',
   'This policy may change as the project evolves. The date at the top of this page shows the latest revision, and continued use after a change means you accept the updated policy.':
@@ -1032,7 +1046,7 @@ const ar: Record<string, string> = {
   'An interview ID is required for question 2 or 3.': 'مطلوب معرّف المقابلة للسؤال 2 أو 3.',
   'Answer evaluation is not configured.': 'تقييم الإجابات غير مُعدّ.',
   'Answer evaluation is unavailable, please try again.': 'تقييم الإجابات غير متاح حالياً، يرجى المحاولة مرة أخرى.',
-  'Comment no found': 'التعليق غير موجود',
+  'Comment not found': 'التعليق غير موجود',
   'Conversation not found': 'المحادثة غير موجودة',
   'Email not found.': 'البريد الإلكتروني غير موجود.',
   'Expected question 2 or 3.': 'المتوقع هو السؤال 2 أو 3.',
@@ -1937,9 +1951,11 @@ const fr: Record<string, string> = {
   'View post': 'Voir la publication',
   '3–20 characters: letters, numbers, underscores, or hyphens.': '3 à 20 caractères : lettres, chiffres, tirets bas ou tirets.',
   'Last updated: 8 December 2026': 'Dernière mise à jour : 8 décembre 2026',
+  'Last updated: 15 December 2026': 'Dernière mise à jour : 15 décembre 2026',
   '1. Data we collect': '1. Données que nous collectons',
   '2. How we use your data': '2. Utilisation de vos données',
   '3. Cookies and local storage': '3. Cookies et stockage local',
+  '3. Cookies and browser storage': '3. Cookies et stockage du navigateur',
   '4. Third-party services': '4. Services tiers',
   '5. Retention and deletion': '5. Conservation et suppression',
   '6. Your choices and rights': '6. Vos choix et vos droits',
@@ -1997,40 +2013,52 @@ const fr: Record<string, string> = {
   'Unexpected interview status.': 'Statut d’entretien inattendu.',
   'Unexpected question stream event.': 'Événement inattendu dans le flux de questions.',
 
+  // Avatar validation & accessibility labels
+  'Only PNG and JPEG images are allowed.': 'Seules les images PNG et JPEG sont autorisées.',
+  'Selected image file is empty.': 'Le fichier image sélectionné est vide.',
+  'Image must be 5 MB or smaller.': 'L’image doit faire 5 Mo ou moins.',
+  'Upload profile picture': 'Importer une photo de profil',
+  'New password': 'Nouveau mot de passe',
+  'API key name': 'Nom de la clé API',
+  'API key expiration': 'Expiration de la clé API',
+  'Write a message': 'Écrire un message',
+  'Search conversations': 'Rechercher des conversations',
+  'Post title': 'Titre de la publication',
+  'Paragraph block': 'Bloc de paragraphe',
+  'Section heading': 'Titre de section',
+  'Quote block': 'Bloc de citation',
+
   // Privacy Policy body
   'Verity is a student project built for the 42 curriculum. This page explains what data the application stores, why it needs it, and how you can remove it.':
     'Verity est un projet étudiant réalisé dans le cadre du cursus 42. Cette page explique quelles données l’application stocke, pourquoi elle en a besoin et comment vous pouvez les supprimer.',
   'Account data:': 'Données de compte :',
-  'username, email address, a bcrypt hash of your password, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
-    'nom d’utilisateur, adresse e-mail, hachage bcrypt de votre mot de passe et — si vous vous connectez avec Google — votre identifiant de compte Google et votre adresse e-mail vérifiée. Vous pouvez également importer une image d’avatar.',
+  'username, email address, a bcrypt hash of your password, your selected expertise and bio, and — if you sign in with Google — your Google account ID and verified email address. You may also upload an avatar image.':
+    'nom d’utilisateur, adresse e-mail, hachage bcrypt de votre mot de passe, domaine d’expertise et biographie choisis, et — si vous vous connectez avec Google — votre identifiant de compte Google et votre adresse e-mail vérifiée. Vous pouvez également importer une image d’avatar.',
   'Content you create:': 'Contenu que vous créez :',
   'posts, comments, likes, friend requests, conversations, direct messages and notifications.':
     'publications, commentaires, mentions J’aime, demandes d’ami, conversations, messages privés et notifications.',
   'Verification interview:': 'Entretien de vérification :',
-  'the field you select, the generated questions, your answers, and the pass/fail result. Answers are sent to an AI model for evaluation (see section 4).':
-    'le domaine que vous sélectionnez, les questions générées, vos réponses et le résultat de réussite ou d’échec. Les réponses sont envoyées à un modèle d’IA pour évaluation (voir section 4).',
-  'Security data:': 'Données de sécurité :',
-  'expiry timestamps and hashed one-time codes for password reset and account deletion, and an encrypted authenticator secret if you enable two-factor authentication. Rate limiting is applied in memory to your IP address on sign-in, registration, posting, search, chat and interview requests, and is not stored in the database.':
-    'horodatages d’expiration et codes à usage unique hachés pour la réinitialisation du mot de passe et la suppression du compte, ainsi qu’un secret d’authentification chiffré si vous activez l’authentification à deux facteurs. La limitation de débit est appliquée en mémoire sur votre adresse IP lors de la connexion, l’inscription, la publication, la recherche, la messagerie et les demandes d’entretien, et n’est pas stockée dans la base de données.',
-  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset, account deletion, two-factor codes). We do not sell your data, show advertising, or use third-party analytics or tracking.':
-    'Nous utilisons vos données pour créer et sécuriser votre compte, publier et afficher votre contenu, acheminer les messages et notifications, mener l’entretien de vérification et envoyer les e-mails que vous demandez (réinitialisation du mot de passe, suppression du compte, codes à deux facteurs). Nous ne vendons pas vos données, n’affichons aucune publicité et n’utilisons aucun outil d’analyse ou de suivi tiers.',
-  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth, so you stay signed in. The frontend stores your language preference in your browser's local storage. No advertising or analytics cookies are used.":
-    'Lorsque vous vous connectez, le serveur émet un jeton d’accès de courte durée que l’interface conserve en mémoire (et non dans le stockage local) ainsi qu’un cookie de rafraîchissement HttpOnly limité à /auth pour maintenir votre session. L’interface stocke votre préférence de langue dans le stockage local de votre navigateur. Aucun cookie publicitaire ou analytique n’est utilisé.',
+  'the field you select, the generated questions, your answers, and your interview results (pass/fail status, score, feedback, failure reason, attempt count, and retry cooldown timestamp). Answers are sent to an AI model for evaluation (see section 4).':
+    'le domaine que vous sélectionnez, les questions générées, vos réponses et vos résultats d’entretien (statut de réussite ou d’échec, note, commentaires, motif d’échec, nombre de tentatives et délai d’attente avant nouvel essai). Les réponses sont envoyées à un modèle d’IA pour évaluation (voir section 4).',
+  'Security, sessions and API keys:': 'Sécurité, sessions et clés API :',
+  'active login sessions, one-time verification records for password reset and account deletion, two-factor authentication settings if you enable them, and Public API key metadata (such as key name, creation, last-used and expiration dates). Temporary request-rate checks based on your IP address are used to prevent abuse and are not stored in your account.':
+    'sessions de connexion actives, enregistrements de vérification à usage unique pour la réinitialisation du mot de passe et la suppression du compte, paramètres d’authentification à deux facteurs si vous les activez, ainsi que les métadonnées des clés d’API publique (nom de la clé et dates de création, dernière utilisation et expiration). Des vérifications temporaires de débit basées sur votre adresse IP sont utilisées pour prévenir les abus et ne sont pas stockées dans votre compte.',
+  'We use your data to create and secure your account, publish and display your content, deliver messages and notifications, run the verification interview, and send the emails you request (password reset and account deletion verification codes). Two-factor authentication codes are generated by your authenticator app and are never emailed. We do not sell your data, show advertising, or use third-party analytics or tracking.':
+    'Nous utilisons vos données pour créer et sécuriser votre compte, publier et afficher votre contenu, acheminer les messages et notifications, mener l’entretien de vérification et envoyer les e-mails que vous demandez (codes de réinitialisation du mot de passe et de vérification pour la suppression du compte). Les codes d’authentification à deux facteurs sont générés par votre application d’authentification et ne sont jamais envoyés par e-mail. Nous ne vendons pas vos données, n’affichons aucune publicité et n’utilisons aucun outil d’analyse ou de suivi tiers.',
+  "When you sign in, the server issues a short-lived access token that the frontend keeps in memory (not in local storage) and an HttpOnly refresh cookie scoped to /auth so you stay signed in. Temporary HttpOnly cookies are also used during Google OAuth sign-in and pending OAuth two-factor verification. The frontend uses your browser's local storage for your language preference, theme preference, and unsaved post drafts, and session storage to resume an in-progress verification interview in the same tab. No advertising or analytics cookies are used.":
+    'Lorsque vous vous connectez, le serveur émet un jeton d’accès de courte durée que l’interface conserve en mémoire (et non dans le stockage local) ainsi qu’un cookie de rafraîchissement HttpOnly limité à /auth pour maintenir votre session. Des cookies HttpOnly temporaires sont également utilisés lors de la connexion Google OAuth et de la vérification à deux facteurs OAuth en attente. L’interface utilise le stockage local de votre navigateur pour votre préférence de langue, votre thème et vos brouillons de publication non publiés, ainsi que le stockage de session (session storage) pour reprendre un entretien de vérification en cours dans le même onglet. Aucun cookie publicitaire ou analytique n’est utilisé.',
   'Google OAuth:': 'Google OAuth :',
   "if you choose Google sign-in, Google shares your basic profile and verified email with us. Google's own privacy policy applies to that exchange.":
     'si vous choisissez la connexion avec Google, Google nous transmet votre profil de base et votre adresse e-mail vérifiée. La politique de confidentialité de Google s’applique à cet échange.',
   'Cloudflare Workers AI:': 'Cloudflare Workers AI :',
   "interview questions and your answers are sent to Cloudflare's AI API to grade the interview. Do not include sensitive personal information in your answers.":
     'les questions d’entretien et vos réponses sont envoyées à l’API d’IA de Cloudflare pour noter l’entretien. N’incluez pas d’informations personnelles sensibles dans vos réponses.',
-  'Email delivery:': 'Envoi d’e-mails :',
-  'an SMTP provider processes the address and message needed to send verification and reset codes.':
-    'un fournisseur SMTP traite l’adresse et le message nécessaires à l’envoi des codes de vérification et de réinitialisation.',
-  'Account data and content are kept until you delete your account. Account deletion is available in Settings after email verification; it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications and friend requests, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
-    'Les données de compte et le contenu sont conservés jusqu’à la suppression de votre compte. La suppression du compte est disponible dans les Paramètres après vérification par e-mail ; elle supprime votre entrée utilisateur et, en cascade dans la base de données, vos publications, commentaires, mentions J’aime, messages, entretiens, notifications et demandes d’ami, ainsi que votre fichier d’avatar importé. Les messages déjà remis à un autre participant peuvent rester visibles pour celui-ci.',
-  'You can view and update your profile, change your password, manage two-factor authentication, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
-    'Vous pouvez consulter et mettre à jour votre profil, changer votre mot de passe, gérer l’authentification à deux facteurs et supprimer votre compte dans les Paramètres. Pour toute autre demande concernant vos données, contactez l’équipe du projet via le dépôt ou lors de l’évaluation 42.',
-  'Passwords are hashed with bcrypt, sessions use signed tokens, and the application is served over HTTPS with rate limits on authentication endpoints. No system is perfectly secure; use a unique password and do not share your account.':
-    'Les mots de passe sont hachés avec bcrypt, les sessions utilisent des jetons signés et l’application est servie en HTTPS avec des limites de débit sur les points d’authentification. Aucun système n’est parfaitement sécurisé ; utilisez un mot de passe unique et ne partagez pas votre compte.',
+  'Account data and content are kept until you delete your account. Account deletion is available in Settings after verification (with your authenticator app if two-factor authentication is enabled, or an emailed code otherwise); it removes your user row and, through database cascades, your posts, comments, likes, messages, interviews, notifications, friend requests, active sessions and API keys, and deletes your uploaded avatar file. Messages already delivered to another participant may remain visible to them.':
+    'Les données de compte et le contenu sont conservés jusqu’à la suppression de votre compte. La suppression du compte est disponible dans les Paramètres après vérification (avec votre application d’authentification si la 2FA est activée, ou via un code envoyé par e-mail sinon) ; elle supprime votre entrée utilisateur et, en cascade dans la base de données, vos publications, commentaires, mentions J’aime, messages, entretiens, notifications, demandes d’ami, sessions actives et clés API, ainsi que votre fichier d’avatar importé. Les messages déjà remis à un autre participant peuvent rester visibles pour celui-ci.',
+  'You can view and update your profile, change your password, manage two-factor authentication and Public API keys, and delete your account in Settings. For any other request concerning your data, contact the project team through the repository or during the 42 evaluation.':
+    'Vous pouvez consulter et mettre à jour votre profil, changer votre mot de passe, gérer l’authentification à deux facteurs et les clés d’API publique, et supprimer votre compte dans les Paramètres. Pour toute autre demande concernant vos données, contactez l’équipe du projet via le dépôt ou lors de l’évaluation 42.',
+  'We use standard security measures, including encrypted connections and protected credential storage, to help safeguard your account and data. No system is perfectly secure; use a unique password and do not share your account.':
+    'Nous appliquons des mesures de sécurité standard, notamment des connexions chiffrées et un stockage protégé des identifiants, afin de protéger votre compte et vos données. Aucun système n’est parfaitement sécurisé ; utilisez un mot de passe unique et ne partagez pas votre compte.',
   'The service is intended for students and adults and is not directed at children under 13. Do not create an account if you are under the age required by your local law.':
     'Le service s’adresse aux étudiants et aux adultes et ne vise pas les enfants de moins de 13 ans. Ne créez pas de compte si vous n’avez pas l’âge requis par votre législation locale.',
   'This policy may change as the project evolves. The date at the top of this page shows the latest revision, and continued use after a change means you accept the updated policy.':
@@ -2086,7 +2114,7 @@ const fr: Record<string, string> = {
   'An interview ID is required for question 2 or 3.': 'Un identifiant d’entretien est requis pour la question 2 ou 3.',
   'Answer evaluation is not configured.': 'L’évaluation des réponses n’est pas configurée.',
   'Answer evaluation is unavailable, please try again.': 'L’évaluation des réponses est indisponible, veuillez réessayer.',
-  'Comment no found': 'Commentaire introuvable',
+  'Comment not found': 'Commentaire introuvable',
   'Conversation not found': 'Conversation introuvable',
   'Email not found.': 'Adresse e-mail introuvable.',
   'Expected question 2 or 3.': 'Question 2 ou 3 attendue.',

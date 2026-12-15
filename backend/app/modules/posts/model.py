@@ -26,7 +26,7 @@ class Post(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
     likes: Mapped[list["PostLike"]] = relationship(back_populates="post", cascade="all, delete-orphan")
     comments: Mapped[list["Comment"]] = relationship(back_populates="post", cascade="all, delete-orphan")
-    author: Mapped["user"] = relationship(back_populates="posts")
+    author: Mapped["User"] = relationship(back_populates="posts")
 
 
 class PostLike(Base):
@@ -50,7 +50,7 @@ class Comment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     post: Mapped["Post"] = relationship(back_populates="comments")
-    author: Mapped["user"] = relationship()
+    author: Mapped["User"] = relationship()
 
 
 class CommentLike(Base):

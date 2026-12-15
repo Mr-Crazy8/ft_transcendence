@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from databases import get_db
-from modules.auth.models import user
+from modules.auth.models import User
 from modules.interview.verification import assert_user_verified
 from modules.public_api.models import ApiKey
 
@@ -75,7 +75,7 @@ def _ensure_utc(dt: datetime) -> datetime:
 def get_api_key_user(
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
     db: Session = Depends(get_db),
-) -> user:
+) -> User:
     """Authenticate a request via the X-API-Key header and return its owner."""
     if not x_api_key:
         raise HTTPException(
@@ -102,7 +102,7 @@ def get_api_key_user(
         )
 
     owner = db.execute(
-        select(user).where(user.id == api_key_row.user_id)
+        select(User).where(User.id == api_key_row.user_id)
     ).scalar_one_or_none()
     if owner is None:
         raise HTTPException(
@@ -120,7 +120,7 @@ def get_api_key_user(
 
 
 def require_api_key_not_failed(
-    api_user: user = Depends(get_api_key_user),
-) -> user:
+    api_user: User = Depends(get_api_key_user),
+) -> User:
     """Require a verified (passed interview) user to mutate posts via API key."""
     return assert_user_verified(api_user)

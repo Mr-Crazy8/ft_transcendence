@@ -29,12 +29,16 @@ export default function ConversationListPane({ conversations, currentUserId, sel
     return (
         <div className="flex flex-col h-full bg-bg-surface p-4">
             <div className="mb-4">
-                <input 
+                <label htmlFor="conversation-search" className="sr-only">
+                    {t('Search conversations')}
+                </label>
+                <input
+                    id="conversation-search"
                     type="text"
                     placeholder={t('Search conversations...')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-3 py-2 rounded-md bg-bg-elevated border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
+                    className="w-full px-3 py-2 rounded-md bg-bg-elevated border border-border-subtle text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus-visible:ring-1 focus-visible:ring-brand"
                 />
             </div>
             <div className="flex-1 overflow-y-auto space-y-1">

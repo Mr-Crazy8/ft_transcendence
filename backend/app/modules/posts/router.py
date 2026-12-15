@@ -1,13 +1,20 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request
 from rate_limit import limiter
-from modules.posts.schemas import post_response, post_content , like_response, comment_create, comment_update, comment_res
+from modules.posts.schemas import (
+    CommentCreate,
+    CommentResponse,
+    CommentUpdate,
+    LikeResponse,
+    PostContent,
+    PostResponse,
+)
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
-from modules.auth.models import user
+from modules.auth.models import User
 from datetime import datetime, timezone
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.friends.service import accepted_friend_ids, list_friends
@@ -16,14 +23,14 @@ from validation import MAX_OFFSET, PositiveId
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
-def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> post_response:
-    response = post_response.model_validate(post)
+def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> PostResponse:
+    response = PostResponse.model_validate(post)
     response.author.verified = is_user_verified(post.author)
     response.liked_by_me = liked_by_me
     return response
 
 
-def _liked_post_ids(db: Session, post_ids: list[int], current_user: user | None) -> set[int]:
+def _liked_post_ids(db: Session, post_ids: list[int], current_user: User | None) -> set[int]:
     if current_user is None or not post_ids:
         return set()
     rows = db.execute(
@@ -34,8 +41,8 @@ def _liked_post_ids(db: Session, post_ids: list[int], current_user: user | None)
     ).scalars().all()
     return set(rows)
 
-def serialize_comment(db: Session, comment: Comment) -> comment_res:
-    response = comment_res.model_validate(comment)
+def serialize_comment(db: Session, comment: Comment) -> CommentResponse:
+    response = CommentResponse.model_validate(comment)
     response.author.verified = is_user_verified(comment.author)
     return response
 
@@ -65,7 +72,7 @@ def _comment_audience(db: Session, comment: Comment, actor_id: int) -> tuple[lis
     return direct, post_owner, is_reply
 
 
-def _notify_comment_change(db: Session, background: BackgroundTasks, actor: user, audience: tuple[list[int], list[int], bool], verb: str) -> None:
+def _notify_comment_change(db: Session, background: BackgroundTasks, actor: User, audience: tuple[list[int], list[int], bool], verb: str) -> None:
     """Notify everyone a comment edit/delete concerns, each person once. `verb` is "edited" or "deleted".
 
     `audience` comes from _comment_audience; for a delete, compute it before db.delete().
@@ -78,9 +85,9 @@ def _notify_comment_change(db: Session, background: BackgroundTasks, actor: user
     background.add_task(push_notifications, payloads)
 
 
-@router.post("", response_model=post_response, status_code=201)
+@router.post("", response_model=PostResponse, status_code=201)
 @limiter.limit("10/minute")
-def create_post(request: Request, background: BackgroundTasks, payload: post_content, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def create_post(request: Request, background: BackgroundTasks, payload: PostContent, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = Post(content=payload.content.strip(), author_id=current_user.id)
     db.add(post)
@@ -90,9 +97,9 @@ def create_post(request: Request, background: BackgroundTasks, payload: post_con
     notify_in_background(db, background, current_user.id, "You published a post")
     return serialize_post(db, post)
 
-@router.get("", response_model=list[post_response])
+@router.get("", response_model=list[PostResponse])
 def list_posts(
-    current_user: user | None = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
@@ -103,10 +110,10 @@ def list_posts(
     # pass
     # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
 
-@router.get("/{post_id}", response_model=post_response)
+@router.get("/{post_id}", response_model=PostResponse)
 def get_post(
     post_id: PositiveId,
-    current_user: user | None = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     post = db.execute(select(Post).where(Post.id == post_id).options(joinedload(Post.author))).scalar_one_or_none()
@@ -115,15 +122,15 @@ def get_post(
     liked_ids = _liked_post_ids(db, [post.id], current_user)
     return serialize_post(db, post, liked_by_me=(post.id in liked_ids))
 
-@router.get("/user/{username}", response_model=list[post_response])
+@router.get("/user/{username}", response_model=list[PostResponse])
 def list_own_posts(
     username: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$"),
-    current_user: user | None = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
-    author = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
+    author = db.execute(select(User).where(func.lower(User.username) == username.lower())).scalar_one_or_none()
     if author is None:
         raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
@@ -133,7 +140,7 @@ def list_own_posts(
 
 @router.delete("/{post_id}", status_code=204)
 @limiter.limit("20/minute")
-def delete_posts(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def delete_posts(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = db.get(Post, post_id)
     if post is None:
@@ -145,9 +152,9 @@ def delete_posts(request: Request, background: BackgroundTasks, post_id: Positiv
     notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} deleted a post")
     notify_in_background(db, background, current_user.id, "You deleted your post")
 
-@router.patch("/{post_id}", response_model=post_response)
+@router.patch("/{post_id}", response_model=PostResponse)
 @limiter.limit("20/minute")
-def edit_post(request: Request, background: BackgroundTasks, payload: post_content, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def edit_post(request: Request, background: BackgroundTasks, payload: PostContent, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -169,17 +176,17 @@ def edit_post(request: Request, background: BackgroundTasks, payload: post_conte
     return serialize_post(db, post)
 
 
-@router.get("/{post_id}/like", response_model=like_response)
-def like_status(post_id: PositiveId, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.get("/{post_id}/like", response_model=LikeResponse)
+def like_status(post_id: PositiveId, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if db.get(Post, post_id) is None:
         raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": like is not None, "like_count": count}
 
-@router.post("/{post_id}/like", response_model=like_response)
+@router.post("/{post_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
-def toggle_like(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def toggle_like(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -207,8 +214,8 @@ def toggle_like(request: Request, background: BackgroundTasks, post_id: Positive
 
 
 
-@router.get("/{post_id}/comments", response_model=list[comment_res])
-def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
+@router.get("/{post_id}/comments", response_model=list[CommentResponse])
+def list_comm(post_id: PositiveId, current_user: User | None = Depends(get_optional_user), db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=MAX_OFFSET)):
     if db.get(Post, post_id) is None:
         raise HTTPException(status_code=404, detail="Post not found")
     comments = db.execute(
@@ -228,13 +235,13 @@ def list_comm(post_id: PositiveId, current_user: user | None = Depends(get_optio
             )
         ).all())
     for c in comments:
-        c.liked_by_me = c.id in liked_ids  # plain attribute read by comment_res
+        c.liked_by_me = c.id in liked_ids  # plain attribute read by CommentResponse
     return [serialize_comment(db, c) for c in comments]
 
 
-@router.post("/{post_id}/comments", response_model=comment_res, status_code=201)
+@router.post("/{post_id}/comments", response_model=CommentResponse, status_code=201)
 @limiter.limit("30/minute")
-def creat_comm(request: Request, background: BackgroundTasks, payload: comment_create, post_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def creat_comm(request: Request, background: BackgroundTasks, payload: CommentCreate, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -265,12 +272,12 @@ def creat_comm(request: Request, background: BackgroundTasks, payload: comment_c
     return serialize_comment(db, comment)
 
 
-@router.patch("/{post_id}/comments/{comment_id}", response_model=comment_res)
+@router.patch("/{post_id}/comments/{comment_id}", response_model=CommentResponse)
 @limiter.limit("30/minute")
-def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, payload: comment_update, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, payload: CommentUpdate, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
-        raise HTTPException(status_code=404, detail="Comment no found")
+        raise HTTPException(status_code=404, detail="Comment not found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't edit this comment")
     changed = payload.content != comment.content
@@ -288,10 +295,10 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
 
 @router.delete("/{post_id}/comments/{comment_id}", status_code=204)
 @limiter.limit("30/minute")
-def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
-        raise HTTPException(status_code=404, detail="Comment no found")
+        raise HTTPException(status_code=404, detail="Comment not found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't delete this comment")
     # Work out who to tell before the row is gone, save after the delete is committed.
@@ -301,12 +308,12 @@ def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId,
     _notify_comment_change(db, background, current_user, audience, "deleted")
 
 
-@router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)
+@router.post("/{post_id}/comments/{comment_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
-def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, current_user: user = Depends(require_not_failed), db: Session = Depends(get_db)):
+def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
-        raise HTTPException(status_code=404, detail="Comment no found")
+        raise HTTPException(status_code=404, detail="Comment not found")
     like = db.execute(select(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id)).scalar_one_or_none()
     inserted = False
     if like is None:

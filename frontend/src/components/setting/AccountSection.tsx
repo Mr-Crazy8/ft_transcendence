@@ -85,6 +85,7 @@ export default function AccountSection({
             ref={fileInputRef}
             type="file"
             accept="image/png,image/jpeg"
+            aria-label={t('Upload profile picture')}
             onChange={(e) => {
               const file = e.target.files?.[0]
               e.target.value = ''
@@ -112,11 +113,14 @@ export default function AccountSection({
       {/* Username */}
       <form onSubmit={changeUsername} className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-text-primary mb-1">{t('Username')}</h3>
+          <label htmlFor="settings-username" className="block text-sm font-medium text-text-primary mb-1">
+            {t('Username')}
+          </label>
           <p className="text-[11px] text-text-muted mb-3">{t('3–20 characters. This is your public handle.')}</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <input
+            id="settings-username"
             type="text"
             value={newUsername}
             onChange={(e) => setNewUsername(e.target.value)}
@@ -149,10 +153,13 @@ export default function AccountSection({
           {/* Bio */}
           <form onSubmit={changeBio} className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-text-primary mb-1">{t('Bio')}</h3>
+          <label htmlFor="settings-bio" className="block text-sm font-medium text-text-primary mb-1">
+            {t('Bio')}
+          </label>
           <p className="text-[11px] text-text-muted mb-3">{t('Up to 300 characters. Shown on your public profile.')}</p>
         </div>
         <textarea
+          id="settings-bio"
           value={newBio}
           // eslint-disable-next-line no-control-regex
           onChange={(e) => setNewBio(e.target.value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''))}
@@ -188,40 +195,58 @@ export default function AccountSection({
           <h3 className="text-sm font-medium text-text-primary mb-1">{t('Password')}</h3>
           <p className="text-[11px] text-text-muted mb-3">{t('Changing your password logs out all other devices.')}</p>
         </div>
-        <PasswordInput
-          placeholder={t('Current password')}
-          value={currentPassword}
-          onChange={(e) => setCurrentPassword(e.target.value)}
-          required
-          minLength={8}
-          maxLength={72}
-          autoComplete="current-password"
-          className={`w-full ${inputBase}`}
-        />
-        <PasswordInput
-          placeholder={t('New password (min 8 characters)')}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          required
-          minLength={8}
-          maxLength={72}
-          autoComplete="new-password"
-          visible={showNewPassword}
-          onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
-          className={`w-full ${inputBase}`}
-        />
-        <PasswordInput
-          placeholder={t('Confirm new password')}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required
-          minLength={8}
-          maxLength={72}
-          autoComplete="new-password"
-          visible={showNewPassword}
-          onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
-          className={`w-full ${inputBase}`}
-        />
+        <div>
+          <label htmlFor="settings-current-password" className="block text-xs text-text-light mb-1.5">
+            {t('Current password')}
+          </label>
+          <PasswordInput
+            id="settings-current-password"
+            placeholder={t('Current password')}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+            minLength={8}
+            maxLength={72}
+            autoComplete="current-password"
+            className={`w-full ${inputBase}`}
+          />
+        </div>
+        <div>
+          <label htmlFor="settings-new-password" className="block text-xs text-text-light mb-1.5">
+            {t('New password')}
+          </label>
+          <PasswordInput
+            id="settings-new-password"
+            placeholder={t('New password (min 8 characters)')}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={8}
+            maxLength={72}
+            autoComplete="new-password"
+            visible={showNewPassword}
+            onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
+            className={`w-full ${inputBase}`}
+          />
+        </div>
+        <div>
+          <label htmlFor="settings-confirm-password" className="block text-xs text-text-light mb-1.5">
+            {t('Confirm new password')}
+          </label>
+          <PasswordInput
+            id="settings-confirm-password"
+            placeholder={t('Confirm new password')}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            minLength={8}
+            maxLength={72}
+            autoComplete="new-password"
+            visible={showNewPassword}
+            onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
+            className={`w-full ${inputBase}`}
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="text-[11px]">
             {passwordMsg && (

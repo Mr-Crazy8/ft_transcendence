@@ -2,7 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Qu
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from databases import get_db
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.auth.session import get_current_user, require_not_failed
 from socket_manager import sio
 
