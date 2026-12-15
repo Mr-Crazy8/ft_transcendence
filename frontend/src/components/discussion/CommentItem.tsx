@@ -27,7 +27,7 @@ export type CommentItemProps = {
 
 const INITIAL_VISIBLE_REPLIES = 2
 
-const RAIL = 'mt-4 ms-4 ps-4 border-s-2 border-border-subtle transition-colors hover:border-brand/40'
+const RAIL = 'mt-4 ms-2 ps-2.5 sm:ms-4 sm:ps-4 border-s-2 border-border-subtle transition-colors hover:border-brand/40'
 
 function errorMessage(err: unknown, fallback: string): string {
     return err instanceof Error && err.message ? err.message : fallback
@@ -236,15 +236,15 @@ export default function CommentItem({
     return (
         <article
             aria-label={t('Comment by {name}', { name: comment.author.username })}
-            className={isTop ? 'space-y-3 rounded-lg border border-border-subtle bg-bg-base p-5' : 'space-y-3'}
+            className={isTop ? 'space-y-3 rounded-lg border border-border-subtle bg-bg-base p-3.5 sm:p-5' : 'space-y-3'}
         >
             {/* Header */}
-            <div className="flex items-start justify-between">
-                <div className="flex min-w-0 items-center space-x-3">
+            <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
                     <CommentAvatar author={comment.author} small={!isTop} />
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className={`font-semibold text-text-primary ${isTop ? 'text-[14px]' : 'text-[13px]'}`}>
+                            <span className={`font-semibold text-text-primary break-words [overflow-wrap:anywhere] ${isTop ? 'text-[14px]' : 'text-[13px]'}`}>
                                 {comment.author.username}
                             </span>
                             {comment.author.verified && (
@@ -289,7 +289,7 @@ export default function CommentItem({
 
             {/* Body */}
             {replyingTo && (
-                <p className="text-[12px] text-text-muted">
+                <p className="text-[12px] text-text-muted break-words [overflow-wrap:anywhere]">
                     {t('Replying to')} <span className="font-medium text-brand">@{replyingTo}</span>
                 </p>
             )}
@@ -316,7 +316,7 @@ export default function CommentItem({
             )}
 
             {/* Actions */}
-            <div className={`flex items-center space-x-5 text-text-secondary ${actionText} ${isTop ? 'pt-1' : ''}`}>
+            <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-text-secondary ${actionText} ${isTop ? 'pt-1' : ''}`}>
                 <button
                     type="button"
                     onClick={() => void handleLike()}
@@ -378,7 +378,7 @@ export default function CommentItem({
                 <div
                     className={
                         indentChildren
-                            ? 'mt-4 ms-4 border-s-2 border-border-subtle ps-5 transition-colors hover:border-brand/40'
+                            ? 'mt-4 ms-2 ps-2.5 sm:ms-4 sm:ps-5 border-s-2 border-border-subtle transition-colors hover:border-brand/40'
                             : 'mt-3'
                     }
                 >

@@ -30,11 +30,11 @@ export default function CreatePostTopBar({
   const handleBack = onBack ?? (() => navigate("/feed"));
 
   return (
-    <div className="flex items-center justify-between gap-4 pb-4 mb-7 border-b border-border-subtle">
+    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-7 border-b border-border-subtle">
       <button
         type="button"
         onClick={handleBack}
-        className="text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
+        className="shrink-0 text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer"
       >
         <svg className="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
@@ -42,7 +42,7 @@ export default function CreatePostTopBar({
         {t(backLabel)}
       </button>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={onTogglePreview}

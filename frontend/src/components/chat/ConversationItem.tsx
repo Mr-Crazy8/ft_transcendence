@@ -40,8 +40,8 @@ export default function ConversationItem({ name, lastMessage, unreadCount, updat
         </div>
 
         {unreadCount > 0 && (
-            <div className="w-5 h-5 shrink-0 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center">
-                {unreadCount}
+            <div className="min-w-5 h-5 px-1 shrink-0 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                {unreadCount > 99 ? '99+' : unreadCount}
             </div>
         )}
         </div>

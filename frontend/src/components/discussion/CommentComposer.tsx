@@ -124,13 +124,15 @@ export default function CommentComposer({
                 />
 
                 {isRoot ? (
-                    <div className="mt-2 flex items-center justify-between border-t border-border-subtle pt-3">
-                        <div className="flex items-center space-x-3 text-[12px] text-text-muted">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                        <div className="flex items-center gap-3 min-w-0 text-[12px] text-text-muted">
                             {currentUser && (
-                                <span className="inline-flex items-center">
-                                    <ShieldCheckIcon className="me-1 h-3.5 w-3.5 text-brand" />
-                                    {t('Posting as {name}', { name: initialsOf(currentUser) })}
-                                    {currentUser.verified ? ` (${t('Verified')})` : ''}
+                                <span className="inline-flex items-center min-w-0 truncate">
+                                    <ShieldCheckIcon className="me-1 h-3.5 w-3.5 shrink-0 text-brand" />
+                                    <span className="truncate">
+                                        {t('Posting as {name}', { name: initialsOf(currentUser) })}
+                                        {currentUser.verified ? ` (${t('Verified')})` : ''}
+                                    </span>
                                 </span>
                             )}
                         </div>
@@ -138,13 +140,13 @@ export default function CommentComposer({
                             type="button"
                             onClick={() => void handleSubmit()}
                             disabled={!canSubmit}
-                            className={`${PRIMARY_BTN} px-4 py-1.5 text-[13px] ${FOCUS_RING}`}
+                            className={`shrink-0 ${PRIMARY_BTN} px-4 py-1.5 text-[13px] ${FOCUS_RING}`}
                         >
                             {submitting ? t('Posting...') : submitLabel}
                         </button>
                     </div>
                 ) : (
-                    <div className="mt-2 flex items-center justify-end space-x-2 border-t border-border-subtle pt-2.5">
+                    <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-2.5">
                         <button type="button" onClick={onCancel} className={`${GHOST_BTN} ${FOCUS_RING}`}>
                             {t('Cancel')}
                         </button>

@@ -93,14 +93,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             className={`pointer-events-auto flex items-center gap-3 rounded-xl border bg-bg-surface/95 backdrop-blur-sm px-4 py-3 shadow-lg text-sm ${accent}`}
                         >
                             <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} aria-hidden="true" />
-                            <p className="flex-1 text-text-primary text-xs sm:text-sm leading-snug">
+                            <p className="flex-1 min-w-0 break-words text-text-primary text-xs sm:text-sm leading-snug">
                                 {item.message}
                             </p>
                             <button
                                 type="button"
                                 onClick={() => dismiss(item.id)}
                                 aria-label={t('Dismiss notification')}
-                                className="text-text-muted hover:text-text-primary transition-colors cursor-pointer p-0.5"
+                                className="shrink-0 text-text-muted hover:text-text-primary transition-colors cursor-pointer p-0.5"
                             >
                                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
                                     <path d="M18 6 6 18M6 6l12 12" />

@@ -86,8 +86,8 @@ export default function AuthorBlock({
     }
     const profilePath = authorUsername ? `/profile/${encodeURIComponent(authorUsername)}` : undefined
     return (
-        <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-6 pt-2">
-            <div className="flex items-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-border-subtle pb-6 pt-2">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 {profilePath ? (
                     <Link to={profilePath} className="shrink-0 hover:opacity-90 transition-opacity">
                         <Avatar name={name || avatarInitials} src={avatarUrl} size="w-10 h-10" />
@@ -95,17 +95,17 @@ export default function AuthorBlock({
                 ) : (
                     <Avatar name={name || avatarInitials} src={avatarUrl} size="w-10 h-10" />
                 )}
-                <div>
-                    <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                         {profilePath ? (
                             <Link
                                 to={profilePath}
-                                className="text-sm font-semibold text-text-primary hover:text-brand transition-colors"
+                                className="text-sm font-semibold text-text-primary hover:text-brand transition-colors truncate max-w-full"
                             >
                                 {name}
                             </Link>
                         ) : (
-                            <span className="text-sm font-semibold text-text-primary">{name}</span>
+                            <span className="text-sm font-semibold text-text-primary truncate max-w-full">{name}</span>
                         )}
                         {verified && (
                             <VerifiedBadge variant="author" size="w-3.5 h-3.5"/>
@@ -113,14 +113,14 @@ export default function AuthorBlock({
                         {role && (
                             <>
                                 <span aria-hidden="true" className="text-xs text-text-muted">·</span>
-                                <span className="text-xs text-text-secondary">{t(role)}</span>
+                                <span className="text-xs text-text-secondary truncate max-w-full">{t(role)}</span>
                             </>
                         )}
                     </div>
                 </div>
             </div>
             {canConnect && (
-                <div className="text-end">
+                <div className="text-end shrink-0 text-xs">
                     {status == "none" && (
                         <Button
                             type="button"

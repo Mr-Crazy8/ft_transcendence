@@ -15,7 +15,7 @@ export function PersonInfo({ person, showOnlineStatus = false }: PersonInfoProps
   const subtitle = [person.role, person.organization].filter(Boolean).join(" · ") || (person.expertise ? t(expertiseLabel(person.expertise)) : "");
 
   return (
-    <div className="flex items-center space-x-3.5">
+    <div className="flex items-center gap-3.5 min-w-0">
       <Avatar
         name={person.username}
         src={person.avatar_url}
@@ -23,9 +23,9 @@ export function PersonInfo({ person, showOnlineStatus = false }: PersonInfoProps
         online={showOnlineStatus ? isOnline : undefined}
       />
 
-      <div>
-        <div className="flex items-center space-x-1.5">
-          <h2 className="text-sm font-semibold text-zinc-100">
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-sm font-semibold text-zinc-100 truncate">
             {person.username}
           </h2>
           {person.verified && (
@@ -45,7 +45,7 @@ export function PersonInfo({ person, showOnlineStatus = false }: PersonInfoProps
         </div>
 
         {subtitle && (
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5 truncate">
             {subtitle}
           </p>
         )}

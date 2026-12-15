@@ -179,8 +179,10 @@ export default function PostDetailPage() {
         <ReadingProgressBar />
         <section className="w-full mx-auto max-w-3xl space-y-12 py-8">
             <div>
-                <div className="flex items-center justify-between gap-4">
-                    <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                        <ArticleHeader topic={post.topic} createdAtLabel={post.createdAtLabel} readMinutes={post.readMinutes} />
+                    </div>
                     {isOwner && (
                         <PostOwnerControls
                             postId={post.id}
@@ -189,7 +191,7 @@ export default function PostDetailPage() {
                         />
                     )}
                 </div>
-                <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary">
+                <h1 className="my-4 font-['Newsreader',Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary break-words [overflow-wrap:anywhere]">
                     {post.title}
                 </h1>
                 <ArticleBody body={post.body} />

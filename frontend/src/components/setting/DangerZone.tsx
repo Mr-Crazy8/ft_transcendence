@@ -125,7 +125,7 @@ export default function DangerZone({
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeModal()
           }}
@@ -134,11 +134,11 @@ export default function DangerZone({
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-account-modal-title"
-            className="w-full max-w-md bg-bg-surface border border-[#ea5a65]/35 rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-md max-h-[90dvh] flex flex-col bg-bg-surface border border-[#ea5a65]/35 rounded-2xl shadow-2xl overflow-hidden my-auto"
           >
-            <div className="h-1 w-full bg-gradient-to-r from-[#ea5a65] via-[#b3323d] to-[#ea5a65]" />
+            <div className="h-1 w-full shrink-0 bg-gradient-to-r from-[#ea5a65] via-[#b3323d] to-[#ea5a65]" />
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5 overflow-y-auto">
               {/* Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -247,7 +247,7 @@ export default function DangerZone({
                   </div>
                 ) : (
                   <div className="space-y-3 rounded-xl bg-bg-surface border border-border-subtle p-3.5">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-text-primary">
                           {t('Email verification code')}
@@ -261,7 +261,7 @@ export default function DangerZone({
                         type="button"
                         onClick={handleSendCode}
                         disabled={busy !== null || cooldown > 0}
-                        className="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary transition-colors cursor-pointer disabled:opacity-40"
+                        className="self-start shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary transition-colors cursor-pointer disabled:opacity-40"
                       >
                         {busy === 'delete-code'
                           ? t('Sending...')
@@ -308,7 +308,7 @@ export default function DangerZone({
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border-subtle">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-border-subtle">
                   <button
                     type="button"
                     onClick={closeModal}
