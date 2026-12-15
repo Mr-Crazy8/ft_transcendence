@@ -1,11 +1,12 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from modules.auth.models import User, ResetPassword
 from datetime import timezone, datetime
 import bcrypt
 
 MAX_PASSWORD_BYTES = 72
+RESET_CODE_MAX_ATTEMPTS = 10
 
 # this is a checker for codes
 def Checker(db: Session, email: str, code: str):
@@ -13,16 +14,29 @@ def Checker(db: Session, email: str, code: str):
     found = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if found is None:
         raise bad
-    row = db.execute(select(ResetPassword).where(ResetPassword.user_id == found.id)).scalar_one_or_none()
-    if row is None or row.attempts >= 10:
+    updated = db.execute(
+        update(ResetPassword)
+        .where(
+            ResetPassword.user_id == found.id,
+            ResetPassword.attempts < RESET_CODE_MAX_ATTEMPTS,
+        )
+        .values(attempts=ResetPassword.attempts + 1)
+        .returning(ResetPassword.id, ResetPassword.hashed, ResetPassword.expires_at)
+    ).first()
+    if updated is None:
         raise bad
-    expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-
+    db.commit()
+    expires_at = (
+        updated.expires_at
+        if updated.expires_at.tzinfo
+        else updated.expires_at.replace(tzinfo=timezone.utc)
+    )
     if expires_at < datetime.now(timezone.utc):
         raise bad
-    if not check_pass(code, row.hashed):
-        row.attempts += 1
-        db.commit()
+    if not check_pass(code, updated.hashed):
+        raise bad
+    row = db.get(ResetPassword, updated.id)
+    if row is None:
         raise bad
     return found, row
 

@@ -42,6 +42,10 @@ def create_api_key(
     current_user: User = Depends(require_not_failed),
     db: Session = Depends(get_db),
 ):
+    db.execute(
+        select(User.id).where(User.id == current_user.id).with_for_update()
+    ).scalar_one_or_none()
+
     existing_count = (
         db.scalar(
             select(func.count(ApiKey.id)).where(

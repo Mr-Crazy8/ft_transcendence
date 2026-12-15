@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { getAccessToken, tryRefresh as refreshSession } from '../api/api';
+import { getAccessToken, onSessionEnd, tryRefresh as refreshSession } from '../api/api';
 import { devLog } from '../utils/devLog';
 
 type Listener<T = never> = (data: T) => void;
@@ -30,6 +30,10 @@ class SocketManager {
     // before the connection is established" on every page with the sidebar.
     private pendingDisconnect: ReturnType<typeof setTimeout> | null = null;
 
+
+    constructor() {
+        onSessionEnd(() => this.disconnect());
+    }
 
     private createSocket(): Socket {
         const socket = io('/', {

@@ -6,7 +6,7 @@ import pyotp
 import segno
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
-from sqlalchemy import inspect, or_, update
+from sqlalchemy import case, func, inspect, or_, update
 from sqlalchemy.orm import Session
 
 from l_env import TOTP_ENCRYPTION_KEY
@@ -151,17 +151,38 @@ def record_totp_failure(
     status_code: int = 401,
 ) -> None:
     current = now or datetime.now(timezone.utc)
-    attempts = int(getattr(db_user, "totp_failed_attempts", 0) or 0) + 1
-    db_user.totp_failed_attempts = attempts
+    lock_until = current + timedelta(seconds=TOTP_LOCKOUT_SECONDS)
+    user_model = type(db_user)
+    db.flush()
+    new_attempts = func.coalesce(user_model.totp_failed_attempts, 0) + 1
+    result = db.execute(
+        update(user_model)
+        .where(user_model.id == db_user.id)
+        .values(
+            totp_failed_attempts=new_attempts,
+            totp_locked_until=case(
+                (new_attempts >= TOTP_MAX_FAILED_ATTEMPTS, lock_until),
+                else_=user_model.totp_locked_until,
+            ),
+        )
+        .returning(user_model.totp_failed_attempts, user_model.totp_locked_until)
+    ).first()
+    db.commit()
+    if result is not None:
+        attempts, locked_until = result
+        db_user.totp_failed_attempts = attempts
+        db_user.totp_locked_until = locked_until
+    else:
+        attempts = int(getattr(db_user, "totp_failed_attempts", 0) or 0) + 1
+        db_user.totp_failed_attempts = attempts
+        if attempts >= TOTP_MAX_FAILED_ATTEMPTS:
+            db_user.totp_locked_until = lock_until
     if attempts >= TOTP_MAX_FAILED_ATTEMPTS:
-        db_user.totp_locked_until = current + timedelta(seconds=TOTP_LOCKOUT_SECONDS)
-        db.commit()
         raise HTTPException(
             status_code=429,
             detail="Too many failed 2FA attempts. Please try again later.",
             headers={"Retry-After": str(TOTP_LOCKOUT_SECONDS)},
         )
-    db.commit()
     raise HTTPException(status_code=status_code, detail="Invalid verification code")
 
 

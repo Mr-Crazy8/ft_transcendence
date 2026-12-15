@@ -63,12 +63,28 @@ function needsProactiveRefresh(): boolean
 	)
 }
 
+const sessionEndHandlers = new Set<() => void>()
+
+export function onSessionEnd(handler: () => void): () => void
+{
+	sessionEndHandlers.add(handler)
+	return () => { sessionEndHandlers.delete(handler) }
+}
+
+function notifySessionEnd(): void
+{
+	sessionEndHandlers.forEach((fn) => {
+		try { fn() } catch { /* ignore cleanup errors */ }
+	})
+}
+
 function markSessionDead(): void
 {
 	if (sessionDead)
 		return
 	sessionDead = true
 	clearRefreshTimer()
+	notifySessionEnd()
 	accessToken = null
 	accessTokenExpMs = null
 	setCurrentUser(null)
@@ -256,6 +272,7 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 
 export async function logout(): Promise<void>
 {
+	notifySessionEnd()
 	try{
 		await api('/auth/logout', {method: 'POST'})
 	}	

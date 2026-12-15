@@ -11,11 +11,12 @@ from modules.posts.schemas import (
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import User
-from datetime import datetime, timezone
+from modules.chat.models import Notification
+from datetime import datetime, timedelta, timezone
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.friends.service import accepted_friend_ids, list_friends
 from modules.interview.verification import is_user_verified
@@ -184,6 +185,23 @@ def like_status(post_id: PositiveId, current_user: User = Depends(get_current_us
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": like is not None, "like_count": count}
 
+LIKE_NOTIFICATION_COOLDOWN_MINUTES = 10
+
+
+def _should_notify_like(db: Session, recipient_id: int, content: str) -> bool:
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+        minutes=LIKE_NOTIFICATION_COOLDOWN_MINUTES
+    )
+    existing = db.execute(
+        select(Notification.id).where(
+            Notification.user_id == recipient_id,
+            Notification.content == content,
+            or_(Notification.is_read.is_(False), Notification.created_at >= cutoff),
+        )
+    ).first()
+    return existing is None
+
+
 @router.post("/{post_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
 def toggle_like(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
@@ -205,10 +223,10 @@ def toggle_like(request: Request, background: BackgroundTasks, post_id: Positive
         db.execute(delete(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id))
         db.commit()
         liked = False
-        if post.author_id != current_user.id:
-            notify_in_background(db, background, post.author_id, f"{current_user.username} unliked your post")
     if inserted and post.author_id != current_user.id:
-        notify_in_background(db, background, post.author_id, f"{current_user.username} liked your post")
+        notif_text = f"{current_user.username} liked your post"
+        if _should_notify_like(db, post.author_id, notif_text):
+            notify_in_background(db, background, post.author_id, notif_text)
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": liked, "like_count": count}
 
@@ -329,10 +347,10 @@ def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: 
         db.execute(delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id))
         db.commit()
         liked = False
-        if comment.author_id != current_user.id:
-            notify_in_background(db, background, comment.author_id, f"{current_user.username} unliked your comment")
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
     if inserted and comment.author_id != current_user.id:
-        notify_in_background(db, background, comment.author_id, f"{current_user.username} liked your comment")
+        notif_text = f"{current_user.username} liked your comment"
+        if _should_notify_like(db, comment.author_id, notif_text):
+            notify_in_background(db, background, comment.author_id, notif_text)
     return {"liked": liked, "like_count": count}

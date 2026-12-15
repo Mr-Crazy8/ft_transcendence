@@ -76,7 +76,7 @@ async def revoke_user_sockets(
             await sio.disconnect(sid)
         except Exception as e:
             print(f"[Socket] Failed to disconnect sid {sid} for user {user_id}: {e}")
-    if went_offline:
+    if went_offline and not is_user_online(user_id):
         try:
             await _emit_presence_to_friends(user_id, False, friend_ids=friend_ids)
         except Exception as e:

@@ -29,6 +29,10 @@ function translateApiMessage(raw: string): string
     if (msg.startsWith('String should match pattern'))
         return translate('Invalid format.')
 
+    const maxKeysMatch = /^Maximum number of API keys \((\d+)\) reached\. Revoke an existing key first\.$/.exec(msg)
+    if (maxKeysMatch)
+        return translate('Maximum number of API keys ({n}) reached. Revoke an existing key first.', { n: maxKeysMatch[1] })
+
     return direct
 }
 
@@ -37,6 +41,8 @@ export function apiError(body: {detail?: unknown}, fallback: string): string
     const d = body.detail
     if (typeof d === 'string')
         return translateApiMessage(d)
+    if (d && typeof d === 'object' && 'message' in d && typeof (d as { message?: unknown }).message === 'string')
+        return translateApiMessage((d as { message: string }).message)
     if (Array.isArray(d) && typeof d[0]?.msg === 'string')
         return translateApiMessage(d[0].msg)
     return fallback

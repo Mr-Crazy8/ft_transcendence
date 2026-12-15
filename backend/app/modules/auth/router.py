@@ -16,7 +16,7 @@ from modules.auth.schemas import (
 )
 from modules.auth.models import User, ResetPassword, AccountDeletionCode, UserSession
 from sqlalchemy.orm import Session
-from sqlalchemy import select, or_, func
+from sqlalchemy import delete as sa_delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from modules.auth.session import delete_session, get_current_user, get_optional_user, set_refresh_cookie_simple
 from modules.interview.failure_service import serialize_user_interview_fields
@@ -272,6 +272,7 @@ def send_delete_code(
             detail="Two-factor authentication is enabled. Use your 6-digit authenticator code instead.",
         )
 
+    db.execute(select(User.id).where(User.id == current_user.id).with_for_update()).scalar_one_or_none()
     now = datetime.now(timezone.utc)
     row = db.execute(
         select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
@@ -335,21 +336,34 @@ async def delete(
             record_totp_failure(db, current_user, status_code=400)
         reset_totp_failures(current_user)
     else:
-        row = db.execute(
-            select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
-        ).scalar_one_or_none()
-        if row is None or row.attempts >= DELETE_CODE_MAX_ATTEMPTS:
+        updated = db.execute(
+            update(AccountDeletionCode)
+            .where(
+                AccountDeletionCode.user_id == current_user.id,
+                AccountDeletionCode.attempts < DELETE_CODE_MAX_ATTEMPTS,
+            )
+            .values(attempts=AccountDeletionCode.attempts + 1)
+            .returning(
+                AccountDeletionCode.id,
+                AccountDeletionCode.hashed,
+                AccountDeletionCode.expires_at,
+            )
+        ).first()
+        if updated is None:
             raise HTTPException(status_code=400, detail="Invalid or expired verification code")
-        expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        db.commit()
+        expires_at = (
+            updated.expires_at
+            if updated.expires_at.tzinfo
+            else updated.expires_at.replace(tzinfo=timezone.utc)
+        )
         if expires_at < datetime.now(timezone.utc):
-            db.delete(row)
+            db.execute(sa_delete(AccountDeletionCode).where(AccountDeletionCode.id == updated.id))
             db.commit()
             raise HTTPException(status_code=400, detail="Verification code has expired. Request a new code.")
-        if not check_pass(data.code, row.hashed):
-            row.attempts += 1
-            db.commit()
+        if not check_pass(data.code, updated.hashed):
             raise HTTPException(status_code=400, detail="Invalid verification code")
-        db.delete(row)
+        db.execute(sa_delete(AccountDeletionCode).where(AccountDeletionCode.id == updated.id))
 
     from modules.friends.service import get_friend_ids
 
@@ -417,29 +431,26 @@ def send_code_safely(email: str, code: str) -> None:
 @router.post("/send-password", status_code=200)
 @limiter.limit("5/minute")
 def send_pass(request: Request,data: SendEmailPayload, background: BackgroundTasks, db: Session = Depends(get_db)):
-    # pass
-    check = db.execute(select(User).where(User.email == data.email)).scalar_one_or_none()
-    # check = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
+    check = db.execute(
+        select(User).where(User.email == data.email).with_for_update()
+    ).scalar_one_or_none()
     if check is None:
         return True
-    code = f"{secrets.randbelow(1_000_000):06d}"
     x = datetime.now(timezone.utc)
-    hashed = hash_pass(code)
-    ex = datetime.now(timezone.utc) + timedelta(minutes=10)
-        # sn = pg_insert(ResetPassword).values(user_id=check.id, hashed=hash_pass(code), expires_at=expires, attempte=0,).on_conflict_do_update(index_elements=["user_id"],set_={"hashed": hash_pass(code), "expires_at":expires, "attemps":0,})
     row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
     if row is not None:
-            old = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-            if old - timedelta(minutes=9) > x:
-                return True
-            row.hashed = hashed
-            row.expires_at = ex
-            row.attempts = 0
+        old = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if old - timedelta(minutes=9) > x:
+            return True
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    hashed = hash_pass(code)
+    ex = x + timedelta(minutes=10)
+    if row is not None:
+        row.hashed = hashed
+        row.expires_at = ex
+        row.attempts = 0
     else:
         db.add(ResetPassword(user_id=check.id, hashed=hashed, expires_at=ex, attempts=0))
-            
-            # expires = x + timedelta(minutes=10)
-            # row = ResetPassword(user_id=check.id)
     try:
         db.commit()
     except IntegrityError:
@@ -693,23 +704,39 @@ def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = F
 
     unique_filename = f"{uuid4().hex}{ext}"
     file_path = UPLOAD_AVATAR / unique_filename
-    file_path.write_bytes(data)
 
-    old_avatar = current_user.avatar_url
-    current_user.avatar_url = f"/uploads/avatars/{unique_filename}"
+    locked_user = db.execute(
+        select(User)
+        .where(User.id == current_user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()
+
+    try:
+        file_path.write_bytes(data)
+    except OSError:
+        file_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="Could not save avatar")
+
+    old_avatar = locked_user.avatar_url
+    new_avatar_url = f"/uploads/avatars/{unique_filename}"
+    locked_user.avatar_url = new_avatar_url
     try:
         db.commit()
-        db.refresh(current_user)
+        db.refresh(locked_user)
     except Exception:
         db.rollback()
         file_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail="Could not save avatar")
 
-    if old_avatar:
-        (UPLOAD_AVATAR / Path(old_avatar).name).unlink(missing_ok=True)
+    if old_avatar and old_avatar != new_avatar_url:
+        try:
+            (UPLOAD_AVATAR / Path(old_avatar).name).unlink(missing_ok=True)
+        except OSError as e:
+            logger.warning("Could not delete old avatar file: %s", type(e).__name__)
 
-    notify_in_background(db, background, current_user.id, "You updated your profile picture")
-    return {"avatar_url": current_user.avatar_url, "size": len(data)}
+    notify_in_background(db, background, locked_user.id, "You updated your profile picture")
+    return {"avatar_url": locked_user.avatar_url, "size": len(data)}
 
 
 @router.get("/users/{username}")
@@ -750,16 +777,32 @@ def setup_2fa(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.totp_enabled:
+    locked_user = db.execute(
+        select(User)
+        .where(User.id == current_user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()
+    if locked_user.totp_enabled:
         raise HTTPException(status_code=400, detail="Two-factor authentication is already enabled")
 
+    if locked_user.totp_secret:
+        existing_secret = decrypt_totp_secret(locked_user.totp_secret)
+        if existing_secret:
+            otpauth_uri = build_otpauth_uri(existing_secret, locked_user.email)
+            return {
+                "secret": existing_secret,
+                "otpauth_uri": otpauth_uri,
+                "qr_data_uri": build_qr_data_uri(otpauth_uri),
+            }
+
     secret = generate_totp_secret()
-    current_user.totp_secret = encrypt_totp_secret(secret)
-    current_user.totp_enabled = False
-    current_user.totp_last_used_step = None
+    locked_user.totp_secret = encrypt_totp_secret(secret)
+    locked_user.totp_enabled = False
+    locked_user.totp_last_used_step = None
     db.commit()
 
-    otpauth_uri = build_otpauth_uri(secret, current_user.email)
+    otpauth_uri = build_otpauth_uri(secret, locked_user.email)
     return {
         "secret": secret,
         "otpauth_uri": otpauth_uri,

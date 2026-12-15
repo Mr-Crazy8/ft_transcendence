@@ -152,16 +152,18 @@ class SelfNotificationTests(unittest.TestCase):
 
     # --- likes --------------------------------------------------------------
 
-    def test_unlike_notifies_post_author(self):
+    def test_unlike_does_not_notify_and_like_loop_does_not_spam(self):
         post = Post(content="Bob's post", author_id=self.bob.id)
         self.db.add(post)
         self.db.commit()
         self.db.refresh(post)
         self.client.post(f"/posts/{post.id}/like")
         self.client.post(f"/posts/{post.id}/like")
+        self.client.post(f"/posts/{post.id}/like")
+        self.client.post(f"/posts/{post.id}/like")
         self.assertEqual(
             self._notifications_for(self.bob),
-            ["alice liked your post", "alice unliked your post"],
+            ["alice liked your post"],
         )
 
     # --- conversations ------------------------------------------------------

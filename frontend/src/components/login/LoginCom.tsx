@@ -210,7 +210,7 @@ export default function LoginCom() {
             type="password"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            placeholder="Enter your password"
+            placeholder={t('Enter your password')}
             autoComplete="current-password"
             required
             minLength={8}

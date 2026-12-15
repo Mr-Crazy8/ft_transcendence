@@ -59,6 +59,7 @@ export default function AccountSection({
 }: Props) {
   const { t } = useI18n()
   const [showNewPassword, setShowNewPassword] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const initials = user.username.substring(0, 2).toUpperCase()
 
@@ -68,8 +69,13 @@ export default function AccountSection({
       <div className="pb-4 border-b border-border-subtle">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full bg-bg-elevated border border-border-subtle flex items-center justify-center text-lg font-normal text-text-primary overflow-hidden shrink-0">
-            {user.avatar_url ? (
-              <img src={user.avatar_url} alt={user.username} className="w-full h-full object-cover" />
+            {user.avatar_url && failedAvatarUrl !== user.avatar_url ? (
+              <img
+                src={user.avatar_url}
+                alt={user.username}
+                onError={() => setFailedAvatarUrl(user.avatar_url)}
+                className="w-full h-full object-cover"
+              />
             ) : (
               initials
             )}
