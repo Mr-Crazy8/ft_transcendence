@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import User
 from datetime import datetime, timezone
-from modules.chat.service import create_notifications, notify_user, push_notifications,notify_users
+from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.friends.service import accepted_friend_ids, list_friends
 from modules.interview.verification import is_user_verified
 from validation import MAX_OFFSET, PositiveId
@@ -65,13 +65,13 @@ def _comment_audience(db: Session, comment: Comment, actor_id: int) -> tuple[lis
 
 @router.post("", response_model=PostResponse, status_code=201)
 @limiter.limit("10/minute")
-async def create_post(request: Request, payload: PostContent, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def create_post(request: Request, background: BackgroundTasks, payload: PostContent, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = Post(content=payload.content.strip(), author_id=current_user.id)
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
-    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} created a new post")
+    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} created a new post")
     return serialize_post(db, post)
 
 @router.get("", response_model=list[PostResponse])
@@ -117,7 +117,7 @@ def list_own_posts(
 
 @router.delete("/{post_id}", status_code=204)
 @limiter.limit("20/minute")
-async def delete_posts(request: Request, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def delete_posts(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     # pass
     post = db.get(Post, post_id)
     if post is None:
@@ -126,11 +126,11 @@ async def delete_posts(request: Request, post_id: PositiveId, current_user: User
         raise HTTPException(status_code=403, detail="You can't delete this post")
     db.delete(post)
     db.commit()
-    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} deleted a post")
+    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} deleted a post")
 
 @router.patch("/{post_id}", response_model=PostResponse)
 @limiter.limit("20/minute")
-async def edit_post(request: Request, payload: PostContent, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def edit_post(request: Request, background: BackgroundTasks, payload: PostContent, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -147,7 +147,7 @@ async def edit_post(request: Request, payload: PostContent, post_id: PositiveId,
     post.edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
-    await notify_users(db, accepted_friend_ids(db, current_user.id), f"{current_user.username} updated a post")
+    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
     return serialize_post(db, post)
 
 
@@ -161,7 +161,7 @@ def like_status(post_id: PositiveId, current_user: User = Depends(get_current_us
 
 @router.post("/{post_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
-async def toggle_like(request: Request, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def toggle_like(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -181,9 +181,9 @@ async def toggle_like(request: Request, post_id: PositiveId, current_user: User 
         db.commit()
         liked = False
         if post.author_id != current_user.id:
-            await notify_user(db, post.author_id, f"{current_user.username} unliked your post")
-    if liked and post.author_id != current_user.id:
-        await notify_user(db, post.author_id, f"{current_user.username} liked your post")
+            notify_in_background(db, background, post.author_id, f"{current_user.username} unliked your post")
+    if inserted and post.author_id != current_user.id:
+        notify_in_background(db, background, post.author_id, f"{current_user.username} liked your post")
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": liked, "like_count": count}
 
@@ -216,7 +216,7 @@ def list_comm(post_id: PositiveId, current_user: User | None = Depends(get_optio
 
 @router.post("/{post_id}/comments", response_model=CommentResponse, status_code=201)
 @limiter.limit("30/minute")
-async def creat_comm(request: Request, payload: CommentCreate, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def creat_comm(request: Request, background: BackgroundTasks, payload: CommentCreate, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -236,9 +236,9 @@ async def creat_comm(request: Request, payload: CommentCreate, post_id: Positive
     db.refresh(comment, attribute_names=["author"])
     if parent is not None:
         if parent.author_id != current_user.id:
-            await notify_user(db, parent.author_id, f"{current_user.username} replied to your comment")
+            notify_in_background(db, background, parent.author_id, f"{current_user.username} replied to your comment")
     elif post.author_id != current_user.id:
-        await notify_user(db, post.author_id, f"{current_user.username} commented on your post")
+        notify_in_background(db, background, post.author_id, f"{current_user.username} commented on your post")
     return serialize_comment(db, comment)
 
 
@@ -284,7 +284,7 @@ def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId,
 
 @router.post("/{post_id}/comments/{comment_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
-async def toggle_comment_like(request: Request, post_id: PositiveId, comment_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
+def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: PositiveId, comment_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if comment is None or comment.post_id != post_id:
         raise HTTPException(status_code=404, detail="Comment not found")
@@ -304,9 +304,9 @@ async def toggle_comment_like(request: Request, post_id: PositiveId, comment_id:
         db.commit()
         liked = False
         if comment.author_id != current_user.id:
-            await notify_user(db, comment.author_id, f"{current_user.username} unliked your comment")
+            notify_in_background(db, background, comment.author_id, f"{current_user.username} unliked your comment")
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
     if inserted and comment.author_id != current_user.id:
-        await notify_user(db, comment.author_id, f"{current_user.username} liked your comment")
+        notify_in_background(db, background, comment.author_id, f"{current_user.username} liked your comment")
     return {"liked": liked, "like_count": count}

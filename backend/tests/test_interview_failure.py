@@ -137,13 +137,27 @@ class InterviewFailureFlowTests(unittest.TestCase):
         t0 = datetime(2026, 12, 4, 12, 0, 0, tzinfo=timezone.utc)
         record_failure(self.db, self.user.id, score=35, feedback=["Point A"], now=t0)
 
-        passed = record_pass(self.db, self.user.id)
+        passed = record_pass(self.db, self.user.id, expertise="Product & Design")
+        self.assertEqual(passed.expertise, "product")
         self.assertEqual(passed.interview_status, "passed")
         self.assertEqual(passed.interview_fail_count, 0)
         self.assertIsNone(passed.interview_retry_after)
         self.assertIsNone(passed.interview_last_score)
         self.assertIsNone(passed.interview_last_feedback)
         self.assertEqual(require_not_failed(passed), passed)
+
+    def test_failed_grade_preserves_expertise_and_records_reason(self):
+        session = interview_service.save_session_questions(
+            self.db, self.user, "Product & Design", ["Q1", "Q2", "Q3"]
+        )
+        self.assertEqual(self.user.expertise, "engineering")
+        with patch.object(interview_service, "evaluate_answers", return_value=False):
+            for question in session.questions:
+                interview_service.submit_answer(self.db, self.user.id, session.id, question.id, "answer")
+        self.db.refresh(self.user)
+        self.assertEqual(self.user.expertise, "engineering")
+        self.assertEqual(self.user.interview_status, "failed")
+        self.assertTrue(get_interview_status(self.user)["reason"])
 
     def test_third_answer_completes_practice_interview(self):
         session = InterviewSession(user_id=self.user.id, field="Engineering", status="in_progress")
