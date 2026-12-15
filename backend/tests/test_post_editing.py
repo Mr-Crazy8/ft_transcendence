@@ -1,15 +1,14 @@
-import asyncio
 import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from fastapi import HTTPException, Request  # noqa: E402
+from fastapi import BackgroundTasks, HTTPException, Request  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
@@ -76,6 +75,7 @@ class PostEditingTests(unittest.TestCase):
         self.db.add(self.post)
         self.db.commit()
         self.db.refresh(self.post)
+        self.background = BackgroundTasks()
 
     def tearDown(self):
         self.db.close()
@@ -84,37 +84,35 @@ class PostEditingTests(unittest.TestCase):
     def test_owner_can_edit_post_and_notifies_friends(self):
         with (
             patch("modules.posts.router.accepted_friend_ids", return_value=[self.other.id]),
-            patch("modules.posts.router.notify_users", new_callable=AsyncMock) as mock_notify,
+            patch("modules.posts.router.notify_in_background") as mock_notify,
         ):
-            updated = asyncio.run(
-                edit_post(
-                    request=_make_request(f"/posts/{self.post.id}"),
-                    payload=post_content(content="Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2"),
-                    post_id=self.post.id,
-                    current_user=self.owner,
-                    db=self.db,
-                )
+            updated = edit_post(
+                request=_make_request(f"/posts/{self.post.id}"),
+                background=self.background,
+                payload=post_content(content="Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2"),
+                post_id=self.post.id,
+                current_user=self.owner,
+                db=self.db,
             )
 
         self.assertEqual(updated.content, "Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2")
         self.assertIsNotNone(updated.edited_at)
-        mock_notify.assert_awaited_once_with(
-            self.db, [self.other.id], f"{self.owner.username} updated a post"
+        mock_notify.assert_called_once_with(
+            self.db, self.background, [self.other.id], f"{self.owner.username} updated a post"
         )
 
     def test_noop_edit_skips_edited_at_and_notifications(self):
         with (
             patch("modules.posts.router.accepted_friend_ids", return_value=[self.other.id]),
-            patch("modules.posts.router.notify_users", new_callable=AsyncMock) as mock_notify,
+            patch("modules.posts.router.notify_in_background") as mock_notify,
         ):
-            updated = asyncio.run(
-                edit_post(
-                    request=_make_request(f"/posts/{self.post.id}"),
-                    payload=post_content(content="  Original Title\n\nOriginal paragraph body.  "),
-                    post_id=self.post.id,
-                    current_user=self.owner,
-                    db=self.db,
-                )
+            updated = edit_post(
+                request=_make_request(f"/posts/{self.post.id}"),
+                background=self.background,
+                payload=post_content(content="  Original Title\n\nOriginal paragraph body.  "),
+                post_id=self.post.id,
+                current_user=self.owner,
+                db=self.db,
             )
 
         self.assertEqual(updated.content, "Original Title\n\nOriginal paragraph body.")
@@ -123,27 +121,25 @@ class PostEditingTests(unittest.TestCase):
 
     def test_non_owner_cannot_edit_post(self):
         with self.assertRaises(HTTPException) as ctx:
-            asyncio.run(
-                edit_post(
-                    request=_make_request(f"/posts/{self.post.id}"),
-                    payload=post_content(content="Hacked content that is long enough"),
-                    post_id=self.post.id,
-                    current_user=self.other,
-                    db=self.db,
-                )
+            edit_post(
+                request=_make_request(f"/posts/{self.post.id}"),
+                background=self.background,
+                payload=post_content(content="Hacked content that is long enough"),
+                post_id=self.post.id,
+                current_user=self.other,
+                db=self.db,
             )
         self.assertEqual(ctx.exception.status_code, 403)
 
     def test_missing_post_returns_404(self):
         with self.assertRaises(HTTPException) as ctx:
-            asyncio.run(
-                edit_post(
-                    request=_make_request("/posts/99999"),
-                    payload=post_content(content="Valid content for missing post"),
-                    post_id=99999,
-                    current_user=self.owner,
-                    db=self.db,
-                )
+            edit_post(
+                request=_make_request("/posts/99999"),
+                background=self.background,
+                payload=post_content(content="Valid content for missing post"),
+                post_id=99999,
+                current_user=self.owner,
+                db=self.db,
             )
         self.assertEqual(ctx.exception.status_code, 404)
 
