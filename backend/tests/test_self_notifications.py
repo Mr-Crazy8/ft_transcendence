@@ -127,14 +127,14 @@ class SelfNotificationTests(unittest.TestCase):
     # --- profile ------------------------------------------------------------
 
     def test_username_change_notifies_self_only_when_changed(self):
-        with patch.object(auth_module, "has_passed_interview", return_value=True):
+        with patch.object(auth_module, "is_user_verified", return_value=True):
             self.assertEqual(self.client.patch("/auth/me", json={"username": "alice"}).status_code, 200)
             self.assertEqual(self.client.patch("/auth/me", json={"username": "alice2"}).status_code, 200)
         self.assertEqual(self._notifications_for(self.alice), ["You changed your username: alice2"])
         self.assertEqual(self._notifications_for(self.bob), [])
 
     def test_bio_update_notifies_self(self):
-        with patch.object(auth_module, "has_passed_interview", return_value=True):
+        with patch.object(auth_module, "is_user_verified", return_value=True):
             self.assertEqual(self.client.patch("/auth/me/bio", json={"bio": "hello"}).status_code, 200)
         self.assertEqual(self._notifications_for(self.alice), ["You updated your bio"])
         self.assertEqual(self.emit.await_args.kwargs["to"], f"user_{self.alice.id}")

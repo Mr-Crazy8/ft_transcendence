@@ -23,7 +23,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded bg-bg-elevated px-1.5 py-0.5 font-mono text-[0.9em] text-brand"
+          className="rounded bg-bg-elevated px-1.5 py-0.5 font-mono text-[0.9em] text-brand break-all"
         >
           {part.slice(1, -1)}
         </code>
@@ -37,7 +37,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
           href={linkMatch[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-brand underline underline-offset-2 hover:text-text-primary"
+          className="text-brand underline underline-offset-2 hover:text-text-primary break-words [overflow-wrap:anywhere]"
         >
           {linkMatch[1]}
         </a>

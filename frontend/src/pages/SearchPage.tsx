@@ -174,7 +174,7 @@ export default function SearchPage() {
                 <>
                     {/* Tabs */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
-                        <div className="flex items-center gap-2" role="tablist" aria-label={t('Search categories')}>
+                        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t('Search categories')}>
                             {(
                                 [
                                     { id: 'all', label: t('All'), count: result ? result.total_posts + result.total_users : null },
@@ -224,12 +224,12 @@ export default function SearchPage() {
                     <div className="flex flex-wrap items-center gap-3 bg-bg-surface border border-border-subtle rounded-xl p-3.5">
                         {type !== 'users' && (
                             <>
-                                <label className="flex items-center gap-2 text-xs text-text-secondary">
-                                    <span>{t('Sort by')}</span>
+                                <label className="flex items-center gap-2 max-w-full min-w-0 text-xs text-text-secondary">
+                                    <span className="shrink-0">{t('Sort by')}</span>
                                     <select
                                         value={sort}
                                         onChange={(e) => updateParams({ sort: e.target.value })}
-                                        className="bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
+                                        className="min-w-0 max-w-full bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
                                     >
                                         <option value="relevance">{t('Relevance')}</option>
                                         <option value="recent">{t('Most recent')}</option>
@@ -237,12 +237,12 @@ export default function SearchPage() {
                                     </select>
                                 </label>
 
-                                <label className="flex items-center gap-2 text-xs text-text-secondary">
-                                    <span>{t('Date')}</span>
+                                <label className="flex items-center gap-2 max-w-full min-w-0 text-xs text-text-secondary">
+                                    <span className="shrink-0">{t('Date')}</span>
                                     <select
                                         value={dateRange}
                                         onChange={(e) => updateParams({ date_range: e.target.value })}
-                                        className="bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
+                                        className="min-w-0 max-w-full bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
                                     >
                                         <option value="all">{t('Any time')}</option>
                                         <option value="24h">{t('Past 24 hours')}</option>
@@ -253,12 +253,12 @@ export default function SearchPage() {
                             </>
                         )}
 
-                        <label className="flex items-center gap-2 text-xs text-text-secondary">
-                            <span>{t('Expertise')}</span>
+                        <label className="flex items-center gap-2 max-w-full min-w-0 text-xs text-text-secondary">
+                            <span className="shrink-0">{t('Expertise')}</span>
                             <select
                                 value={expertise}
                                 onChange={(e) => updateParams({ expertise: e.target.value || null })}
-                                className="bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
+                                className="min-w-0 max-w-full bg-bg-elevated border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand"
                             >
                                 <option value="">{t('All expertise')}</option>
                                 {Object.entries(EXPERTISE_LABELS).map(([key, label]) => (

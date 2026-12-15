@@ -46,14 +46,16 @@ from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from modules.interview.verification import has_passed_interview
+from modules.interview.verification import is_user_verified
 from rate_limit import limiter
 from io import BytesIO
+import logging
 import re
 from modules.auth.models import user, ResetPassword, AccountDeletionCode, UserSession
 from modules.auth.session import delete_session, get_current_user, get_optional_user, start_session, rotate_session, revoke_all_sessions
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 MAX_PIXELS = 25_000_000
@@ -241,7 +243,7 @@ def me(current_user: user = Depends(get_current_user), db: Session = Depends(get
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
         **serialize_user_interview_fields(current_user),
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 
@@ -254,7 +256,7 @@ def send_delete_code_safely(email: str, code: str) -> None:
     try:
         send_delete_code_email(email, code)
     except Exception as e:
-        print(f"[WARN] delete verification mail send failed for {email}: {e}")
+        logger.warning("Delete verification mail send failed: %s", type(e).__name__)
 
 
 @router.post("/delete/send-code", status_code=200)
@@ -369,7 +371,7 @@ async def delete(
         try:
             avatar_file.unlink(missing_ok=True)
         except OSError as e:
-            print(f"[WARN] could not delete avatar {avatar_file}: {e}")
+            logger.warning("Could not delete avatar file: %s", type(e).__name__)
     # The account's own notifications are gone with it (ON DELETE CASCADE), so the
     # deletion event goes to the people who could see the account: its friends.
     payloads = create_notifications(db, sorted(friend_ids), f"{deleted_username} deleted their account")
@@ -409,7 +411,7 @@ def send_code_safely(email: str, code: str) -> None:
     try:
         mail_sender(email, code)
     except Exception as e:
-        print(f"[WARN] mail send failed for {email}: {e}")
+        logger.warning("Password reset mail send failed: %s", type(e).__name__)
 
 
 @router.post("/send-password", status_code=200)
@@ -507,7 +509,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         if not info.get("email_verified"):
             return oauth_fail("email_not_verified")
     except Exception as e:
-        print(f"[WARN] G OAUTH failed this is why : {e}")
+        logger.warning("Google OAuth callback failed: %s", type(e).__name__)
         return oauth_fail("oauth_failed")
     search = db.execute(select(user).where(user.google_id == info["google_id"])).scalar_one_or_none()
     if search:
@@ -590,14 +592,14 @@ def update_my_username(request: Request, data: update_username, background: Back
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
 def update_my_bio(request: Request, data: update_bio, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not has_passed_interview(db, current_user.id):
+    if not is_user_verified(current_user):
         raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
     try:
@@ -616,7 +618,7 @@ def update_my_bio(request: Request, data: update_bio, background: BackgroundTask
         "bio": current_user.bio,
         "totp_enabled": bool(current_user.totp_enabled),
         "has_password": current_user.google_id is None,
-        "interview_passed": has_passed_interview(db, current_user.id),
+        "interview_passed": is_user_verified(current_user),
     }
 
 @router.post("/change-password", status_code=200)

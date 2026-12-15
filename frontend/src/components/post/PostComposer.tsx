@@ -344,25 +344,25 @@ export default function PostComposer({
           </div>
         ) : (
           <div className="space-y-6">
-            <article className="prose dark:prose-invert max-w-none">
-              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6">
+            <article className="prose dark:prose-invert max-w-none break-words [overflow-wrap:anywhere]">
+              <h1 className="font-[Newsreader,Georgia,serif] text-3xl sm:text-4xl font-normal leading-tight tracking-tight text-text-primary mb-6 break-words [overflow-wrap:anywhere]">
                 {title || t("Untitled post")}
               </h1>
               <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
                 {blocks.map((block, index) => (
                   <div key={index}>
                     {block.type === "paragraph" && (
-                      <p className="whitespace-pre-line text-[17px] text-text-primary leading-[1.8] font-normal">
+                      <p className="whitespace-pre-line text-base sm:text-[17px] text-text-primary leading-[1.8] font-normal break-words [overflow-wrap:anywhere]">
                         {renderInlineMarkdown(block.text)}
                       </p>
                     )}
                     {block.type === "heading" && (
-                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-[25px] font-normal tracking-tight text-text-primary">
+                      <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-xl sm:text-[25px] font-normal tracking-tight text-text-primary break-words [overflow-wrap:anywhere]">
                         {renderInlineMarkdown(block.text)}
                       </h2>
                     )}
                     {block.type === "quote" && (
-                      <blockquote className="mt-4 border-s-2 border-[#5d55fa] ps-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line">
+                      <blockquote className="mt-4 border-s-2 border-[#5d55fa] ps-4 sm:ps-5 italic font-normal text-text-light leading-[1.8] whitespace-pre-line break-words [overflow-wrap:anywhere]">
                         {renderInlineMarkdown(block.text)}
                       </blockquote>
                     )}

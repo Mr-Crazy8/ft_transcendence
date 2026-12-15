@@ -355,9 +355,15 @@ export default function MessagesPage() {
     )
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-4rem)] overflow-hidden -mx-4 sm:-mx-6">
+        <div
+            className={`flex flex-col lg:flex-row overflow-hidden -mx-4 sm:-mx-6 ${
+                isFailed
+                    ? 'h-[calc(100dvh-12rem)] md:h-[calc(100dvh-7.5rem)]'
+                    : 'h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-4rem)]'
+            }`}
+        >
             <div
-                className={`${selectedConversationId ? 'hidden md:block' : 'flex-1 md:flex-none'} w-full md:w-80 h-full overflow-y-auto shrink-0 min-h-0 border-b md:border-b-0 md:border-e border-border-subtle`}
+                className={`${selectedConversationId ? 'hidden lg:block' : 'flex-1 lg:flex-none'} w-full lg:w-72 xl:w-80 h-full overflow-y-auto shrink-0 min-h-0 border-b lg:border-b-0 lg:border-e border-border-subtle`}
             >
                 <ConversationListPane
                     conversations={conversations}
@@ -370,7 +376,7 @@ export default function MessagesPage() {
                 />
             </div>
             <div
-                className={`${selectedConversationId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 flex-col h-full bg-bg-surface`}
+                className={`${selectedConversationId ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 min-h-0 flex-col h-full bg-bg-surface`}
             >
                 <div className="p-4 shrink-0 border-b border-border-subtle bg-bg-elevated flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
@@ -378,7 +384,7 @@ export default function MessagesPage() {
                             type="button"
                             onClick={() => setPickedConversation({ from: urlConversationId, id: null })}
                             aria-label={t('Back to conversations')}
-                            className="md:hidden p-1.5 -ms-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer"
+                            className="lg:hidden p-1.5 -ms-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer"
                         >
                             <svg className="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />

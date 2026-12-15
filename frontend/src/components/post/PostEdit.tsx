@@ -159,7 +159,7 @@ export default function CreatePostEditor({
                 tabIndex={-1}
                 onClick={() => onRemoveBlock(index)}
                 aria-label={t("Remove block")}
-                className="opacity-0 group-hover:opacity-100 text-xs text-[#717688] hover:text-[#EF4444] transition-opacity pt-2 px-1"
+                className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 text-sm text-[#717688] hover:text-[#EF4444] transition-opacity p-1.5 shrink-0 cursor-pointer"
               >
                 ×
               </button>

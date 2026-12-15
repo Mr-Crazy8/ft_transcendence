@@ -258,7 +258,7 @@ export default function InterviewPage() {
                 setDraftAnswer('')
                 setGrade(result.passed)
                 setGradeMessage(result.message)
-                setError(result.passed === null ? result.message : null)
+                setError(result.passed === null ? t(result.message) : null)
                 return
             }
 
@@ -454,8 +454,8 @@ export default function InterviewPage() {
             )}
 
             <div className="space-y-6">
-                <div className="bg-bg-elevated border border-border-subtle rounded-lg p-6">
-                    <p className="text-lg leading-relaxed text-text-primary">
+                <div className="bg-bg-elevated border border-border-subtle rounded-lg p-4 sm:p-6">
+                    <p className="text-base sm:text-lg leading-relaxed text-text-primary break-words [overflow-wrap:anywhere]">
                         {currentQuestion.question_text}
                     </p>
                 </div>
@@ -474,7 +474,7 @@ export default function InterviewPage() {
                         rows={6}
                     />
                 </div>
-                <div className="flex justify-between pt-4 border-t border-border-subtle">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border-subtle">
                     {currentStep > 0 ? (
                         <Button type="button" variant="ghost" onClick={handleBack} disabled={submitting}>
                             {t('Back')}

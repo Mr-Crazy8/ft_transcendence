@@ -186,17 +186,17 @@ export function FriendsPage()
                                 {sentRequests.map((request) => (
                                     <div
                                         key={request.id}
-                                        className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-surface px-5 py-3.5"
+                                        className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-4 sm:px-5 py-3.5"
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 min-w-0 flex-1">
                                             <div
                                                 aria-hidden="true"
                                                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-xs font-medium text-text-primary"
                                             >
                                                 {request.other_user.username.slice(0, 2).toUpperCase()}
                                             </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-text-primary">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium text-text-primary truncate">
                                                     {request.other_user.username}
                                                 </p>
                                                 <p className="text-[11px] text-zinc-500">{t("Pending response")}</p>
@@ -205,7 +205,7 @@ export function FriendsPage()
                                         <button
                                             type="button"
                                             onClick={() => handleCancelRequest(request.id)}
-                                            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-light transition-colors hover:bg-bg-elevated hover:text-text-primary"
+                                            className="shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-text-light transition-colors hover:bg-bg-elevated hover:text-text-primary"
                                         >
                                             {t("Cancel")}
                                         </button>

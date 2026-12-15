@@ -289,6 +289,33 @@ class PublicApiTests(unittest.TestCase):
             403,
         )
 
+    def test_last_used_at_throttled_to_once_per_minute(self):
+        created = self._create_key_for(self.alice, name="throttled")
+        headers = {"X-API-Key": created["api_key"]}
+        t0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+
+        with patch("modules.public_api.dependencies.datetime") as mock_dt:
+            mock_dt.now.return_value = t0
+            self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
+            self.db.expire_all()
+            first_used = self.db.get(ApiKey, created["id"]).last_used_at
+            self.assertEqual(first_used.replace(tzinfo=timezone.utc), t0)
+
+            # Within 1 minute: last_used_at should not be updated
+            mock_dt.now.return_value = t0 + timedelta(seconds=30)
+            self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
+            self.db.expire_all()
+            second_used = self.db.get(ApiKey, created["id"]).last_used_at
+            self.assertEqual(second_used.replace(tzinfo=timezone.utc), t0)
+
+            # After 1 minute: last_used_at should be updated
+            t2 = t0 + timedelta(minutes=1)
+            mock_dt.now.return_value = t2
+            self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
+            self.db.expire_all()
+            third_used = self.db.get(ApiKey, created["id"]).last_used_at
+            self.assertEqual(third_used.replace(tzinfo=timezone.utc), t2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -125,8 +125,8 @@ export default function DiscussionSection({
             className="mx-auto max-w-3xl space-y-8 text-text-primary"
         >
             {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
                     <h3 id="discussion-heading" className="text-lg font-medium text-text-primary">
                         {t('Discussion')}
                     </h3>
