@@ -1,11 +1,14 @@
 # import os
 import json
+import logging
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 from fastapi import HTTPException
 from l_env import ACCOUNT_ID, TOKEN
 from collections.abc import AsyncIterator
 import httpx
+
+logger = logging.getLogger(__name__)
 
 def _validate_questions(raw) -> list[str]:
     if not isinstance(raw, list):
@@ -157,7 +160,7 @@ def evaluate_answers(field: str, qa_pairs: list[tuple[str, str]]) -> bool:
     except (TimeoutError, URLError) as exc:
         raise HTTPException(status_code=503, detail="Answer evaluation is unavailable, please try again.") from exc
     except (KeyError, TypeError, ValueError) as exc:
-        print(f"[AI evaluation error] {exc!r} | payload={locals().get('payload')!r}")
+        logger.warning("AI evaluation returned an invalid response: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The AI provider returned an invalid evaluation.") from exc
 
 async def stream_question_text(

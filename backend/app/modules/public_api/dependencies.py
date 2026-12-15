@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import Depends, Header, HTTPException, Request, status
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -14,6 +14,7 @@ from modules.public_api.models import ApiKey
 
 
 MAX_API_KEYS_PER_USER = 5
+LAST_USED_UPDATE_INTERVAL = timedelta(minutes=1)
 
 
 def hash_api_key(raw_key: str) -> str:
@@ -109,8 +110,12 @@ def get_api_key_user(
             detail="API key owner not found",
         )
 
-    api_key_row.last_used_at = now
-    db.commit()
+    if (
+        api_key_row.last_used_at is None
+        or now - _ensure_utc(api_key_row.last_used_at) >= LAST_USED_UPDATE_INTERVAL
+    ):
+        api_key_row.last_used_at = now
+        db.commit()
     return owner
 
 
