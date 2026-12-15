@@ -97,9 +97,12 @@ class PostEditingTests(unittest.TestCase):
 
         self.assertEqual(updated.content, "Updated Title\n\n## Section\n\n> Quote line 1\n> Quote line 2")
         self.assertIsNotNone(updated.edited_at)
-        mock_notify.assert_called_once_with(
+        # Friends hear about the edit, and the author gets their own "You edited your post".
+        self.assertEqual(mock_notify.call_count, 2)
+        mock_notify.assert_any_call(
             self.db, self.background, [self.other.id], f"{self.owner.username} updated a post"
         )
+        mock_notify.assert_any_call(self.db, self.background, self.owner.id, "You edited your post")
 
     def test_noop_edit_skips_edited_at_and_notifications(self):
         with (

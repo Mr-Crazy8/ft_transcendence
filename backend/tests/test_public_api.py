@@ -256,10 +256,16 @@ class PublicApiTests(unittest.TestCase):
             ["alice created a new post", "alice updated a post", "alice deleted a post"],
         )
         self.assertEqual(self._notifications_for(carol), [])
-        # Alice only has her own account event (API key created); no post notifications.
-        self.assertEqual(self._notifications_for(self.alice), ["You created an API key: alice-key"])
-        self.assertEqual(emit.await_count, 3)
-        self.assertEqual(emit.await_args.kwargs["to"], f"user_{self.bob.id}")
+        # Alice gets her own events: API key created, then one per post action (never the friend text).
+        self.assertEqual(
+            self._notifications_for(self.alice),
+            ["You created an API key: alice-key", "You published a post", "You edited your post", "You deleted your post"],
+        )
+        # 3 pushes to Bob + 3 to Alice.
+        self.assertEqual(emit.await_count, 6)
+        pushed_to = [c.kwargs["to"] for c in emit.await_args_list]
+        self.assertEqual(pushed_to.count(f"user_{self.bob.id}"), 3)
+        self.assertEqual(pushed_to.count(f"user_{self.alice.id}"), 3)
 
     def test_expired_key_and_failed_interview_guard(self):
         created = self._create_key_for(self.alice, name="expiring")

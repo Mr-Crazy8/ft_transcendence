@@ -129,9 +129,11 @@ def _get_post_or_404(db: Session, post_id: int) -> Post:
     return post
 
 
-def _notify_friends(db: Session, background: BackgroundTasks, author: user, content: str) -> None:
-    """Same friend notifications as the REST /posts routes: save in one commit, push after the response."""
-    payloads = create_notifications(db, accepted_friend_ids(db, author.id), content)
+def _notify_post_change(db: Session, background: BackgroundTasks, author: user, friends_text: str, self_text: str) -> None:
+    """Same notifications as the REST /posts routes: the author's friends get `friends_text`,
+    the author gets `self_text`. Saved now, pushed after the response."""
+    payloads = create_notifications(db, accepted_friend_ids(db, author.id), friends_text)
+    payloads += create_notifications(db, [author.id], self_text)
     background.add_task(push_notifications, payloads)
 
 
@@ -201,7 +203,7 @@ def api_create_post(
     db.add(post)
     db.commit()
     db.refresh(post)
-    _notify_friends(db, background, api_user, f"{api_user.username} created a new post")
+    _notify_post_change(db, background, api_user, f"{api_user.username} created a new post", "You published a post")
     return post
 
 
@@ -228,7 +230,7 @@ def api_update_post(
     db.commit()
     db.refresh(post)
     if changed:
-        _notify_friends(db, background, api_user, f"{api_user.username} updated a post")
+        _notify_post_change(db, background, api_user, f"{api_user.username} updated a post", "You edited your post")
     return post
 
 
@@ -250,4 +252,4 @@ def api_delete_post(
     _require_post_owner(post, api_user, "delete")
     db.delete(post)
     db.commit()
-    _notify_friends(db, background, api_user, f"{api_user.username} deleted a post")
+    _notify_post_change(db, background, api_user, f"{api_user.username} deleted a post", "You deleted your post")

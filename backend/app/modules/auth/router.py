@@ -389,6 +389,7 @@ def reset_password(request: Request,data: reset, background: BackgroundTasks, db
     revoke_all_sessions(db, found.id)
     db.delete(row)
     db.commit()
+    notify_in_background(db, background, found.id, "You reset your password")
     background.add_task(revoke_user_sockets, found.id)
     return True
     # pass

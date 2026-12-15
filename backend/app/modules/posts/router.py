@@ -40,21 +40,43 @@ def serialize_comment(db: Session, comment: Comment) -> comment_res:
     return response
 
 
-def _comment_audience(db: Session, comment: Comment, actor_id: int) -> tuple[list[int], bool]:
-    """Who hears about changes to a comment: the parent comment's author for a reply,
-    otherwise the post's author (same rule as creating it). Never the actor."""
+def _comment_audience(db: Session, comment: Comment, actor_id: int) -> tuple[list[int], list[int], bool]:
+    """Who hears about a comment (same rule for create, edit and delete).
+
+    Returns (direct, post_owner, is_reply):
+    - direct: the parent comment's author for a reply, otherwise the post's author.
+    - post_owner: for a reply only, the post's author, so they hear about replies on
+      their post too. Left empty when they are already in `direct` (no duplicate).
+    The actor is never in either list: they get their own "You ..." notification.
+    """
+    post = db.get(Post, comment.post_id)
+    post_author_id = post.author_id if post is not None else None
     if comment.parent_id is not None:
         parent = db.get(Comment, comment.parent_id)
-        recipient = parent.author_id if parent is not None else None
+        direct_id = parent.author_id if parent is not None else None
         is_reply = True
     else:
-        post = db.get(Post, comment.post_id)
-        recipient = post.author_id if post is not None else None
+        direct_id = post_author_id
         is_reply = False
-    if recipient is None or recipient == actor_id:
-        return [], is_reply
-    return [recipient], is_reply
-    
+    direct = [direct_id] if direct_id is not None and direct_id != actor_id else []
+    post_owner = []
+    if is_reply and post_author_id is not None and post_author_id != actor_id and post_author_id not in direct:
+        post_owner = [post_author_id]
+    return direct, post_owner, is_reply
+
+
+def _notify_comment_change(db: Session, background: BackgroundTasks, actor: user, audience: tuple[list[int], list[int], bool], verb: str) -> None:
+    """Notify everyone a comment edit/delete concerns, each person once. `verb` is "edited" or "deleted".
+
+    `audience` comes from _comment_audience; for a delete, compute it before db.delete().
+    """
+    direct, post_owner, is_reply = audience
+    what = "their reply to your comment" if is_reply else "their comment on your post"
+    payloads = create_notifications(db, direct, f"{actor.username} {verb} {what}")
+    payloads += create_notifications(db, post_owner, f"{actor.username} {verb} their reply on your post")
+    payloads += create_notifications(db, [actor.id], f"You {verb} your {'reply' if is_reply else 'comment'}")
+    background.add_task(push_notifications, payloads)
+
 
 @router.post("", response_model=post_response, status_code=201)
 @limiter.limit("10/minute")
@@ -65,6 +87,7 @@ def create_post(request: Request, background: BackgroundTasks, payload: post_con
     db.commit()
     db.refresh(post, attribute_names=["author"])
     notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} created a new post")
+    notify_in_background(db, background, current_user.id, "You published a post")
     return serialize_post(db, post)
 
 @router.get("", response_model=list[post_response])
@@ -120,6 +143,7 @@ def delete_posts(request: Request, background: BackgroundTasks, post_id: Positiv
     db.delete(post)
     db.commit()
     notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} deleted a post")
+    notify_in_background(db, background, current_user.id, "You deleted your post")
 
 @router.patch("/{post_id}", response_model=post_response)
 @limiter.limit("20/minute")
@@ -141,6 +165,7 @@ def edit_post(request: Request, background: BackgroundTasks, payload: post_conte
     db.commit()
     db.refresh(post, attribute_names=["author", "edited_at"])
     notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
+    notify_in_background(db, background, current_user.id, "You edited your post")
     return serialize_post(db, post)
 
 
@@ -227,11 +252,16 @@ def creat_comm(request: Request, background: BackgroundTasks, payload: comment_c
     db.add(comment)
     db.commit()
     db.refresh(comment, attribute_names=["author"])
-    if parent is not None:
-        if parent.author_id != current_user.id:
-            notify_in_background(db, background, parent.author_id, f"{current_user.username} replied to your comment")
-    elif post.author_id != current_user.id:
-        notify_in_background(db, background, post.author_id, f"{current_user.username} commented on your post")
+    # Each person gets one notification: the parent comment's author, then the post's
+    # owner (only if they are someone else), then the author themselves.
+    direct, post_owner, is_reply = _comment_audience(db, comment, current_user.id)
+    if is_reply:
+        notify_in_background(db, background, direct, f"{current_user.username} replied to your comment")
+        notify_in_background(db, background, post_owner, f"{current_user.username} replied to a comment on your post")
+        notify_in_background(db, background, current_user.id, "You replied to a comment")
+    else:
+        notify_in_background(db, background, direct, f"{current_user.username} commented on your post")
+        notify_in_background(db, background, current_user.id, "You commented on a post")
     return serialize_comment(db, comment)
 
 
@@ -248,10 +278,7 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
     comment.edited_at = datetime.now(timezone.utc)
     db.commit()
     if changed:
-        recipients, is_reply = _comment_audience(db, comment, current_user.id)
-        what = "their reply to your comment" if is_reply else "their comment on your post"
-        payloads = create_notifications(db, recipients, f"{current_user.username} edited {what}")
-        background.add_task(push_notifications, payloads)
+        _notify_comment_change(db, background, current_user, _comment_audience(db, comment, current_user.id), "edited")
     db.refresh(comment, attribute_names=["author", "edited_at", "like_count"])
     comment.liked_by_me = db.execute(
         select(CommentLike.id).where(CommentLike.comment_id == comment.id, CommentLike.user_id == current_user.id)
@@ -267,12 +294,11 @@ def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId,
         raise HTTPException(status_code=404, detail="Comment no found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't delete this comment")
-    recipients, is_reply = _comment_audience(db, comment, current_user.id)
+    # Work out who to tell before the row is gone, save after the delete is committed.
+    audience = _comment_audience(db, comment, current_user.id)
     db.delete(comment)
     db.commit()
-    what = "their reply to your comment" if is_reply else "their comment on your post"
-    payloads = create_notifications(db, recipients, f"{current_user.username} deleted {what}")
-    background.add_task(push_notifications, payloads)
+    _notify_comment_change(db, background, current_user, audience, "deleted")
 
 
 @router.post("/{post_id}/comments/{comment_id}/like", response_model=like_response)

@@ -138,10 +138,11 @@ class NotificationActionTests(unittest.TestCase):
             self._notifications_for(self.alice),
             ["bob edited their comment on your post", "bob deleted their comment on your post"],
         )
-        self.assertEqual(self._notifications_for(self.bob), [])
-        self.assertEqual(self.emit.await_count, 2)
+        # Bob (the actor) only gets his own events, never the "bob edited ..." text.
+        self.assertEqual(self._notifications_for(self.bob), ["You edited your comment", "You deleted your comment"])
+        self.assertEqual(self.emit.await_count, 4)
 
-    def test_reply_edit_and_delete_notify_parent_author_not_post_author(self):
+    def test_reply_edit_and_delete_notify_parent_author_and_post_owner(self):
         parent = self._add_comment(self.carol)
         reply = self._add_comment(self.bob, parent=parent)
         url = f"/posts/{self.post.id}/comments/{reply.id}"
@@ -153,9 +154,14 @@ class NotificationActionTests(unittest.TestCase):
             self._notifications_for(self.carol),
             ["bob edited their reply to your comment", "bob deleted their reply to your comment"],
         )
-        self.assertEqual(self._notifications_for(self.alice), [])
+        # Alice owns the post, so she hears about replies on it too.
+        self.assertEqual(
+            self._notifications_for(self.alice),
+            ["bob edited their reply on your post", "bob deleted their reply on your post"],
+        )
+        self.assertEqual(self._notifications_for(self.bob), ["You edited your reply", "You deleted your reply"])
 
-    def test_own_comment_on_own_post_sends_nothing(self):
+    def test_own_comment_on_own_post_only_notifies_self(self):
         self.actor = self.alice
         comment = self._add_comment(self.alice)
         url = f"/posts/{self.post.id}/comments/{comment.id}"
@@ -163,8 +169,9 @@ class NotificationActionTests(unittest.TestCase):
         self.client.patch(url, json={"content": "edited text"})
         self.client.delete(url)
 
-        self.assertEqual(self._notifications_for(self.alice), [])
-        self.emit.assert_not_awaited()
+        # No "alice edited their comment on your post" to herself, only her own events.
+        self.assertEqual(self._notifications_for(self.alice), ["You edited your comment", "You deleted your comment"])
+        self.assertEqual(self.emit.await_count, 2)
 
     # --- friends ----------------------------------------------------------
 
