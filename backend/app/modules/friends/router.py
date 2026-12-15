@@ -1,7 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
-from modules.chat.service import create_notifications, notify_user, push_notifications
+from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from modules.chat.socket_handlers import is_user_online
 from socket_manager import sio
 from databases import get_db
@@ -16,14 +16,15 @@ router = APIRouter(prefix="/friends", tags=["Friends"])
 
 @router.post("/requests", response_model=FriendshipRead, status_code=status.HTTP_201_CREATED)
 @limiter.limit("20/minute")
-async def create_request(
+def create_request(
     request: Request,
+    background: BackgroundTasks,
     payload: FriendRequestCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.send_request(db, current_user.id, payload.receiver_id)
-    await notify_user(db, payload.receiver_id, f"{current_user.username} sent you a friend request")
+    notify_in_background(db, background, payload.receiver_id, f"{current_user.username} sent you a friend request")
     return friendship
 
 
@@ -45,20 +46,23 @@ def outgoing_requests(
 
 @router.post("/requests/{id}/accept", response_model=FriendshipRead)
 @limiter.limit("30/minute")
-async def accept_request(
+def accept_request(
     request: Request,
+    background: BackgroundTasks,
     id: PositiveId,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_not_failed),
 ):
     friendship = service.accept_request(db, current_user.id, id)
-    await notify_user(db, friendship.requester_id, f"{current_user.username} accepted your friend request")
-    await sio.emit(
+    notify_in_background(db, background, friendship.requester_id, f"{current_user.username} accepted your friend request")
+    background.add_task(
+        sio.emit,
         "presence:update",
         {"user_id": current_user.id, "online": is_user_online(current_user.id)},
         room=f"user_{friendship.requester_id}",
     )
-    await sio.emit(
+    background.add_task(
+        sio.emit,
         "presence:update",
         {"user_id": friendship.requester_id, "online": is_user_online(friendship.requester_id)},
         room=f"user_{current_user.id}",
@@ -110,7 +114,7 @@ def list_friends(
 
 @router.delete("/{other_user_id}", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("30/minute")
-async def remove_friend(
+def remove_friend(
     request: Request,
     background: BackgroundTasks,
     other_user_id: PositiveId,
@@ -121,15 +125,18 @@ async def remove_friend(
     payloads = create_notifications(
         db, [other_user_id], f"{current_user.username} removed you from their friends"
     )
-    background.add_task(push_notifications, payloads)
-    await sio.emit(
+    # Same order as before: presence updates first, then the notification push.
+    background.add_task(
+        sio.emit,
         "presence:update",
         {"user_id": current_user.id, "online": False},
         room=f"user_{other_user_id}",
     )
-    await sio.emit(
+    background.add_task(
+        sio.emit,
         "presence:update",
         {"user_id": other_user_id, "online": False},
         room=f"user_{current_user.id}",
     )
+    background.add_task(push_notifications, payloads)
     return Response(status_code=status.HTTP_204_NO_CONTENT, background=background)
