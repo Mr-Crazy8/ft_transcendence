@@ -6,7 +6,7 @@ from typing import Literal
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.posts.model import Post
 
 SearchType = Literal["all", "posts", "users"]

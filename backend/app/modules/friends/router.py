@@ -6,7 +6,7 @@ from modules.chat.socket_handlers import is_user_online
 from socket_manager import sio
 from databases import get_db
 from modules.auth.session import get_current_user, require_not_failed
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.friends import service
 from modules.friends.schemas import FriendRequestCreate, FriendshipRead, FriendshipListItem
 from validation import PositiveId

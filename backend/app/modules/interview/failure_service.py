@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from modules.auth.models import InterviewStatus, user as User
+from modules.auth.models import InterviewStatus, User
 from modules.interview.verification import is_user_verified
 
 

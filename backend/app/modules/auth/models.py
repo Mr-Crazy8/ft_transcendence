@@ -15,34 +15,8 @@ class InterviewStatus(StrEnum):
     UNVERIFIED = "unverified"
 
 
-class user(Base):
+class User(Base):
     __tablename__ = "USERS"
-    __table_args__ = (
-        CheckConstraint(
-            "interview_status IN ('passed', 'failed', 'pending', 'unverified')",
-            name="ck_users_interview_status",
-        ),
-        CheckConstraint(
-            "interview_fail_count >= 0",
-            name="ck_users_interview_fail_count_nonneg",
-        ),
-        CheckConstraint(
-            "interview_last_score IS NULL OR (interview_last_score >= 0 AND interview_last_score <= 100)",
-            name="ck_users_interview_score_range",
-        ),
-        Index(
-            "ix_users_username_trgm",
-            "username",
-            postgresql_using="gin",
-            postgresql_ops={"username": "gin_trgm_ops"},
-        ),
-        Index(
-            "ix_users_expertise_trgm",
-            "expertise",
-            postgresql_using="gin",
-            postgresql_ops={"expertise": "gin_trgm_ops"},
-        ),
-    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     token: Mapped[int] = mapped_column(default=0, nullable=False)
@@ -67,6 +41,38 @@ class user(Base):
     interview_last_score: Mapped[int | None] = mapped_column(nullable=True)
     interview_last_feedback: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     interview_last_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "interview_status IN ('passed', 'failed', 'pending', 'unverified')",
+            name="ck_users_interview_status",
+        ),
+        CheckConstraint(
+            "interview_fail_count >= 0",
+            name="ck_users_interview_fail_count_nonneg",
+        ),
+        CheckConstraint(
+            "interview_last_score IS NULL OR (interview_last_score >= 0 AND interview_last_score <= 100)",
+            name="ck_users_interview_score_range",
+        ),
+        Index(
+            "uq_users_username_lower",
+            func.lower(username),
+            unique=True,
+        ),
+        Index(
+            "ix_users_username_trgm",
+            "username",
+            postgresql_using="gin",
+            postgresql_ops={"username": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_users_expertise_trgm",
+            "expertise",
+            postgresql_using="gin",
+            postgresql_ops={"expertise": "gin_trgm_ops"},
+        ),
+    )
 
 
 # In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.

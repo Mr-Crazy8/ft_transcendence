@@ -1,20 +1,20 @@
 from fastapi import APIRouter, Cookie, Response, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request, Header, Query, Path as ApiPath
 from databases import get_db
 from modules.auth.schemas import (
-    user_create,
-    user_login,
-    send_m,
-    deletes,
-    verify_one_code,
-    reset,
-    change_pass,
-    update_username,
-    update_bio,
+    UserCreate,
+    UserLogin,
+    SendEmailPayload,
+    AccountDeletePayload,
+    VerifyOneCode,
+    ResetPasswordPayload,
+    ChangePassword,
+    UpdateUsername,
+    UpdateBio,
     TwoFACodePayload,
     TwoFALoginPayload,
     TwoFADisablePayload,
 )
-from modules.auth.models import user, ResetPassword, AccountDeletionCode
+from modules.auth.models import User, ResetPassword, AccountDeletionCode, UserSession
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -51,7 +51,6 @@ from rate_limit import limiter
 from io import BytesIO
 import logging
 import re
-from modules.auth.models import user, ResetPassword, AccountDeletionCode, UserSession
 from modules.auth.session import delete_session, get_current_user, get_optional_user, start_session, rotate_session, revoke_all_sessions
 
 
@@ -74,10 +73,10 @@ REGISTRATION_FAILED = "Registration failed. Please try again."
 
 @router.post("/login")
 @limiter.limit("5/minute")
-def login(request: Request, payload: user_login, response: Response, db:Session = Depends(get_db)):
+def login(request: Request, payload: UserLogin, response: Response, db:Session = Depends(get_db)):
     # pass
     # later add password in a secure way
-    check = db.execute(select(user).where(user.email == payload.email)).scalar_one_or_none()
+    check = db.execute(select(User).where(User.email == payload.email)).scalar_one_or_none()
     stored = check.password if check else DUMMY_HASH
     ok = check_pass(payload.password, stored)
     if check is None or not ok:
@@ -106,7 +105,7 @@ def login(request: Request, payload: user_login, response: Response, db:Session 
 #         raise HTTPException(status_code=401, detail="Invalid refresh token")
 #     uid = int(payload["sub"])
 #     tv = payload["tv"]
-#     db_user = db.get(user, uid)
+#     db_user = db.get(User, uid)
 #     if db_user is None or db_user.token != tv:
 #         raise HTTPException(status_code=401, detail="Session revoked")
 #     # db_user.token += 1
@@ -127,7 +126,7 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
     if sid is None or rv is None:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
     uid = int(payload["sub"])
-    db_user = db.get(user, uid)
+    db_user = db.get(User, uid)
     if db_user is None or db_user.token != payload["tv"]:
         raise HTTPException(status_code=401, detail="Session revoked")
     access = rotate_session(db, response, db_user, sid, rv)
@@ -137,15 +136,15 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
 
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
-def register(request: Request,data: user_create, db: Session = Depends(get_db), background: BackgroundTasks = None):
+def register(request: Request,data: UserCreate, db: Session = Depends(get_db), background: BackgroundTasks = None):
         # pass
     hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
-    # seeing = db.execute(select(user).where(or_(user.email == data.email, user.username == data.username))).scalar_one_or_none()
-    seeing = db.execute(select(user).where(or_(user.email == data.email, func.lower(user.username) == data.username))).scalars().first()
+    # seeing = db.execute(select(User).where(or_(User.email == data.email, User.username == data.username))).scalar_one_or_none()
+    seeing = db.execute(select(User).where(or_(User.email == data.email, func.lower(User.username) == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
 
-    new_user = user(
+    new_user = User(
         email=data.email,
         username=data.username,
         password=hashed,
@@ -179,7 +178,7 @@ def register(request: Request,data: user_create, db: Session = Depends(get_db), 
 #         payload = decode_token(refresh, "refresh")
 
 #     if payload is not None:
-#         db_user = db.get(user, int(payload["sub"]))
+#         db_user = db.get(User, int(payload["sub"]))
 #         if db_user is not None and db_user.token == payload["tv"]:
 #             db_user.token += 1
 #             db.commit()
@@ -207,7 +206,7 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
     delete_session(response)
     return True
 
-# def logout(response: Response, current_user: user = Depends(get_current_user), db:Session = Depends(get_db)):
+# def logout(response: Response, current_user: User = Depends(get_current_user), db:Session = Depends(get_db)):
 #     current_user.token += 1
 #     db.commit()
 #     delete_session(response)
@@ -215,7 +214,7 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
 
 # @router.get("/users/{user_id:int}", status_code=200)
 # def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
-#     person = db.get(user, user_id)
+#     person = db.get(User, user_id)
 #     if person is None:
 #         raise HTTPException(status_code=404, detail="User not found")
 #     return {"id": person.id, "username":person.username}
@@ -232,7 +231,7 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
 
 
 @router.get("/me", status_code=200)
-def me(current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -264,7 +263,7 @@ def send_delete_code_safely(email: str, code: str) -> None:
 def send_delete_code(
     request: Request,
     background: BackgroundTasks,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if current_user.totp_enabled and current_user.totp_secret:
@@ -321,9 +320,9 @@ def send_delete_code(
 @limiter.limit("3/minute")
 async def delete(
     request: Request,
-    data: deletes,
+    data: AccountDeletePayload,
     response: Response,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if data.confirm != "Delete Account":
@@ -382,7 +381,7 @@ async def delete(
 
 @router.post("/reset-password", status_code=200)
 @limiter.limit("5/minute")
-def reset_password(request: Request,data: reset, background: BackgroundTasks, db: Session = Depends(get_db)):
+def reset_password(request: Request,data: ResetPasswordPayload, background: BackgroundTasks, db: Session = Depends(get_db)):
     found , row = Checker(db, data.email, data.code)
     found.password = hash_pass(data.password)
     found.token += 1
@@ -394,7 +393,7 @@ def reset_password(request: Request,data: reset, background: BackgroundTasks, db
     # pass
     # if not check_pass(data.current_password, current_user.password):
         # raise HTTPException(status_code=401, detail="Current password is incorrect")
-    # seeing = db.execute(select(user).where((user.email == data.email))).scalar_one_or_none()
+    # seeing = db.execute(select(User).where((User.email == data.email))).scalar_one_or_none()
     # if not seeing:
         # raise HTTPException(status_code=404, detail="Email not found.")
     # seeing.password = hash_pass(data.password)
@@ -403,7 +402,7 @@ def reset_password(request: Request,data: reset, background: BackgroundTasks, db
 
 @router.post("/verify", status_code=200)
 @limiter.limit("5/minute")
-def verify(request: Request, data: verify_one_code, db: Session = Depends(get_db)):
+def verify(request: Request, data: VerifyOneCode, db: Session = Depends(get_db)):
     Checker(db, data.email, data.code)
     return True
 
@@ -416,9 +415,9 @@ def send_code_safely(email: str, code: str) -> None:
 
 @router.post("/send-password", status_code=200)
 @limiter.limit("5/minute")
-def send_pass(request: Request,data: send_m, background: BackgroundTasks, db: Session = Depends(get_db)):
+def send_pass(request: Request,data: SendEmailPayload, background: BackgroundTasks, db: Session = Depends(get_db)):
     # pass
-    check = db.execute(select(user).where(user.email == data.email)).scalar_one_or_none()
+    check = db.execute(select(User).where(User.email == data.email)).scalar_one_or_none()
     # check = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
     if check is None:
         return True
@@ -468,7 +467,7 @@ def oauth_fail(reason: str) -> RedirectResponse:
 #     resp.delete_cookie("oauth_verifier")
 #     return resp
 
-def oauth_success(db: Session, db_user: user) -> RedirectResponse:
+def oauth_success(db: Session, db_user: User) -> RedirectResponse:
     resp = RedirectResponse(FRONTEND_URL)
     start_session(db, resp, db_user)
     resp.delete_cookie("oauth_state")
@@ -478,8 +477,8 @@ def oauth_success(db: Session, db_user: user) -> RedirectResponse:
 
 def make_user(
     email: str, username: str, password: str, google_id: str | None, expertise: str | None
-) -> user:
-    return user(
+) -> User:
+    return User(
         email=email,
         username=username,
         password=password,
@@ -511,7 +510,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
     except Exception as e:
         logger.warning("Google OAuth callback failed: %s", type(e).__name__)
         return oauth_fail("oauth_failed")
-    search = db.execute(select(user).where(user.google_id == info["google_id"])).scalar_one_or_none()
+    search = db.execute(select(User).where(User.google_id == info["google_id"])).scalar_one_or_none()
     if search:
         if search.totp_enabled:
             temp_token = make_2fa_token(search.id, search.token)
@@ -530,7 +529,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
             return resp
         return oauth_success(db, search)
 
-    email_taken = db.execute(select(user).where(user.email == info["email"])).scalar_one_or_none()
+    email_taken = db.execute(select(User).where(User.email == info["email"])).scalar_one_or_none()
     if email_taken:
         return oauth_fail("email_in_use")
     
@@ -538,7 +537,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
     base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17].lower() or "user"
     username = base
     n = 1
-    while db.execute(select(user).where(func.lower(user.username) == username)).scalar_one_or_none():
+    while db.execute(select(User).where(func.lower(User.username) == username)).scalar_one_or_none():
         n += 1
         suffix = f"_{n}"
         username = base[: 20 - len(suffix)] + suffix
@@ -569,8 +568,8 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
 
 @router.patch("/me", status_code=200)
 @limiter.limit("10/minute")
-def update_my_username(request: Request, data: update_username, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
-    search = db.execute(select(user).where(func.lower(user.username) == data.username)).scalar_one_or_none()
+def update_my_username(request: Request, data: UpdateUsername, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    search = db.execute(select(User).where(func.lower(User.username) == data.username)).scalar_one_or_none()
     if search and search.id != current_user.id:
         raise HTTPException(status_code=409, detail="Username already taken")
     changed = current_user.username != data.username
@@ -598,7 +597,7 @@ def update_my_username(request: Request, data: update_username, background: Back
 
 @router.patch("/me/bio", status_code=200)
 @limiter.limit("20/minute")
-def update_my_bio(request: Request, data: update_bio, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_my_bio(request: Request, data: UpdateBio, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not is_user_verified(current_user):
         raise HTTPException(status_code=403, detail="Read-only mode: pass the verification interview to update your bio.")
     current_user.bio = data.bio
@@ -623,7 +622,7 @@ def update_my_bio(request: Request, data: update_bio, background: BackgroundTask
 
 @router.post("/change-password", status_code=200)
 @limiter.limit("5/minute")
-def chenge_pass(request: Request, data: change_pass, response: Response, background: BackgroundTasks, current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def chenge_pass(request: Request, data: ChangePassword, response: Response, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=401, detail="Invalid Password")
     # current_user.password = hash_pass(data.n_password)
@@ -675,7 +674,7 @@ def normalize_image(raw: bytes) -> tuple[bytes, str]:
 
 @router.post("/avatar")
 @limiter.limit("10/minute")
-def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = File(...), current_user: user = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = File(...), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # pass
     extention = Path(file.filename or "").suffix.lower()
     if extention not in ALLOWED_EX:
@@ -715,7 +714,7 @@ def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = F
 @router.get("/users/{username}")
 def get_public_profile(
     username: str = ApiPath(..., max_length=20, pattern=r"^[A-Za-z0-9_-]+$") ,
-    current_user: user | None = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     from sqlalchemy import func
@@ -723,7 +722,7 @@ def get_public_profile(
     from modules.chat.socket_handlers import is_user_online
     from modules.friends.service import are_friends
 
-    target = db.execute(select(user).where(func.lower(user.username) == username.lower())).scalar_one_or_none()
+    target = db.execute(select(User).where(func.lower(User.username) == username.lower())).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     post_count = db.scalar(select(func.count(Post.id)).where(Post.author_id == target.id)) or 0
@@ -747,7 +746,7 @@ def get_public_profile(
 @limiter.limit("10/minute")
 def setup_2fa(
     request: Request,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if current_user.totp_enabled:
@@ -774,7 +773,7 @@ def verify_2fa_setup(
     payload: TwoFACodePayload,
     response: Response,
     background: BackgroundTasks,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if current_user.totp_enabled:
@@ -833,7 +832,7 @@ def login_2fa(
 
     uid = int(token_data["sub"])
     tv = token_data["tv"]
-    db_user = db.get(user, uid)
+    db_user = db.get(User, uid)
     if db_user is None or db_user.token != tv or not db_user.totp_enabled or not db_user.totp_secret:
         raise HTTPException(status_code=401, detail="Invalid 2FA session")
 
@@ -876,7 +875,7 @@ def disable_2fa(
     payload: TwoFADisablePayload,
     response: Response,
     background: BackgroundTasks,
-    current_user: user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if not current_user.totp_enabled or not current_user.totp_secret:

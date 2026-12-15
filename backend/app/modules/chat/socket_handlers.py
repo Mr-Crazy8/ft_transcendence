@@ -3,7 +3,7 @@ import time
 from pydantic import ValidationError
 from sqlalchemy import select
 from databases import session
-from modules.auth.models import InterviewStatus, user as User
+from modules.auth.models import InterviewStatus, User
 from modules.auth.session import read_token, read_token_with_session
 from socket_manager import sio
 from modules.chat.models import Message

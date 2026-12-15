@@ -12,7 +12,7 @@ from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint, func, sel
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 Username = Annotated[str, Field(min_length=3, pattern=r"^[a-zA-Z0-9_-]+$", max_length=20), AfterValidator(str.lower)]
 
-class user_create(BaseModel):
+class UserCreate(BaseModel):
     username: Username
     email: Email
     password: str=Field(min_length=8, max_length=72)
@@ -35,11 +35,11 @@ class user_create(BaseModel):
         return v
     # check about bcrypt max password
 
-class update_username(BaseModel):
+class UpdateUsername(BaseModel):
     username: Username
 
 
-class update_bio(BaseModel):
+class UpdateBio(BaseModel):
     bio: str | None = Field(default=None, max_length=300)
 
     @field_validator("bio")
@@ -54,7 +54,7 @@ class update_bio(BaseModel):
             raise ValueError("Bio must be at most 300 characters")
         return cleaned or None
 
-class change_pass(BaseModel):
+class ChangePassword(BaseModel):
     c_password: str=Field(min_length=8, max_length=72)
     n_password: str=Field(min_length=8, max_length=72)
 
@@ -65,7 +65,7 @@ class change_pass(BaseModel):
             raise ValueError("Password is too long")
         return v
 
-class reset(BaseModel):
+class ResetPasswordPayload(BaseModel):
     email: Email
     password: str=Field(min_length=8, max_length=72)
     code: str = Field(pattern=r"^\d{6}$")
@@ -77,15 +77,15 @@ class reset(BaseModel):
             raise ValueError("Password is too long")
         return v
 
-class verify_one_code(BaseModel):
+class VerifyOneCode(BaseModel):
     email: Email
     code: str = Field(pattern=r"^\d{6}$")
 
 
-class send_m(BaseModel):
+class SendEmailPayload(BaseModel):
     email: Email
 
-class deletes(BaseModel):
+class AccountDeletePayload(BaseModel):
     confirm: str = Field(max_length=32)
     code: str = Field(pattern=r"^\d{6}$")
 
@@ -95,7 +95,7 @@ class deletes(BaseModel):
         return v.strip()
 
 
-class user_login(BaseModel):
+class UserLogin(BaseModel):
     email: Email
     password: str=Field(min_length=8, max_length=72)
 

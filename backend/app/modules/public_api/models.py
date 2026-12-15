@@ -31,4 +31,4 @@ class ApiKey(Base):
         DateTime(timezone=True), nullable=True
     )
 
-    owner = relationship("user")
+    owner = relationship("User")

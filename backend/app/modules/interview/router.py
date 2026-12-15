@@ -3,7 +3,7 @@ from rate_limit import limiter, interview_user_key
 from sqlalchemy.orm import Session
 from modules.auth.session import get_current_user
 from databases import get_db
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.interview.schemas import (
    InterviewStatusOut,
    SessionOut,

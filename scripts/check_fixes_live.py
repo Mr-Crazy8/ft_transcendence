@@ -44,7 +44,7 @@ import main  # noqa: E402,F401  (loads every model)
 from sqlalchemy import delete, or_, select  # noqa: E402
 from databases import session as SessionLocal  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import UserSession, user as User  # noqa: E402
+from modules.auth.models import UserSession, User  # noqa: E402
 from modules.auth.tokens import REFRESH_TTL, ac_token  # noqa: E402
 from modules.chat.models import Conversation, ConversationParticipant, Notification  # noqa: E402
 

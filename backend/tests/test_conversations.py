@@ -22,7 +22,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import main  # noqa: E402,F401  (registers every model so relationships resolve)
 from databases import Base  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.chat.models import Conversation, ConversationParticipant, Message, MessageRead  # noqa: E402
 from modules.chat.service import ConversationService  # noqa: E402
 

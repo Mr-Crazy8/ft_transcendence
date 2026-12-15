@@ -32,7 +32,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 import main  # noqa: E402,F401  (registers every model so relationships resolve)
 from databases import Base, get_db  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import UserSession, user as User  # noqa: E402
+from modules.auth.models import UserSession, User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, require_not_failed  # noqa: E402
 from modules.auth.tokens import ac_token  # noqa: E402

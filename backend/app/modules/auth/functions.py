@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from sqlalchemy import select
-from modules.auth.models import user, ResetPassword
+from modules.auth.models import User, ResetPassword
 from datetime import timezone, datetime
 import bcrypt
 
@@ -10,7 +10,7 @@ MAX_PASSWORD_BYTES = 72
 # this is a checker for codes
 def Checker(db: Session, email: str, code: str):
     bad = HTTPException(status_code=400, detail="Invalid")
-    found = db.execute(select(user).where(user.email == email)).scalar_one_or_none()
+    found = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if found is None:
         raise bad
     row = db.execute(select(ResetPassword).where(ResetPassword.user_id == found.id)).scalar_one_or_none()

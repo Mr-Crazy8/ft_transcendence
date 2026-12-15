@@ -35,7 +35,7 @@ from sqlalchemy import func, or_, select  # noqa: E402
 
 from databases import session as SessionDB  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.chat.models import (  # noqa: E402
     Conversation,
     ConversationParticipant,

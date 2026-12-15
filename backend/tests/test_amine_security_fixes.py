@@ -33,7 +33,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from databases import Base, get_db  # noqa: E402
 from rate_limit import limiter  # noqa: E402
-from modules.auth.models import InterviewStatus, UserSession, user as User  # noqa: E402
+from modules.auth.models import InterviewStatus, UserSession, User  # noqa: E402
 from modules.auth.router import router as auth_router  # noqa: E402
 from modules.auth.session import get_current_user, get_optional_user  # noqa: E402
 from modules.auth.totp import (  # noqa: E402

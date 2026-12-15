@@ -19,7 +19,7 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from databases import Base  # noqa: E402
-from modules.auth.models import user as User  # noqa: E402
+from modules.auth.models import User  # noqa: E402
 from modules.auth.totp import (  # noqa: E402
     TOTP_LOCKOUT_SECONDS,
     TOTP_MAX_FAILED_ATTEMPTS,

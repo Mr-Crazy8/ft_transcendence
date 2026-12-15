@@ -1,6 +1,6 @@
 
 from fastapi import HTTPException, status
-from modules.auth.models import InterviewStatus, user as User
+from modules.auth.models import InterviewStatus, User
 
 
 def is_user_verified(current_user: User) -> bool:

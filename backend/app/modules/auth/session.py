@@ -4,7 +4,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from databases import get_db, session as SessionLocal
 from l_env import COOKIE_SECURE
-from modules.auth.models import UserSession, user
+from modules.auth.models import UserSession, User
 from modules.auth.tokens import REFRESH_MAX_AGE, REFRESH_TTL, ac_token, decode_token
 from modules.interview.verification import assert_user_verified
 
@@ -17,7 +17,7 @@ def read_token_with_session(token: str) -> tuple[int, str | None] | None:
     sid = payload.get("sid")
     db = SessionLocal()
     try:
-        db_user = db.get(user, uid)
+        db_user = db.get(User, uid)
         if db_user is None or db_user.token != tv or not _session_ok(db, uid, sid):
             return None
         return uid, sid
@@ -33,14 +33,14 @@ def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
-) -> user:
+) -> User:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated")
     payload = decode_token(authorization.removeprefix("Bearer "), "access")
     if payload is None:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     uid = int(payload["sub"])
-    db_user = db.get(user, uid)
+    db_user = db.get(User, uid)
     if db_user is None:
         raise HTTPException(status_code=401, detail="User no longer exists")
     if db_user.token != payload["tv"] or not _session_ok(db, uid, payload.get("sid")):
@@ -50,19 +50,19 @@ def get_current_user(
 
 
 
-def get_optional_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> user | None:
+def get_optional_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> User | None:
     if not authorization or not authorization.startswith("Bearer "):
         return None
     payload = decode_token(authorization.removeprefix("Bearer "), "access")
     if payload is None:
         return None
-    db_user = db.get(user, int(payload["sub"]))
+    db_user = db.get(User, int(payload["sub"]))
     if db_user is None or db_user.token != payload["tv"] or not _session_ok(db, db_user.id, payload.get("sid")):
         return None
     return db_user
 
 
-def require_not_failed(current_user: user = Depends(get_current_user)) -> user:
+def require_not_failed(current_user: User = Depends(get_current_user)) -> User:
     return assert_user_verified(current_user)
 
 def delete_session(response: Response) -> None:
@@ -83,13 +83,13 @@ def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def set_refresh_cookie(resp, db_user: user, sess: UserSession) -> None:
+def set_refresh_cookie(resp, db_user: User, sess: UserSession) -> None:
     token = ac_token(db_user.id, db_user.token, cr=False, sid=sess.id, rv=sess.refresh_ver)
     resp.set_cookie("refresh", token, max_age=REFRESH_MAX_AGE, httponly=True,
                     secure=COOKIE_SECURE, samesite="lax", path="/auth")
 
 
-def start_session(db: Session, resp, db_user: user) -> str:
+def start_session(db: Session, resp, db_user: User) -> str:
     now = _now()
     db.execute(delete(UserSession).where(UserSession.expires_at < now))
     sess = UserSession(user_id=db_user.id, expires_at=now + REFRESH_TTL)
@@ -100,7 +100,7 @@ def start_session(db: Session, resp, db_user: user) -> str:
     return ac_token(db_user.id, db_user.token, cr=True, sid=sess.id)
 
 
-def rotate_session(db: Session, resp, db_user: user, sid: str, rv: int) -> str | None:
+def rotate_session(db: Session, resp, db_user: User, sid: str, rv: int) -> str | None:
     now = _now()
     sess = db.get(UserSession, sid, with_for_update=True)
     if sess is None or sess.user_id != db_user.id or _aware(sess.expires_at) < now:

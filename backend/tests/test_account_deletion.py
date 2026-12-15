@@ -27,9 +27,9 @@ os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-google-client-secret")
 
 from databases import Base  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
-from modules.auth.models import AccountDeletionCode, ResetPassword, user as User  # noqa: E402
+from modules.auth.models import AccountDeletionCode, ResetPassword, User  # noqa: E402
 from modules.auth.router import delete as delete_endpoint, send_delete_code  # noqa: E402
-from modules.auth.schemas import deletes  # noqa: E402
+from modules.auth.schemas import AccountDeletePayload  # noqa: E402
 from modules.auth.totp import encrypt_totp_secret, generate_totp_secret  # noqa: E402
 from modules.chat import socket_handlers  # noqa: E402
 from modules.friends.models import Friendships  # noqa: E402
@@ -92,13 +92,13 @@ class AccountDeletionTests(unittest.TestCase):
 
     def test_deletes_schema_requires_six_digit_code_and_no_password(self):
         with self.assertRaises(ValidationError):
-            deletes(confirm="Delete Account")  # type: ignore[call-arg]
+            AccountDeletePayload(confirm="Delete Account")  # type: ignore[call-arg]
         with self.assertRaises(ValidationError):
-            deletes(confirm="Delete Account", code="12345")
+            AccountDeletePayload(confirm="Delete Account", code="12345")
         with self.assertRaises(ValidationError):
-            deletes(confirm="Delete Account", code="abcdef")
+            AccountDeletePayload(confirm="Delete Account", code="abcdef")
 
-        payload = deletes(confirm="Delete Account", code="123456")
+        payload = AccountDeletePayload(confirm="Delete Account", code="123456")
         self.assertEqual(payload.confirm, "Delete Account")
         self.assertEqual(payload.code, "123456")
 
@@ -122,7 +122,7 @@ class AccountDeletionTests(unittest.TestCase):
             asyncio.run(
                 delete_endpoint(
                     _make_request(),
-                    deletes(confirm="Delete Account", code=wrong_code),
+                    AccountDeletePayload(confirm="Delete Account", code=wrong_code),
                     Response(),
                     current_user=self.user,
                     db=self.db,
@@ -159,7 +159,7 @@ class AccountDeletionTests(unittest.TestCase):
             ok = asyncio.run(
                 delete_endpoint(
                     _make_request(),
-                    deletes(confirm="Delete Account", code=sent_code),
+                    AccountDeletePayload(confirm="Delete Account", code=sent_code),
                     Response(),
                     current_user=self.user,
                     db=self.db,
@@ -196,7 +196,7 @@ class AccountDeletionTests(unittest.TestCase):
             asyncio.run(
                 delete_endpoint(
                     _make_request(),
-                    deletes(confirm="Delete Account", code=wrong_code),
+                    AccountDeletePayload(confirm="Delete Account", code=wrong_code),
                     Response(),
                     current_user=self.user,
                     db=self.db,
@@ -218,7 +218,7 @@ class AccountDeletionTests(unittest.TestCase):
             ok = asyncio.run(
                 delete_endpoint(
                     _make_request(),
-                    deletes(confirm="Delete Account", code=valid_code),
+                    AccountDeletePayload(confirm="Delete Account", code=valid_code),
                     Response(),
                     current_user=self.user,
                     db=self.db,
@@ -244,7 +244,7 @@ class AccountDeletionTests(unittest.TestCase):
             asyncio.run(
                 delete_endpoint(
                     _make_request(),
-                    deletes(confirm="Delete Account", code="123456"),
+                    AccountDeletePayload(confirm="Delete Account", code="123456"),
                     Response(),
                     current_user=self.user,
                     db=self.db,
