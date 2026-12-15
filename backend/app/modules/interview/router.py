@@ -94,22 +94,29 @@ def read_interview_status(current_user: User = Depends(get_current_user)):
 def create_session_stream(
    request: Request,
    payload: StartSessionRequest,
-   # db: Session = Depends(get_db),
-   current_user: User = Depends(get_current_user),   
+   db: Session = Depends(get_db),
+   current_user: User = Depends(get_current_user),
 ):
    assert_can_retake(current_user)
    if not ACCOUNT_ID or not TOKEN:
       raise HTTPException(status_code=503, detail="Question generation is not configured.")
-   if len(payload.previous_questions) != payload.question_number - 1:
-      raise HTTPException(
-         status_code=422,
-         detail="Send one previous question for each earlier interview step.",
+   if payload.question_number == 1:
+      field = payload.field
+      previous_questions = []
+   else:
+      if payload.session_id is None:
+         raise HTTPException(
+            status_code=422,
+            detail="An interview ID is required for question 2 or 3.",
+         )
+      field, previous_questions = service.get_followup_question_context(
+         db, current_user.id, payload.session_id, payload.question_number,
       )
    return StreamingResponse(
       question_events(
-         payload.field,
+         field,
          payload.question_number,
-         payload.previous_questions,
+         previous_questions,
          payload.session_id,
          current_user.id,
       ),

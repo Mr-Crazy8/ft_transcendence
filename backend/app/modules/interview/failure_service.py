@@ -140,6 +140,11 @@ def get_remaining_cooldown_seconds(current_user: User, *, now: datetime | None =
 
 def assert_can_retake(current_user: User, *, now: datetime | None = None) -> None:
     """Raise RFC-compliant 429 with Retry-After header if still inside cooldown window."""
+    if is_user_verified(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,   
+            detail="You have already passed the interview."
+        )
     remaining = get_remaining_cooldown_seconds(current_user, now=now)
     if remaining > 0:
         retry_after = normalize_utc(current_user.interview_retry_after)

@@ -258,7 +258,7 @@ export default function InterviewPage() {
                 setDraftAnswer('')
                 setGrade(result.passed)
                 setGradeMessage(result.message)
-                setError(result.passed === null ? result.message : null)
+                setError(result.passed === null ? t(result.message) : null)
                 return
             }
 

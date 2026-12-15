@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from modules.auth.models import user as User
 from modules.interview.failure_service import (
     assert_can_retake,
-    normalize_expertise_key,
     record_failure,
     # normalize_utc,
     record_pass,
@@ -21,9 +20,6 @@ def save_session_questions(
 ) -> InterviewSession:
     user_id = db_user.id
     try:
-        normalize_expertise = normalize_expertise_key(field)
-        if normalize_expertise:
-            db_user.expertise = normalize_expertise
         # close any previously open sessions so a user only has one active interview at a time
         (
             db.query(InterviewSession)
@@ -128,6 +124,23 @@ def get_session(db: Session, user_id: int, session_id: int) -> InterviewSession:
     return interview
 
 
+def get_followup_question_context(
+    db: Session, user_id: int, session_id: int, question_number: int
+) -> tuple[str, list[str]]:
+    interview = get_session(db, user_id, session_id)
+    if interview.status != "in_progress":
+        raise HTTPException(status_code=409, detail="Interview is already closed.")
+
+    questions_by_order = {q.order: q for q in interview.questions}
+    previous_questions = []
+    for position in range(1, question_number):
+        question = questions_by_order.get(position)
+        if question is None or question.answer is None:
+            raise HTTPException(status_code=409, detail="Submit the previous answer first.")
+        previous_questions.append(question.question_text)
+    return interview.field, previous_questions
+
+
 def submit_answer(
     db: Session,
     user_id: int,
@@ -185,13 +198,13 @@ def submit_answer(
         try:
             passed = evaluate_answers(field, qa_pairs)
         except HTTPException:
-            message = "Your answers are saved, but the Ai grade is unvailable."
+            message = "Your answers are saved. The AI grade is unavailable."
     if passed is True:
         session_status = interview.status = "passed"
         record_pass(db, user_id, expertise=field)
     elif passed is False:
         session_status = interview.status = "failed"
-        record_failure(db, user_id)
+        record_failure(db, user_id, reason="Your answers did not meet the interview’s passing criteria.")
     return {
         "message": message,
         "session_status": session_status,
