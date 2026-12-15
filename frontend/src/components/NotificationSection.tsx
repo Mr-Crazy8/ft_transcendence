@@ -60,13 +60,14 @@ type ParsedNotification = {
 }
 
 // Actions another user did to you. The text after the username must match the
-// strings the backend writes (posts/router.py, friends/router.py, chat/router.py,
-// auth/router.py), and each one has a translation in i18n.tsx.
+// strings the backend writes (posts/router.py, public_api/router.py, friends/router.py,
+// chat/router.py, auth/router.py), and each one has a translation in i18n.tsx.
 const ACTIVITY_ACTIONS = [
     'liked your post',
     'unliked your post',
     'commented on your post',
     'replied to your comment',
+    'replied to a comment on your post',
     'liked your comment',
     'unliked your comment',
     'created a new post',
@@ -78,22 +79,36 @@ const ACTIVITY_ACTIONS = [
     'canceled their friend request',
     'removed you from their friends',
     'deleted their account',
+    'started a conversation with you',
 ]
 
-// Your own account and security events ("You changed your password").
-const SELF_ACTIONS: Record<string, 'account' | 'security'> = {
+type SelfContext = 'account' | 'security' | 'activity'
+
+// Your own events ("You changed your password", "You published a post").
+const SELF_ACTIONS: Record<string, SelfContext> = {
     'created your account': 'account',
     'updated your bio': 'account',
     'updated your profile picture': 'account',
     'passed the verification interview': 'account',
     'did not pass the verification interview': 'account',
     'changed your password': 'security',
+    'reset your password': 'security',
     'enabled two-factor authentication': 'security',
     'disabled two-factor authentication': 'security',
+    // Your own posts and comments (posts/router.py, public_api/router.py).
+    'published a post': 'activity',
+    'edited your post': 'activity',
+    'deleted your post': 'activity',
+    'commented on a post': 'activity',
+    'replied to a comment': 'activity',
+    'edited your comment': 'activity',
+    'deleted your comment': 'activity',
+    'edited your reply': 'activity',
+    'deleted your reply': 'activity',
 }
 
 // Self events that carry a value (new username, API key name) shown as a quote.
-const SELF_ACTIONS_WITH_VALUE: Record<string, 'account' | 'security'> = {
+const SELF_ACTIONS_WITH_VALUE: Record<string, SelfContext> = {
     'changed your username': 'account',
     'created an API key': 'security',
     'revoked an API key': 'security',
@@ -104,8 +119,9 @@ const anyOf = (items: string[]) => items.map(escapeRegExp).join('|')
 
 const MESSAGE_RE = /^New message from ([^:]+): ([\s\S]*)$/
 // The backend writes "edited their comment on your post" / "deleted their reply to
-// your comment"; older rows may say "a" instead of "their". Both are accepted.
-const COMMENT_CHANGE_RE = /^(\S+) (edited|deleted) (?:a|their) (comment on your post|reply to your comment)$/
+// your comment" / "edited their reply on your post" (to the post's owner); older rows
+// may say "a" instead of "their". Both are accepted.
+const COMMENT_CHANGE_RE = /^(\S+) (edited|deleted) (?:a|their) (comment on your post|reply to your comment|reply on your post)$/
 const ACTIVITY_RE = new RegExp(`^(\\S+) (${anyOf(ACTIVITY_ACTIONS)})$`)
 const SELF_RE = new RegExp(`^You (${anyOf(Object.keys(SELF_ACTIONS))})$`)
 const SELF_WITH_VALUE_RE = new RegExp(`^You (${anyOf(Object.keys(SELF_ACTIONS_WITH_VALUE))}): ([\\s\\S]+)$`)

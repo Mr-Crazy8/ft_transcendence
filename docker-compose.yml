@@ -44,7 +44,7 @@ services:
       - ssl:/etc/nginx/ssl:ro
     command: sh -c "alembic upgrade head && uvicorn main:socket_app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --ssl-certfile /etc/nginx/ssl/we.crt --ssl-keyfile /etc/nginx/ssl/we.key"
     healthcheck:
-      test: ["CMD", "python", "-c", "import ssl, urllib.request; ctx = ssl.create_default_context(cafile='/etc/nginx/ssl/we.crt'); urllib.request.urlopen('https://127.0.0.1:8000/openapi.json', context=ctx, timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://127.0.0.1:8000/openapi.json', context=ssl._create_unverified_context(), timeout=2)"]
       interval: 2s
       timeout: 5s
       retries: 30

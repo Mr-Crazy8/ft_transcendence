@@ -10,7 +10,7 @@ if [ ! -f "$SSL_DIR/we.crt" ] || [ ! -f "$SSL_DIR/we.key" ]; then
         -keyout "$SSL_DIR/we.key" \
         -out "$SSL_DIR/we.crt" \
         -subj "/CN=${DOMAIN_NAME:-localhost}" \
-
+        -addext "subjectAltName=DNS:${DOMAIN_NAME:-localhost},DNS:localhost,DNS:backend,DNS:frontend,DNS:nginx,IP:127.0.0.1"
 fi
 
 chmod 644 "$SSL_DIR/we.crt" 2>/dev/null || true
