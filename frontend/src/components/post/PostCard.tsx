@@ -76,10 +76,10 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                         <Link
                             to={profilePath}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
+                            className="inline-flex items-center gap-1.5 min-w-0 max-w-full text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
                         >
                             <Avatar name={post.author.name} src={post.author.avatarUrl} size="w-6 h-6" />
-                            <span>{post.author.name}</span>
+                            <span className="truncate">{post.author.name}</span>
                             {post.author.verified && (
                                 <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                             )}
@@ -89,10 +89,10 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                     </div>
                     {isOwner && <PostOwnerControls postId={post.id} onDeleted={onDeleted} />}
                 </div>
-                <h3 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl md:text-3xl font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand">
+                <h3 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl md:text-3xl font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand break-words [overflow-wrap:anywhere]">
                     {post.title}
                 </h3>
-                <p dir="auto" className="max-w-2xl text-sm leading-relaxed text-text-secondary">{post.excerpt}</p>
+                <p dir="auto" className="max-w-2xl text-sm leading-relaxed text-text-secondary break-words [overflow-wrap:anywhere]">{post.excerpt}</p>
             </article>
         )
     }
@@ -107,10 +107,10 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                     <Link
                         to={profilePath}
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1.5 font-medium text-text-primary hover:text-brand transition-colors"
+                        className="inline-flex items-center gap-1.5 min-w-0 max-w-full font-medium text-text-primary hover:text-brand transition-colors"
                     >
                         <Avatar name={post.author.name} src={post.author.avatarUrl} size="w-7 h-7" />
-                        <span>{post.author.name}</span>
+                        <span className="truncate">{post.author.name}</span>
                         {post.author.verified && (
                             <VerifiedBadge variant="author" size="w-3.5 h-3.5" />
                         )}
@@ -129,13 +129,13 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                 </div>
             </div>
 
-            <h2 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl sm:text-[26px] font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand">
+            <h2 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl sm:text-[26px] font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand break-words [overflow-wrap:anywhere]">
                 {post.title}
             </h2>
             {variant === 'profile' ? (
                 <PostBody post={post} />
             ) : (
-                <p dir="auto" className="mb-5 max-w-2xl text-sm leading-relaxed text-text-secondary">
+                <p dir="auto" className="mb-5 max-w-2xl text-sm leading-relaxed text-text-secondary break-words [overflow-wrap:anywhere]">
                     {post.excerpt}
                 </p>
             )}

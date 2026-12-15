@@ -30,11 +30,11 @@ export function RequestCard({ person, receivedDate, mutualConnections = 0, onAcc
                         </p>
                     )}
             </div>
-            <div className="mt-5 pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
+            <div className="mt-5 pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-400">
                     {mutualLabel}
                 </span>
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         className="text-xs font-medium text-text-light hover:text-text-primary px-3 py-1.5 rounded-md hover:bg-bg-elevated transition-colors"

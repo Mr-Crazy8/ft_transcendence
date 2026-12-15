@@ -11,7 +11,7 @@ export default function ArticleBody({ body }: ArticleBodyProps) {
     if (!body.length) return null
 
     return (
-        <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal">
+        <div className="space-y-6 text-text-light text-[17px] leading-[1.8] font-normal break-words [overflow-wrap:anywhere]">
             {body.map((block, index) => (
                 <ArticleBlocks key={index} block={block} />
             ))}

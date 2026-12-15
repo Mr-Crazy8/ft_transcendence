@@ -198,7 +198,7 @@ export default function PublicProfilePage() {
                         <Avatar name={profile.username} src={profile.avatar_url} size="w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0" online={canSeeOnline ? isOnline : undefined} />
                         <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2.5 flex-wrap">
-                                <h1 className="text-2xl font-serif text-text-primary tracking-tight">
+                                <h1 className="text-2xl font-serif text-text-primary tracking-tight break-words [overflow-wrap:anywhere]">
                                     <bdi>{profile.username}</bdi>
                                 </h1>
                                 {canSeeOnline && (
@@ -224,13 +224,13 @@ export default function PublicProfilePage() {
                                     {t(expertiseLabel(profile.expertise))}
                                 </p>
                             )}
-                            <p className="text-[12px] text-text-muted font-normal">
+                            <p className="text-[12px] text-text-muted font-normal break-words [overflow-wrap:anywhere]">
                                 <bdi>{handle}</bdi> · {t('Joined {date}', { date: joinedDate })}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-2">
+                    <div className="flex flex-col items-start sm:items-end gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             {isSelf ? (
                                 <div className="flex flex-wrap items-center gap-2">
@@ -295,7 +295,7 @@ export default function PublicProfilePage() {
                 </div>
 
                 {profile.bio && (
-                    <p className="mt-5 text-[13.5px] leading-relaxed text-text-light max-w-3xl whitespace-pre-line">
+                    <p className="mt-5 text-[13.5px] leading-relaxed text-text-light max-w-3xl whitespace-pre-line break-words [overflow-wrap:anywhere]">
                         <bdi>{profile.bio}</bdi>
                     </p>
                 )}
@@ -311,7 +311,7 @@ export default function PublicProfilePage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2 min-w-0">
                     <PostsFeed
                         username={profile.username}
                         currentUserId={currentUser?.id ?? -1}

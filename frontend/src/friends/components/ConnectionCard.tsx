@@ -49,11 +49,11 @@ export function ConnectionCard({
                         </p>
                     )}
                 </div>
-                <div className="mt-5 pt-3 border-t border-[#1e2027] flex items-center justify-between gap-2">
+                <div className="mt-5 pt-3 border-t border-[#1e2027] flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] text-zinc-400">
                         {mutualLabel}
                     </span>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={onRemove}

@@ -127,20 +127,20 @@ export default function FailurePage() {
                                         dir="ltr"
                                         role="timer"
                                         aria-live="off"
-                                        className="flex flex-wrap items-center justify-center gap-2 sm:gap-3.5"
+                                        className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center gap-2 sm:gap-3.5"
                                     >
                                         {timeUnits.map((unit, idx) => (
                                             <div key={unit.label} className="flex items-center gap-2 sm:gap-3.5">
-                                                <div className="min-w-[60px] sm:min-w-[76px] rounded-lg bg-bg-surface border border-border-subtle px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
-                                                    <div className="font-mono text-2xl sm:text-3xl font-semibold text-text-primary tracking-wider">
+                                                <div className="flex-1 sm:flex-none min-w-0 sm:min-w-[76px] rounded-lg bg-bg-surface border border-border-subtle px-2 sm:px-3.5 py-2 sm:py-3 text-center">
+                                                    <div className="font-mono text-xl sm:text-3xl font-semibold text-text-primary tracking-wider">
                                                         {unit.value}
                                                     </div>
-                                                    <div className="text-xs uppercase tracking-wider text-text-muted mt-1">
+                                                    <div className="text-[10px] sm:text-xs uppercase tracking-wider text-text-muted mt-1 truncate">
                                                         {unit.label}
                                                     </div>
                                                 </div>
                                                 {idx < timeUnits.length - 1 && (
-                                                    <span className="font-mono text-2xl text-text-muted font-bold">:</span>
+                                                    <span className="hidden sm:inline font-mono text-2xl text-text-muted font-bold">:</span>
                                                 )}
                                             </div>
                                         ))}
@@ -168,7 +168,7 @@ export default function FailurePage() {
                 </div>
 
                 {/* Preparation Tips */}
-                <div className="bg-bg-surface border border-border-subtle rounded-2xl p-8 space-y-5">
+                <div className="bg-bg-surface border border-border-subtle rounded-2xl p-5 sm:p-8 space-y-5">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-text-muted">
                             {t('How to Prepare for Your Next Attempt')}

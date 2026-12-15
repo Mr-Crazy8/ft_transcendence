@@ -142,7 +142,7 @@ export default function Sidebar() {
     return (
         <>
         {/* Desktop left rail */}
-        <aside className="hidden md:flex w-64 flex-col bg-bg-surface border-e border-border-subtle shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)]">
+        <aside className="hidden md:flex md:w-52 lg:w-64 flex-col bg-bg-surface border-e border-border-subtle shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)]">
             <nav id="primary-navigation" className="flex flex-1 p-4 flex-col gap-1 overflow-y-auto">
                 <SidebarLink to="/feed" end label="Feed" icon={feedIcon} />
                 <SidebarLink to="/explore" label="Explore" icon={exploreIcon} />
@@ -215,7 +215,7 @@ export default function Sidebar() {
         {/* Mobile bottom tab bar */}
         <nav
             aria-label={t('Primary navigation')}
-            className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-bg-surface/95 backdrop-blur-sm border-t border-border-subtle flex items-center justify-around px-1"
+            className="md:hidden fixed bottom-0 inset-x-0 z-40 min-h-16 pb-[env(safe-area-inset-bottom)] bg-bg-surface/95 backdrop-blur-sm border-t border-border-subtle flex items-center justify-around px-1"
         >
             {mobileTabs.map((tab) => (
                 <NavLink
@@ -224,7 +224,7 @@ export default function Sidebar() {
                     end={tab.end}
                     aria-label={t(tab.label)}
                     className={({ isActive }) =>
-                        `relative flex flex-col items-center justify-center gap-0.5 flex-1 py-1.5 rounded-lg text-[10px] font-medium transition-colors ${
+                        `relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 py-1.5 rounded-lg text-[10px] font-medium transition-colors ${
                             isActive ? 'text-brand' : 'text-text-secondary hover:text-text-primary'
                         }`
                     }
@@ -237,7 +237,7 @@ export default function Sidebar() {
                             </span>
                         )}
                     </span>
-                    <span className="truncate max-w-[64px]">{t(tab.label)}</span>
+                    <span className="truncate max-w-full px-0.5">{t(tab.label)}</span>
                 </NavLink>
             ))}
         </nav>

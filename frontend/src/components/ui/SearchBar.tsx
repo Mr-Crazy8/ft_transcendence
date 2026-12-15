@@ -240,7 +240,7 @@ export default function SearchBar() {
                 <div
                     id={listboxId}
                     role="listbox"
-                    className="fixed sm:absolute top-16 sm:top-11 inset-x-3 sm:inset-x-auto sm:start-0 sm:end-0 bg-bg-surface border border-border-subtle rounded-xl shadow-2xl overflow-hidden z-50"
+                    className="fixed sm:absolute top-16 sm:top-11 inset-x-3 sm:inset-x-auto sm:start-0 sm:end-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-bg-surface border border-border-subtle rounded-xl shadow-2xl z-50"
                 >
                     {loading && (
                         <div className="px-4 py-3 text-xs text-text-secondary">

@@ -170,13 +170,13 @@ export default function ApiKeysSection() {
           placeholder={t('Key name (e.g. CLI script)')}
           maxLength={100}
           disabled={busy !== null}
-          className={`${inputBase} flex-1`}
+          className={`${inputBase} w-full min-w-0 flex-1`}
         />
         <select
           value={expiresInDays}
           onChange={(e) => setExpiresInDays(e.target.value)}
           disabled={busy !== null}
-          className={`${inputBase} sm:w-40`}
+          className={`${inputBase} w-full sm:w-40`}
         >
           <option value="">{t('No expiration')}</option>
           <option value="7">{t('7 days')}</option>
@@ -207,14 +207,14 @@ export default function ApiKeysSection() {
               {t('Dismiss')}
             </button>
           </div>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 text-xs bg-bg-elevated border border-border-subtle rounded px-3 py-2 text-emerald-700 break-all select-all">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <code className="flex-1 min-w-0 text-xs bg-bg-elevated border border-border-subtle rounded px-3 py-2 text-emerald-700 break-all select-all">
               {createdKey.api_key}
             </code>
             <button
               type="button"
               onClick={copySecret}
-              className="px-3 py-2 text-xs rounded-md bg-bg-elevated hover:bg-bg-elevated text-text-primary border border-border-subtle shrink-0"
+              className="self-start sm:self-auto px-3 py-2 text-xs rounded-md bg-bg-elevated hover:bg-bg-elevated text-text-primary border border-border-subtle shrink-0"
             >
               {copied ? t('Copied') : t('Copy')}
             </button>
@@ -239,10 +239,10 @@ export default function ApiKeysSection() {
               key={k.id}
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-surface border border-border-subtle"
             >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 max-w-full flex-1 space-y-0.5">
+                <div className="flex items-center gap-2 min-w-0">
                   <span className="text-xs font-medium text-text-primary truncate">{k.name}</span>
-                  <code className="text-[11px] text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded">
+                  <code className="shrink-0 whitespace-nowrap text-[11px] text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded">
                     {k.key_prefix}…
                   </code>
                 </div>
@@ -256,7 +256,7 @@ export default function ApiKeysSection() {
                 type="button"
                 disabled={busy !== null}
                 onClick={() => revokeKey(k)}
-                className="px-3 py-1.5 text-xs rounded-md border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
+                className="shrink-0 px-3 py-1.5 text-xs rounded-md border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
               >
                 {busy === k.id ? t('Revoking...') : t('Revoke')}
               </button>

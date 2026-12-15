@@ -28,7 +28,7 @@ export default function MessageBubble({ message, isCurrentUser, onRetry, onDisca
     return (
         <div className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}>
             <div
-                className={`max-w-[70%] px-4 py-2 rounded-2xl text-sm leading-relaxed ${
+                className={`max-w-[85%] sm:max-w-[75%] md:max-w-[70%] px-4 py-2 rounded-2xl text-sm leading-relaxed ${
                     isCurrentUser ? 'bg-brand text-white rounded-ee-none' : 'bg-border-subtle text-text-primary rounded-es-none'
                 } ${sending ? 'opacity-60' : ''} ${failed ? 'opacity-70 ring-1 ring-red-400/70' : ''}`}
             >
@@ -39,8 +39,8 @@ export default function MessageBubble({ message, isCurrentUser, onRetry, onDisca
             </div>
 
             {failed && (
-                <div className="mt-1 flex items-center gap-2 text-[11px]">
-                    <span className="text-red-400">{message.error ?? t('Not delivered')}</span>
+                <div className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] max-w-[85%] sm:max-w-[75%] ${isCurrentUser ? 'justify-end' : 'justify-start'}`}>
+                    <span className="text-red-400 break-words">{message.error ?? t('Not delivered')}</span>
                     {onRetry && (
                         <button
                             type="button"

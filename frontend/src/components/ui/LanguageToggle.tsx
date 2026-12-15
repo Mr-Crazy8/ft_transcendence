@@ -40,13 +40,14 @@ export default function LanguageToggle() {
         aria-expanded={open}
         aria-label={t('Language')}
         title={t('Language')}
-        className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated hover:border-border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 transition-all cursor-pointer"
+        className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2 sm:px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated hover:border-border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 transition-all cursor-pointer"
       >
         <svg aria-hidden="true" className="w-4 h-4 text-text-secondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.4 3.8 5.6 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.6-3.8-9S9.5 5.4 12 3z" />
         </svg>
-        <span className="truncate">{currentLang.label}</span>
+        <span className="sm:hidden uppercase">{currentLang.code}</span>
+        <span className="hidden sm:inline truncate">{currentLang.label}</span>
         <svg
           aria-hidden="true"
           className={`w-3.5 h-3.5 text-text-secondary shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
