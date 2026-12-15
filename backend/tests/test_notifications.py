@@ -179,6 +179,9 @@ class NotificationActionTests(unittest.TestCase):
         request = self._friendship(self.alice, self.bob, "pending")
         self.assertEqual(self.client.post(f"/friends/requests/{request.id}/decline").status_code, 200)
         self.assertEqual(self._notifications_for(self.alice), ["bob declined your friend request"])
+        events = [(call.args[0], call.kwargs.get("room")) for call in self.emit.await_args_list]
+        self.assertIn(("friends:updated", f"user_{self.alice.id}"), events)
+        self.assertIn(("friends:updated", f"user_{self.bob.id}"), events)
 
     def test_cancel_notifies_receiver(self):
         request = self._friendship(self.bob, self.alice, "pending")

@@ -332,23 +332,23 @@ async def delete(
         check_totp_lockout(current_user)
         secret = decrypt_totp_secret(current_user.totp_secret)
         if not secret or not verify_and_consume_totp_code(current_user, secret, data.code, db=db):
-            record_totp_failure(db, current_user)
+            record_totp_failure(db, current_user, status_code=400)
         reset_totp_failures(current_user)
     else:
         row = db.execute(
             select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
         ).scalar_one_or_none()
         if row is None or row.attempts >= DELETE_CODE_MAX_ATTEMPTS:
-            raise HTTPException(status_code=401, detail="Invalid or expired verification code")
+            raise HTTPException(status_code=400, detail="Invalid or expired verification code")
         expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
         if expires_at < datetime.now(timezone.utc):
             db.delete(row)
             db.commit()
-            raise HTTPException(status_code=401, detail="Verification code has expired. Request a new code.")
+            raise HTTPException(status_code=400, detail="Verification code has expired. Request a new code.")
         if not check_pass(data.code, row.hashed):
             row.attempts += 1
             db.commit()
-            raise HTTPException(status_code=401, detail="Invalid verification code")
+            raise HTTPException(status_code=400, detail="Invalid verification code")
         db.delete(row)
 
     from modules.friends.service import get_friend_ids
@@ -624,7 +624,7 @@ def update_my_bio(request: Request, data: UpdateBio, background: BackgroundTasks
 @limiter.limit("5/minute")
 def chenge_pass(request: Request, data: ChangePassword, response: Response, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not check_pass(data.c_password, current_user.password):
-        raise HTTPException(status_code=401, detail="Invalid Password")
+        raise HTTPException(status_code=400, detail="Invalid Password")
     # current_user.password = hash_pass(data.n_password)
     # current_user.token += 1
     # db.commit()
@@ -784,7 +784,7 @@ def verify_2fa_setup(
     check_totp_lockout(current_user)
     secret = decrypt_totp_secret(current_user.totp_secret)
     if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
-        record_totp_failure(db, current_user)
+        record_totp_failure(db, current_user, status_code=400)
 
     # reset_totp_failures(current_user)
     # current_user.totp_enabled = True
@@ -885,11 +885,11 @@ def disable_2fa(
 
     if current_user.google_id is None:
         if not payload.password or not check_pass(payload.password, current_user.password):
-            raise HTTPException(status_code=401, detail="Current password is incorrect")
+            raise HTTPException(status_code=400, detail="Current password is incorrect")
 
     secret = decrypt_totp_secret(current_user.totp_secret)
     if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
-        record_totp_failure(db, current_user)
+        record_totp_failure(db, current_user, status_code=400)
 
     reset_totp_failures(current_user)
     current_user.totp_enabled = False

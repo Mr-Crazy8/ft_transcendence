@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 import httpx
 
 BASE = os.getenv("QA_BASE", "https://127.0.0.1:8000")
-CA_BUNDLE = "/etc/nginx/ssl/rootCA.pem"
+CA_BUNDLE = "/etc/nginx/ssl/we.crt"
 TLS_VERIFY = CA_BUNDLE if os.path.exists(CA_BUNDLE) else True
 PASSWORD = "QaCheck#2026-first"
 NEW_PASSWORD = "QaCheck#2026-second"

@@ -15,7 +15,7 @@ type Props = {
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'required' | 'minLength' | 'maxLength' | 'pattern' | 'title'>
 
 const inputClass =
-  'w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none transition-all duration-150'
+  'w-full bg-bg-elevated border border-border-subtle rounded-lg px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all duration-150'
 
 export default function AuthInput({
   id,

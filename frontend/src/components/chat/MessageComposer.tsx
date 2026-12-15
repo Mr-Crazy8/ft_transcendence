@@ -37,14 +37,18 @@ export default function MessageComposer({ onSendMessage, onTyping, onStopTyping 
 
     return (
         <form onSubmit={handleSubmit} className="flex items-center gap-2 p-3 bg-bg-surface border-t border-border-subtle">
+            <label htmlFor="chat-message-input" className="sr-only">
+                {t('Write a message')}
+            </label>
             <input
+                id="chat-message-input"
                 type="text"
                 value={text}
                 onChange={handleChange}
                 onBlur={() => onStopTyping?.()}
                 maxLength={MESSAGE_MAX_LENGTH}
                 placeholder={t('Type a message...')}
-                className="flex-1 min-w-0 bg-bg-elevated border border-border-subtle rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand"
+                className="flex-1 min-w-0 bg-bg-elevated border border-border-subtle rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand focus-visible:ring-1 focus-visible:ring-brand"
             />
 
             <button

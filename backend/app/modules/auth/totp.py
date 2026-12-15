@@ -143,7 +143,13 @@ def check_totp_lockout(db_user, now: datetime | None = None) -> None:
     db_user.totp_locked_until = None
 
 
-def record_totp_failure(db: Session, db_user, now: datetime | None = None) -> None:
+def record_totp_failure(
+    db: Session,
+    db_user,
+    now: datetime | None = None,
+    *,
+    status_code: int = 401,
+) -> None:
     current = now or datetime.now(timezone.utc)
     attempts = int(getattr(db_user, "totp_failed_attempts", 0) or 0) + 1
     db_user.totp_failed_attempts = attempts
@@ -156,7 +162,7 @@ def record_totp_failure(db: Session, db_user, now: datetime | None = None) -> No
             headers={"Retry-After": str(TOTP_LOCKOUT_SECONDS)},
         )
     db.commit()
-    raise HTTPException(status_code=401, detail="Invalid verification code")
+    raise HTTPException(status_code=status_code, detail="Invalid verification code")
 
 
 def reset_totp_failures(db_user) -> None:

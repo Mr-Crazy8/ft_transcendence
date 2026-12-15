@@ -18,7 +18,7 @@ export default function SortMenu({ value, onChange }: SortMenuProps) {
                 id="comment-sort"
                 value={value}
                 onChange={(e) => onChange(e.target.value as CommentSort)}
-                className="rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-xs text-text-primary hover:border-brand focus:outline-none transition-colors cursor-pointer"
+                className="rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-xs text-text-primary hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:border-brand transition-colors cursor-pointer"
             >
                 <option value="newest">{t('Newest')}</option>
                 <option value="oldest">{t('Oldest')}</option>

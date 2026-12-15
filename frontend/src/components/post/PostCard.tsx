@@ -61,6 +61,7 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
     const { t } = useI18n()
 
     const profilePath = `/profile/${encodeURIComponent(post.author.name)}`
+    const postPath = `/post/${post.id}`
 
     if (variant === 'explore') {
         return (
@@ -90,7 +91,17 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
                     {isOwner && <PostOwnerControls postId={post.id} onDeleted={onDeleted} />}
                 </div>
                 <h3 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl md:text-3xl font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand break-words [overflow-wrap:anywhere]">
-                    {post.title}
+                    {onClick ? (
+                        <Link
+                            to={postPath}
+                            onClick={(e) => e.stopPropagation()}
+                            className="block rounded-sm focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
+                        >
+                            {post.title}
+                        </Link>
+                    ) : (
+                        post.title
+                    )}
                 </h3>
                 <p dir="auto" className="max-w-2xl text-sm leading-relaxed text-text-secondary break-words [overflow-wrap:anywhere]">{post.excerpt}</p>
             </article>
@@ -130,7 +141,17 @@ export default function PostCard({ post, variant, isOwner = false, onClick, onCo
             </div>
 
             <h2 dir="auto" className="mb-2.5 font-[Newsreader,Georgia,serif] text-2xl sm:text-[26px] font-normal leading-snug tracking-tight text-text-primary transition-colors group-hover:text-brand break-words [overflow-wrap:anywhere]">
-                {post.title}
+                {onClick ? (
+                    <Link
+                        to={postPath}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block rounded-sm focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
+                    >
+                        {post.title}
+                    </Link>
+                ) : (
+                    post.title
+                )}
             </h2>
             {variant === 'profile' ? (
                 <PostBody post={post} />

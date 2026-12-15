@@ -1,11 +1,91 @@
 import { useSyncExternalStore } from 'react'
 import { translate } from '../i18n'
 
+type RefreshResult = 'ok' | 'unauthorized' | 'retry_later'
+
+const REFRESH_LEAD_MS = 60_000 // refresh 1 minute before access token expires
+
 let accessToken: string | null = null
-let refreshPromise: Promise<boolean> | null = null
+let accessTokenExpMs: number | null = null
+let refreshTimer: ReturnType<typeof setTimeout> | null = null
+let refreshPromise: Promise<RefreshResult> | null = null
 let sessionDead = false
 let authReady = false
 let bootstrapping = false
+
+function getTokenExpiryMs(token: string | null): number | null
+{
+	if (!token) return null
+	try
+	{
+		const parts = token.split('.')
+		if (parts.length !== 3) return null
+		const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+		const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+		const payload = JSON.parse(atob(padded))
+		return typeof payload?.exp === 'number' ? payload.exp * 1000 : null
+	}
+	catch
+	{
+		return null
+	}
+}
+
+function clearRefreshTimer(): void
+{
+	if (refreshTimer !== null)
+	{
+		clearTimeout(refreshTimer)
+		refreshTimer = null
+	}
+}
+
+function scheduleProactiveRefresh(token: string | null): void
+{
+	clearRefreshTimer()
+	accessTokenExpMs = getTokenExpiryMs(token)
+	if (accessTokenExpMs === null || sessionDead)
+		return
+	const delay = Math.max(1_000, accessTokenExpMs - Date.now() - REFRESH_LEAD_MS)
+	refreshTimer = setTimeout(() => {
+		refreshTimer = null
+		if (accessToken && !sessionDead)
+			void tryRefreshStatus()
+	}, delay)
+}
+
+function needsProactiveRefresh(): boolean
+{
+	return Boolean(
+		accessToken &&
+		accessTokenExpMs !== null &&
+		Date.now() >= accessTokenExpMs - REFRESH_LEAD_MS
+	)
+}
+
+function markSessionDead(): void
+{
+	if (sessionDead)
+		return
+	sessionDead = true
+	clearRefreshTimer()
+	accessToken = null
+	accessTokenExpMs = null
+	setCurrentUser(null)
+	if (window.location.pathname.toLowerCase() !== '/login'
+		&& window.location.pathname.toLowerCase() !== '/register')
+	{
+		window.location.href = '/login'
+	}
+}
+
+if (typeof document !== 'undefined')
+{
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible' && !sessionDead && needsProactiveRefresh())
+			void tryRefreshStatus()
+	})
+}
 
 export type AuthUser = {
 	id: number
@@ -68,7 +148,15 @@ export function setAccessToken(t: string | null)
 {
 	accessToken = t
 	if (t)
+	{
 		sessionDead = false
+		scheduleProactiveRefresh(t)
+	}
+	else
+	{
+		clearRefreshTimer()
+		accessTokenExpMs = null
+	}
 }
 
 export function getAccessToken()
@@ -76,25 +164,44 @@ export function getAccessToken()
 	return accessToken
 }
 
-export async function tryRefresh(): Promise<boolean>
+async function tryRefreshStatus(): Promise<RefreshResult>
 {
 	if (refreshPromise)
 		return refreshPromise
-	refreshPromise = (async () => {
+	refreshPromise = (async (): Promise<RefreshResult> => {
 		try
 		{
 			const res = await fetch('/auth/refresh', {method: 'POST', credentials: 'include'})
+			if (res.status === 429 || res.status >= 500)
+			{
+				if (res.status === 429 && accessToken && !sessionDead)
+				{
+					const retryAfterHeader = Number(res.headers.get('Retry-After'))
+					const retrySec = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+						? Math.min(120, Math.max(10, retryAfterHeader))
+						: 30
+					clearRefreshTimer()
+					refreshTimer = setTimeout(() => {
+						refreshTimer = null
+						if (accessToken && !sessionDead && needsProactiveRefresh())
+							void tryRefreshStatus()
+					}, retrySec * 1000)
+				}
+				return 'retry_later'
+			}
 			if (!res.ok || res.status === 204)
-				return false
+				return 'unauthorized'
 			const data = await res.json()
 			if (typeof data?.access_token !== 'string')
-				return false
+				return 'unauthorized'
 			accessToken = data.access_token
-			return true
+			sessionDead = false
+			scheduleProactiveRefresh(accessToken)
+			return 'ok'
 		}
 		catch
 		{
-			return false
+			return 'retry_later'
 		}
 		finally
 		{
@@ -104,14 +211,26 @@ export async function tryRefresh(): Promise<boolean>
 	return refreshPromise
 }
 
+export async function tryRefresh(): Promise<boolean>
+{
+	return (await tryRefreshStatus()) === 'ok'
+}
+
 export async function api(path: string, opts: RequestInit = {}): Promise<Response>
 {
 	if (sessionDead && !skipRefPaths.has(path))
 	{
 		return new Response(JSON.stringify({detail: translate('Session Expired')}), {status: 401, headers: {'Content-Type': 'application/json'}})
+	}
 
-		// return new Response(null, {status: 401})
-
+	if (!skipRefPaths.has(path) && needsProactiveRefresh())
+	{
+		const status = await tryRefreshStatus()
+		if (status === 'unauthorized' && accessTokenExpMs !== null && Date.now() >= accessTokenExpMs)
+		{
+			markSessionDead()
+			return new Response(JSON.stringify({detail: translate('Session Expired')}), {status: 401, headers: {'Content-Type': 'application/json'}})
+		}
 	}
 
 	const headers = new Headers(opts.headers)
@@ -121,26 +240,15 @@ export async function api(path: string, opts: RequestInit = {}): Promise<Respons
 
 	if (res.status === 401 && !(skipRefPaths.has(path)))
 	{
-		const ok = await tryRefresh()
-		if (ok)
+		const status = await tryRefreshStatus()
+		if (status === 'ok')
 		{
 			headers.set('Authorization', `Bearer ${accessToken}`)
 			res = await fetch(path, { ...opts, headers, credentials: 'include'})
 		}
-		else if (res.status === 401)
+		else if (status === 'unauthorized')
 		{
-			if (!sessionDead)
-			{
-				sessionDead = true
-				accessToken = null
-				setCurrentUser(null)
-				// authReady = false
-				if (window.location.pathname.toLowerCase() !== '/login'
-					&& window.location.pathname.toLowerCase() !== '/register')
-				{
-					window.location.href = '/login'
-				}
-			}
+			markSessionDead()
 		}
 	}
 	return res
@@ -154,7 +262,7 @@ export async function logout(): Promise<void>
 	catch {
 		// ignore logout network errors
 	}
-	accessToken = null
+	setAccessToken(null)
 	setCurrentUser(null)
 	window.location.replace('/login')
 }
@@ -177,7 +285,7 @@ export async function bootstrapAuth(): Promise<AuthUser | null>
 			const res = await api('/auth/me')
 			if (!res.ok)
 			{
-				accessToken = null
+				setAccessToken(null)
 				setCurrentUser(null)
 				return null
 			}
@@ -187,7 +295,7 @@ export async function bootstrapAuth(): Promise<AuthUser | null>
 		}
 		catch
 		{
-			accessToken = null
+			setAccessToken(null)
 			setCurrentUser(null)
 			return null
 		}

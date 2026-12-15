@@ -3,15 +3,19 @@ import { ConnectionCard } from "./components/ConnectionCard";
 import { PageHeading } from "./components/PageHeading";
 import { ConnectionsTabs } from "./components/ConnectionsTabs";
 import { ListToolbar } from "./components/ListToolbar";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getCurrentUser, getConnections, getIncomingrequests,
 removeFriend,  respondToFriendrequests,
 getOutgoingRequests, cancelFriendRequest} from "./api";
 import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
+import type { NotificationResponse } from "../types/api";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { devError } from "../utils/devLog";
+import { socketManager } from "../api/socket";
+
+const FRIEND_NOTIFICATION_RE = /(?:sent you a friend request|accepted your friend request|declined your friend request|canceled their friend request|removed you from their friends|deleted their account)$/;
 
 export function FriendsPage()
 {
@@ -24,17 +28,60 @@ export function FriendsPage()
     const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
     const [, setCurrentUser] = useState<Person | null>(null);
     const [userError, setUserError] = useState("");
-    
+    const mountedRef = useRef(true);
+    const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const refreshLists = useCallback(() => {
+        getConnections()
+            .then((data) => { if (mountedRef.current) setConnections(data); })
+            .catch((error) => devError("Could not load connections: ", error));
+        getIncomingrequests()
+            .then((data) => { if (mountedRef.current) setFriendships(data); })
+            .catch((error) => devError("Could not load incoming requests:", error));
+        getOutgoingRequests()
+            .then((data) => { if (mountedRef.current) setSentRequests(data); })
+            .catch(() => { if (mountedRef.current) setUserError(t("Could not load sent requests, Refresh to try again.")); });
+    }, [t]);
+
     useEffect(() => {
-        getCurrentUser().then(setCurrentUser).catch(() =>
-            setUserError(t("Could not load your account")));
-        getConnections().then(setConnections)
-        .catch((error) => devError("Could not load connections: ", error));
-        getIncomingrequests().then(setFriendships)
-        .catch((error) => devError("Could not load incoming requests:", error));
-        getOutgoingRequests().then(setSentRequests)
-        .catch(() => setUserError(t("Could not load sent requests, Refresh to try again.")));
-    }, []);
+        mountedRef.current = true;
+        getCurrentUser()
+            .then((data) => { if (mountedRef.current) setCurrentUser(data); })
+            .catch(() => { if (mountedRef.current) setUserError(t("Could not load your account")); });
+        refreshLists();
+        return () => {
+            mountedRef.current = false;
+            if (refreshTimerRef.current !== null) {
+                clearTimeout(refreshTimerRef.current);
+                refreshTimerRef.current = null;
+            }
+        };
+    }, [refreshLists, t]);
+
+    useEffect(() => {
+        const scheduleRefresh = () => {
+            if (refreshTimerRef.current !== null) {
+                clearTimeout(refreshTimerRef.current);
+            }
+            refreshTimerRef.current = setTimeout(() => {
+                refreshTimerRef.current = null;
+                refreshLists();
+            }, 150);
+        };
+
+        const handleNotification = (payload: NotificationResponse) => {
+            if (typeof payload?.content === "string" && FRIEND_NOTIFICATION_RE.test(payload.content)) {
+                scheduleRefresh();
+            }
+        };
+
+        socketManager.on("friends:updated", scheduleRefresh);
+        socketManager.on<NotificationResponse>("notification:new", handleNotification);
+        return () => {
+            socketManager.off("friends:updated", scheduleRefresh);
+            socketManager.off<NotificationResponse>("notification:new", handleNotification);
+        };
+    }, [refreshLists]);
     const receivedRequests = useMemo(() => {
         const pending = friendships.filter(
             (friendship) => friendship.status === "pending"

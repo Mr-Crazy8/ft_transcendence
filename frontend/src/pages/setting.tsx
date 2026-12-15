@@ -21,6 +21,10 @@ type User = {
   has_password?: boolean
 }
 
+const ALLOWED_AVATAR_TYPES = new Set(['image/png', 'image/jpeg'])
+const ALLOWED_AVATAR_EXT = /\.(png|jpe?g)$/i
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5 MB (matches backend MAX_FILE_SIZE)
+
 export default function Setting() {
   const { t } = useI18n()
   const [user, setUser] = useState<User | null>(null)
@@ -189,6 +193,22 @@ export default function Setting() {
 
   const uploadAvatar = async (file: File) => {
     setAvatarMsg(null)
+
+    const validExt = ALLOWED_AVATAR_EXT.test(file.name)
+    const validMime = !file.type || ALLOWED_AVATAR_TYPES.has(file.type)
+    if (!validExt || !validMime) {
+      setAvatarMsg({ type: 'err', text: t('Only PNG and JPEG images are allowed.') })
+      return
+    }
+    if (file.size === 0) {
+      setAvatarMsg({ type: 'err', text: t('Selected image file is empty.') })
+      return
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      setAvatarMsg({ type: 'err', text: t('Image must be 5 MB or smaller.') })
+      return
+    }
+
     setBusy('avatar')
 
     const formData = new FormData()

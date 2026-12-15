@@ -128,7 +128,7 @@ class AccountDeletionTests(unittest.TestCase):
                     db=self.db,
                 )
             )
-        self.assertEqual(bad_ctx.exception.status_code, 401)
+        self.assertEqual(bad_ctx.exception.status_code, 400)
 
         # Register active sockets for user and an online friend
         friend = User(
@@ -202,7 +202,7 @@ class AccountDeletionTests(unittest.TestCase):
                     db=self.db,
                 )
             )
-        self.assertEqual(bad_ctx.exception.status_code, 401)
+        self.assertEqual(bad_ctx.exception.status_code, 400)
         self.assertEqual(self.user.totp_failed_attempts, 1)
 
         # Valid TOTP code deletes account and revokes sockets
@@ -250,7 +250,7 @@ class AccountDeletionTests(unittest.TestCase):
                     db=self.db,
                 )
             )
-        self.assertEqual(exp_ctx.exception.status_code, 401)
+        self.assertEqual(exp_ctx.exception.status_code, 400)
 
 
 if __name__ == "__main__":
