@@ -51,14 +51,16 @@ def get_current_user(
 
 
 def get_optional_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> User | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
+    if authorization is None:
+        return None  # real guest
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
     payload = decode_token(authorization.removeprefix("Bearer "), "access")
     if payload is None:
-        return None
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
     db_user = db.get(User, int(payload["sub"]))
     if db_user is None or db_user.token != payload["tv"] or not _session_ok(db, db_user.id, payload.get("sid")):
-        return None
+        raise HTTPException(status_code=401, detail="Session revoked")
     return db_user
 
 
