@@ -8,7 +8,6 @@ type ApiKeyItem = {
   id: number
   name: string
   key_prefix: string
-  is_active: boolean
   created_at: string
   last_used_at: string | null
   expires_at: string | null
@@ -77,6 +76,7 @@ export default function ApiKeysSection() {
       return
     }
     setMsg(null)
+    setCreatedKey(null)
     setCopied(false)
     setBusy('create')
     try {
@@ -99,7 +99,6 @@ export default function ApiKeysSection() {
           id: body.id,
           name: body.name,
           key_prefix: body.key_prefix,
-          is_active: true,
           created_at: body.created_at,
           last_used_at: null,
           expires_at: body.expires_at,
@@ -216,7 +215,7 @@ export default function ApiKeysSection() {
             </button>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <code className="flex-1 min-w-0 text-xs bg-bg-elevated border border-border-subtle rounded px-3 py-2 text-emerald-700 break-all select-all">
+            <code dir="ltr" className="flex-1 min-w-0 text-xs bg-bg-elevated border border-border-subtle rounded px-3 py-2 text-emerald-700 break-all select-all">
               {createdKey.api_key}
             </code>
             <button
@@ -250,7 +249,7 @@ export default function ApiKeysSection() {
               <div className="min-w-0 max-w-full flex-1 space-y-0.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-xs font-medium text-text-primary truncate">{k.name}</span>
-                  <code className="shrink-0 whitespace-nowrap text-[11px] text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded">
+                  <code dir="ltr" className="shrink-0 whitespace-nowrap text-[11px] text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded">
                     {k.key_prefix}…
                   </code>
                 </div>

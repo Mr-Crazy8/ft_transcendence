@@ -15,11 +15,26 @@ from databases import session as open_db_session
 from modules.interview.schemas import SessionOut, AnswerOut, QuestionOut
 
 
+def _locked_user(db: Session, user_id: int) -> User:
+    db_user = (
+        db.query(User)
+        .filter(User.id == user_id)
+        .with_for_update(key_share=True)
+        .populate_existing()
+        .first()
+    )
+    if db_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return db_user
+
+
 def save_session_questions(
     db: Session, db_user: User, field: str, question_texts: list[str]
 ) -> InterviewSession:
     user_id = db_user.id
     try:
+        # One start at a time per user, and the rules are checked again under the lock.
+        assert_can_retake(_locked_user(db, user_id))
         # close any previously open sessions so a user only has one active interview at a time
         (
             db.query(InterviewSession)
@@ -45,7 +60,7 @@ def save_session_questions(
             )
             db.add(question)
         db.commit()
-    except SQLAlchemyError:
+    except (SQLAlchemyError, HTTPException):
         db.rollback()
         raise
     db.refresh(interview)
@@ -158,6 +173,11 @@ def submit_answer(
         if interview.status != "in_progress":
             raise HTTPException(status_code=400, detail="Interview session is already closed")
 
+        # An interview opened before a failure must not be a way around the cooldown.
+        db_user = db.get(User, user_id, populate_existing=True)
+        if db_user is not None:
+            assert_can_retake(db_user)
+
         question = db.query(Question).filter(
             Question.id == question_id,
             Question.session_id == interview.id,
@@ -200,6 +220,12 @@ def submit_answer(
         except HTTPException:
             message = "Your answers are saved. The AI grade is unavailable."
     if passed is True:
+        # Another interview may have failed while this one was being graded.
+        try:
+            assert_can_retake(_locked_user(db, user_id))
+        except HTTPException:
+            db.rollback()
+            raise
         session_status = interview.status = "passed"
         record_pass(db, user_id, expertise=field)
     elif passed is False:

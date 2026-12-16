@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useInterviewCooldown } from '../../hooks/useInterviewCooldown'
 import { useI18n } from '../../i18n'
 import { postApi } from '../../api/postApi'
@@ -16,6 +16,7 @@ export default function PostActions({ postId, likes, initialLiked, comments, onC
     const { isFailed } = useInterviewCooldown()
     const [liked, setLiked] = useState(Boolean(initialLiked))
     const [likeCount, setLikeCount] = useState(likes)
+    const savingLike = useRef(false)
     const [prevLikes, setPrevLikes] = useState(likes)
     const [prevInitialLiked, setPrevInitialLiked] = useState(initialLiked)
 
@@ -58,12 +59,17 @@ export default function PostActions({ postId, likes, initialLiked, comments, onC
             })
             return
         }
+        // One toggle at a time: overlapping ones could finish in the wrong order.
+        if (savingLike.current) return
+        savingLike.current = true
         try {
             const res = await postApi.toggleLike(postId)
             setLiked(Boolean(res.liked))
             setLikeCount(Number(res.like_count))
         } catch {
             // ignore network error
+        } finally {
+            savingLike.current = false
         }
     }
 

@@ -37,7 +37,6 @@ def _resolve_api_key_user_id(request: Request, raw_key: str) -> int | None:
         row = db.execute(
             select(ApiKey.user_id, ApiKey.expires_at).where(
                 ApiKey.key_hash == key_hash,
-                ApiKey.is_active.is_(True),
             )
         ).first()
         if row is None:
@@ -88,7 +87,7 @@ def get_api_key_user(
         select(ApiKey).where(ApiKey.key_hash == key_hash)
     ).scalar_one_or_none()
 
-    if api_key_row is None or not api_key_row.is_active:
+    if api_key_row is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or revoked API key",

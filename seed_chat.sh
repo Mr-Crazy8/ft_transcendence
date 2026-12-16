@@ -136,7 +136,7 @@ import sys
 from datetime import datetime, timezone
 import main  # noqa: F401  loads every model so SQLAlchemy can resolve relationships
 from databases import session
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.interview.models import InterviewSession
 from modules.interview.failure_service import record_pass
 

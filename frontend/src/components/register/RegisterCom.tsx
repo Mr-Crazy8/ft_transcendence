@@ -69,7 +69,7 @@ export default function RegisterCom() {
             type="text"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
-            placeholder="e.g. maya_chen"
+            placeholder={t('e.g. maya_chen')}
             autoComplete="username"
             required
             minLength={3}
@@ -96,7 +96,7 @@ export default function RegisterCom() {
             type="password"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            placeholder="Create a strong password"
+            placeholder={t('Create a strong password')}
             autoComplete="new-password"
             required
             minLength={8}
@@ -111,7 +111,7 @@ export default function RegisterCom() {
             type="password"
             value={form.verifyPassword}
             onChange={(e) => setForm({ ...form, verifyPassword: e.target.value })}
-            placeholder="Confirm your password"
+            placeholder={t('Confirm your password')}
             autoComplete="new-password"
             required
             minLength={8}

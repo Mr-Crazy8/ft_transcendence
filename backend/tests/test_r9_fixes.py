@@ -184,7 +184,7 @@ class FrontendAndPublicApiDocsTests(unittest.TestCase):
         root = self._require_repo_root()
         src = (root / "frontend/src/components/setting/ApiKeysSection.tsx").read_text()
         self.assertIn("setCreatedKey(null)", src)
-        self.assertNotIn("}, [t])", src)
+        self.assertIn("setCreatedKey(null)\n    }\n  }, [])", src)
 
     def test_public_api_readme_uses_v1_paths_and_https_origin(self):
         root = self._require_repo_root()

@@ -17,8 +17,8 @@
 - **Styling constraint:** do not edit `frontend/src/index.css`; it must remain exactly `@import "tailwindcss";`. New components use inline Tailwind hex classes and the arbitrary Newsreader font class, not theme tokens or inline `fontFamily`.
 - **Layout components:** complete. `NexusHeader.tsx`, `NexusFooter.tsx`, `NexusShell.tsx` and `navLinks.ts` are present and `npx tsc -b` passes.
 - **Discussion components:** the chat/ folder contains `ConversationItem.tsx`, `ConversationListPane.tsx`, `MessageBubble.tsx`, `MessageComposer.tsx` — these serve as the discussion UI. The full `discussion/` folder per `THE_REST_OF_THE_FRONT.md` (DiscussionSection, DiscussionHeader, SortMenu, CommentComposer, CommentList, CommentItem, CommentHeader, CommentActions) is pending; layout is wired to use them once built.
-- **Pages phase complete:** FeedPage, PostDetailPage, CreatePostPage, ExplorePage, InterviewPage, PendingPage, SuccessPage, NotFoundPage — all components created.
-- **Hash router integrated:** `src/router.ts` + wired into `App.tsx`; navigation via `window.location.hash` (`#/`, `#/post/1`, `#/create`, `#/explore`, `#/interview`, `#/interview/pending`, `#/interview/success`).
+- **Pages phase complete:** FeedPage, PostDetailPage, CreatePostPage, ExplorePage, InterviewPage, SuccessPage, NotFoundPage — all components created.
+- **Hash router integrated:** `src/router.ts` + wired into `App.tsx`; navigation via `window.location.hash` (`#/`, `#/post/1`, `#/create`, `#/explore`, `#/interview`, `#/interview/success`).
 - **Build status:** 2 remaining TS errors blocking `tsc -b`:
   1. `NotFoundPage.tsx` — `navigate` not callable (needs `react-router-dom` or local `navigate` helper).
   2. `router.ts` — `PostDetailPage` expects `{post, comments}` props but router renders without them (make props optional with mock defaults, or add wrapper).

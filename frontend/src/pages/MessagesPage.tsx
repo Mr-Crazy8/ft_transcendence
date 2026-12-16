@@ -7,6 +7,7 @@ import MessageComposer from '../components/chat/MessageComposer'
 import TypingIndicator from '../components/chat/TypingIndicator'
 import { useTypingEmitter, useTypingUsers } from '../hooks/useTyping'
 import { chatApi } from '../api/chatApi'
+import { ApiError } from '../api/client'
 import { socketManager } from '../api/socket'
 import { useOnlineUsers } from '../api/presence'
 import type { ConversationResponse, MessageResponse } from '../types/api'
@@ -59,6 +60,20 @@ function upsertServerMessage(prev: ChatMessage[], msg: ServerMessage): ChatMessa
     return [...prev, confirmed]
 }
 
+// Put loaded history into the list without losing what it does not know about yet:
+// unsent / failed bubbles, and messages that arrived live while it was loading.
+function mergeHistory(prev: ChatMessage[], history: MessageResponse[], conversationId: number): ChatMessage[] {
+    const known = new Set(history.map((m) => m.id))
+    const newest = Math.max(0, ...known)
+    const extra = prev.filter(
+        (m) =>
+            m.conversation_id === conversationId &&
+            !known.has(m.id) &&
+            (m.status !== undefined || m.id > newest)
+    )
+    return [...history, ...extra]
+}
+
 export default function MessagesPage() {
     const { t } = useI18n()
     const user = useAuth()
@@ -79,7 +94,13 @@ export default function MessagesPage() {
     const conversationsRef = useRef<ConversationResponse[]>([])
     const [hasMoreConversations, setHasMoreConversations] = useState(false)
     const [loadingMoreConversations, setLoadingMoreConversations] = useState(false)
-    const [conversationsLoaded, setConversationsLoaded] = useState(false)
+    // How many times the inbox has loaded: 0 = not yet. Each load re-checks the open conversation.
+    const [inboxLoads, setInboxLoads] = useState(0)
+    // Inbox loads can overlap: number them so an older reply never replaces a newer one.
+    const inboxRequest = useRef(0)
+    const inboxApplied = useRef(0)
+    // Current selection, for callbacks that finish after it may have changed.
+    const selectionRef = useRef({ url: urlConversationId, selected: selectedConversationId })
     // Conversation ids already fetched one by one (or being fetched), so a 403/404 is not retried in a loop.
     const requestedConversationIds = useRef<Set<number>>(new Set())
     const isFailed = user?.interview_status === 'failed'
@@ -94,12 +115,19 @@ export default function MessagesPage() {
             MAX_CONVERSATIONS_PAGE,
             Math.max(CONVERSATIONS_PAGE_SIZE, conversationsRef.current.length)
         )
+        const request = ++inboxRequest.current
         chatApi
             .fetchConversations(wanted, 0)
             .then((page) => {
-                setConversations(page)
+                if (request < inboxApplied.current) return
+                inboxApplied.current = request
+                // Keep the open conversation even if it is older than this page.
+                setConversations((prev) => {
+                    const open = prev.find((c) => c.id === joinedConversationId.current)
+                    return open && !page.some((c) => c.id === open.id) ? [...page, open] : page
+                })
                 setHasMoreConversations(page.length === wanted)
-                setConversationsLoaded(true)
+                setInboxLoads((n) => n + 1)
             })
             .catch((err) => devError('Could not load conversations:', err))
     }, [])
@@ -128,13 +156,26 @@ export default function MessagesPage() {
         chatApi
             .fetchConversation(conversationId)
             .then((conv) => setConversations((prev) => upsertConversation(prev, conv)))
-            .catch((err) => devError('Could not load conversation:', err))
+            .catch((err) => {
+                // Unknown conversation, or not ours: go back to "Select a conversation",
+                // but only if it is the open one (socket events also look up others).
+                const { url, selected } = selectionRef.current
+                const missing = err instanceof ApiError && (err.status === 403 || err.status === 404)
+                if (missing && selected === conversationId) {
+                    setPickedConversation({ from: url, id: null })
+                }
+                devError('Could not load conversation:', err)
+            })
             .finally(() => requestedConversationIds.current.delete(conversationId))
     }, [])
 
     useEffect(() => {
         conversationsRef.current = conversations
     }, [conversations])
+
+    useEffect(() => {
+        selectionRef.current = { url: urlConversationId, selected: selectedConversationId }
+    }, [urlConversationId, selectedConversationId])
 
     useEffect(() => {
         if (currentUserId === null) return
@@ -198,6 +239,8 @@ export default function MessagesPage() {
 
         const handleConnect = () => {
             setConnected(true)
+            // Also when no chat is joined: the first inbox load may have failed.
+            loadConversations()
             const openId = joinedConversationId.current
             if (openId === null) return
             socketManager.emit('conversation:join', { conversation_id: openId })
@@ -207,10 +250,9 @@ export default function MessagesPage() {
                 .fetchMessages(openId)
                 .then((history) => {
                     if (joinedConversationId.current !== openId) return
-                    setMessages((prev) => [...history, ...prev.filter((m) => m.status !== undefined)])
+                    setMessages((prev) => mergeHistory(prev, history, openId))
                 })
                 .catch((err) => devError('Could not reload messages:', err))
-            loadConversations()
         }
 
         const handleDisconnect = () => setConnected(false)
@@ -242,19 +284,25 @@ export default function MessagesPage() {
 
     // A conversation selected by URL (?conversation=ID) may be older than the loaded pages.
     useEffect(() => {
-        if (!conversationsLoaded || selectedConversationId === null) return
+        if (inboxLoads === 0 || selectedConversationId === null) return
         ensureConversation(selectedConversationId)
-    }, [conversationsLoaded, selectedConversationId, ensureConversation])
+    }, [inboxLoads, selectedConversationId, ensureConversation])
+
+    // Wait until the conversation is known to be ours before joining it and loading messages.
+    const isKnownConversation = conversations.some((c) => c.id === selectedConversationId)
 
     useEffect(() => {
-        if (selectedConversationId === null) return
+        if (selectedConversationId === null || !isKnownConversation) return
+        let cancelled = false
         joinedConversationId.current = selectedConversationId
         socketManager.emit('conversation:join', { conversation_id: selectedConversationId })
         chatApi
             .fetchMessages(selectedConversationId)
             .then((history) => {
+                // Another conversation was opened meanwhile: this reply is not for it.
+                if (cancelled) return
                 // GET .../messages also writes the read receipts server-side.
-                setMessages(history)
+                setMessages((prev) => mergeHistory(prev, history, selectedConversationId))
                 setConversations((prev) =>
                     prev.map((c) => (c.id === selectedConversationId ? { ...c, unread_count: 0 } : c))
                 )
@@ -262,12 +310,13 @@ export default function MessagesPage() {
             })
             .catch((err) => devError('Could not load messages:', err))
         return () => {
+            cancelled = true
             joinedConversationId.current = null
             socketManager.emit('conversation:leave', { conversation_id: selectedConversationId })
             setMessages([])
             setSendError(null)
         }
-    }, [selectedConversationId])
+    }, [selectedConversationId, isKnownConversation])
 
     useEffect(() => {
         const el = messagesContainerRef.current

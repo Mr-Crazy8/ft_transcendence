@@ -18,6 +18,7 @@ cleans: down
 
 # only fclean (and re) deletes the database volume
 fclean: clean
+	docker compose -f docker-compose.yml down -v
 
 re: fclean db
 

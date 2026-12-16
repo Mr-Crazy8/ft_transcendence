@@ -35,11 +35,13 @@ function errorMessage(err: unknown, fallback: string): string {
 
 function CommentAvatar({ author, small }: { author: Author; small: boolean }) {
     const size = small ? 'h-8 w-8' : 'h-9 w-9'
-    if (author.avatarUrl) {
+    const [failedUrl, setFailedUrl] = useState<string | null>(null)
+    if (author.avatarUrl && failedUrl !== author.avatarUrl) {
         return (
             <img
                 src={author.avatarUrl}
                 alt=""
+                onError={() => setFailedUrl(author.avatarUrl ?? null)}
                 className={`${size} shrink-0 rounded-full object-cover ring-1 ring-[#2a3042]`}
             />
         )
