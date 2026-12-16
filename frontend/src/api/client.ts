@@ -16,7 +16,15 @@ export class ApiError extends Error {
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const headers = new Headers(options.headers)
     if (options.body) headers.set('Content-Type', 'application/json')
-    const res = await api(`/api${endpoint}`, { ...options, headers })
+    let res: Response
+    try {
+        res = await api(`/api${endpoint}`, { ...options, headers })
+    } catch (err) {
+        // Cancelled requests keep their AbortError: callers check for it.
+        if (err instanceof DOMException && err.name === 'AbortError') throw err
+        // fetch() rejects with untranslated, browser-specific text when the server is unreachable.
+        throw new ApiError(0, translate('Cannot reach the server. Please try again in a moment.'))
+    }
     if (res.status === 204) return null as T
     const data = await res.json().catch(() => null)
     if (!res.ok) throw new ApiError(res.status, apiError(data ?? {}, translate('An error occurred')), data)

@@ -210,7 +210,6 @@ class ConcurrencyCapsTests(unittest.TestCase):
             count = db.scalar(
                 select(func.count(ApiKey.id)).where(
                     ApiKey.user_id == self.user_id,
-                    ApiKey.is_active.is_(True),
                 )
             )
             self.assertEqual(count, MAX_API_KEYS_PER_USER)

@@ -81,14 +81,19 @@ export default function PostDetailPage() {
         }
         let cancelled = false;
 
-        Promise.all([postApi.get(validPostId), postApi.comments(validPostId)])
-            .then(([apiPost, apiComments]) => {
-                if (cancelled) return;
-                setPost(apiPostToPost(apiPost));
-                setComments(buildTree(apiComments.map(apiCommentToFlat)));
-                setFetchError(null);
-                setFetchNotFound(false);
-            })
+        // Comments only after the post: a missing post would otherwise fail twice.
+        const load = async () => {
+            const apiPost = await postApi.get(validPostId);
+            if (cancelled) return;
+            const apiComments = await postApi.comments(validPostId);
+            if (cancelled) return;
+            setPost(apiPostToPost(apiPost));
+            setComments(buildTree(apiComments.map(apiCommentToFlat)));
+            setFetchError(null);
+            setFetchNotFound(false);
+        };
+
+        load()
             .catch((err) => {
                 if (cancelled) return;
                 if (err instanceof ApiError && err.status === 404) {

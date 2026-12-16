@@ -1,6 +1,8 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, Header, HTTPException, Request, Response, status
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from databases import get_db, session as SessionLocal
 from l_env import COOKIE_SECURE
@@ -91,15 +93,43 @@ def set_refresh_cookie(resp, db_user: User, sess: UserSession) -> None:
                     secure=COOKIE_SECURE, samesite="lax", path="/auth")
 
 
+@contextmanager
+def lock_user(
+    db: Session, user_id: int, token_version: int | None = None, detail: str = "Session revoked"
+) -> Iterator[User]:
+    """Lock the user row and reload it, so what was checked before is still true.
+
+    Pass the token version the caller's checks were based on: if a password change,
+    reset or 2FA switch bumped it meanwhile, this answers 401 instead of going on with
+    stale data. Commit inside the block to keep changes; leaving it any other way rolls
+    back, so the lock is never held while the response is being sent.
+    """
+    try:
+        user = db.execute(
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update(key_share=True)  # does not block inserts that reference the user
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        if user is None or (token_version is not None and user.token != token_version):
+            raise HTTPException(status_code=401, detail=detail)
+        yield user
+    finally:
+        db.rollback()  # no-op after a commit
+
+
 def start_session(db: Session, resp, db_user: User) -> str:
+    """Create a session and commit. Call it inside lock_user() for an existing account."""
     now = _now()
     db.execute(delete(UserSession).where(UserSession.expires_at < now))
     sess = UserSession(user_id=db_user.id, expires_at=now + REFRESH_TTL)
     db.add(sess)
-    db.commit()
-    db.refresh(sess)
+    db.flush()
+    # Built before the commit: afterwards db_user would reload and could pick up a newer token version.
     set_refresh_cookie(resp, db_user, sess)
-    return ac_token(db_user.id, db_user.token, cr=True, sid=sess.id)
+    access = ac_token(db_user.id, db_user.token, cr=True, sid=sess.id)
+    db.commit()
+    return access
 
 
 def rotate_session(db: Session, resp, db_user: User, sid: str, rv: int) -> str | None:

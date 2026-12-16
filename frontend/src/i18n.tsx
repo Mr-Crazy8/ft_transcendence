@@ -684,6 +684,7 @@ const ar: Record<string, string> = {
   'Dismiss': 'إغلاق',
   'Key created — copy it now, it will not be shown again.':
     'تم إنشاء المفتاح — انسخه الآن، لن يتم عرضه مرة أخرى.',
+  'API key name cannot be blank': 'لا يمكن أن يكون اسم مفتاح API فارغاً.',
   'API key name cannot be blank.': 'لا يمكن أن يكون اسم مفتاح API فارغاً.',
   'API key revoked.': 'تم إلغاء مفتاح API.',
   'Failed to load API keys.': 'فشل تحميل مفاتيح API.',
@@ -928,10 +929,6 @@ const ar: Record<string, string> = {
   'comment': 'التعليق',
   'Like comment by {name} ({count} likes)': 'الإعجاب بتعليق {name} ({count} إعجابات)',
   'Unlike comment by {name} ({count} likes)': 'إلغاء الإعجاب بتعليق {name} ({count} إعجابات)',
-  'Interview Submitted': 'تم إرسال المقابلة',
-  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
-    'شكراً لإكمال المقابلة. سنراجع إجاباتك ونعود إليك خلال 3 إلى 5 أيام عمل.',
-  'Go back to homepage': 'العودة إلى الصفحة الرئيسية',
   'Could not prepare the interview.': 'تعذّر تجهيز المقابلة.',
   'Expected a question stream from the server': 'كان يُتوقع تدفّق أسئلة من الخادم',
   'Invalid question stream event.': 'حدث غير صالح في تدفّق الأسئلة.',
@@ -1775,6 +1772,7 @@ const fr: Record<string, string> = {
   'Dismiss': 'Fermer',
   'Key created — copy it now, it will not be shown again.':
     'Clé créée — copiez-la maintenant, elle ne sera plus affichée.',
+  'API key name cannot be blank': 'Le nom de la clé API ne peut pas être vide.',
   'API key name cannot be blank.': 'Le nom de la clé API ne peut pas être vide.',
   'API key revoked.': 'Clé API révoquée.',
   'Failed to load API keys.': 'Échec du chargement des clés API.',
@@ -2020,10 +2018,6 @@ const fr: Record<string, string> = {
   'comment': 'commentaire',
   'Like comment by {name} ({count} likes)': 'Aimer le commentaire de {name} ({count} mentions J’aime)',
   'Unlike comment by {name} ({count} likes)': 'Retirer le J’aime du commentaire de {name} ({count} mentions J’aime)',
-  'Interview Submitted': 'Entretien envoyé',
-  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
-    'Merci d’avoir terminé l’entretien. Nous examinerons vos réponses et reviendrons vers vous sous 3 à 5 jours ouvrés.',
-  'Go back to homepage': 'Retourner à l’accueil',
   'Could not prepare the interview.': 'Impossible de préparer l’entretien.',
   'Expected a question stream from the server': 'Un flux de questions était attendu depuis le serveur',
   'Invalid question stream event.': 'Événement invalide dans le flux de questions.',

@@ -46,7 +46,6 @@ class ApiKeyInfo(BaseModel):
     id: int
     name: str
     key_prefix: str
-    is_active: bool
     created_at: datetime
     last_used_at: datetime | None
     expires_at: datetime | None

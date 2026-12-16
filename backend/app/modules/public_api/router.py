@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from databases import get_db
 from rate_limit import limiter
@@ -50,7 +51,6 @@ def create_api_key(
         db.scalar(
             select(func.count(ApiKey.id)).where(
                 ApiKey.user_id == current_user.id,
-                ApiKey.is_active.is_(True),
             )
         )
         or 0
@@ -89,23 +89,26 @@ def create_api_key(
 
 
 @keys_router.get("", response_model=list[ApiKeyInfo])
+@limiter.limit("30/minute")
 def list_api_keys(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     return (
-        db.execute(
+        db.scalars(
             select(ApiKey)
             .where(ApiKey.user_id == current_user.id)
             .order_by(ApiKey.created_at.desc())
         )
-        .scalars()
         .all()
     )
 
 
 @keys_router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("10/minute")
 def revoke_api_key(
+    request: Request,
     key_id: PositiveId,
     background: BackgroundTasks,
     current_user: User = Depends(get_current_user),
@@ -231,11 +234,17 @@ def api_update_post(
     changed = payload.content != post.content
     post.content = payload.content
     post.edited_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(post)
+    # Response built before the commit: the post can be deleted right after it.
+    try:
+        db.flush()
+        response = PublicPostResponse.model_validate(post)
+        db.commit()
+    except StaleDataError:  # deleted since it was loaded
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Post not found")
     if changed:
         _notify_post_change(db, background, api_user, f"{api_user.username} updated a post", "You edited your post")
-    return post
+    return response
 
 
 @public_router.delete(

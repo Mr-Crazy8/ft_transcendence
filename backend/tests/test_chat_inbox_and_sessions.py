@@ -367,5 +367,52 @@ class AuthRevokesSocketsTests(_AppCase):
         self.assertEqual(response.status_code, 200, response.text)
         self._assert_sockets_revoked()
 
+class RefreshDeadSessionTests(_AppCase):
+    """A dead refresh cookie is answered like "signed out" (200), not 401.
+
+    The cookie itself is left alone: the reply may reach the browser after another tab
+    received a new cookie, and clearing it then would sign that tab out.
+    """
+
+    def _refresh(self, cookie):
+        return self.client.post("/auth/refresh", headers={"Cookie": f"refresh={cookie}"})
+
+    def _assert_signed_out(self, response):
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {"authenticated": False, "access_token": None})
+        self.assertNotIn("set-cookie", response.headers)
+
+    def _cookie(self, sid):
+        return ac_token(self.alice.id, self.alice.token, cr=False, sid=sid, rv=0)
+
+    def _session(self):
+        sess = UserSession(user_id=self.alice.id, refresh_ver=0,
+                           expires_at=datetime.now(timezone.utc) + timedelta(minutes=20))
+        self.db.add(sess)
+        self.db.commit()
+        return sess
+
+    def test_garbage_cookie_is_signed_out(self):
+        self._assert_signed_out(self._refresh("not-a-token"))
+
+    def test_revoked_session_is_signed_out(self):
+        sess = self._session()
+        cookie = self._cookie(sess.id)
+        self.db.delete(sess)
+        self.db.commit()
+        self._assert_signed_out(self._refresh(cookie))
+
+    def test_old_token_version_is_signed_out(self):
+        cookie = self._cookie(self._session().id)
+        self.alice.token += 1
+        self.db.commit()
+        self._assert_signed_out(self._refresh(cookie))
+
+    def test_valid_session_still_gets_a_token(self):
+        response = self._refresh(self._cookie(self._session().id))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["access_token"])
+
+
 if __name__ == "__main__":
     unittest.main()

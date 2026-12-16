@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from databases import session
 from modules.posts.model import Post
-from modules.auth.models import user as User
+from modules.auth.models import User
 from modules.interview.models import Answer, InterviewSession, Question
 from modules.interview.failure_service import record_failure, record_pass
 

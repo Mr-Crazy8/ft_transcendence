@@ -51,7 +51,7 @@ from rate_limit import limiter
 from io import BytesIO
 import logging
 import re
-from modules.auth.session import delete_session, get_current_user, get_optional_user, start_session, rotate_session, revoke_all_sessions
+from modules.auth.session import delete_session, get_current_user, get_optional_user, lock_user, start_session, rotate_session, revoke_all_sessions
 
 
 logger = logging.getLogger(__name__)
@@ -78,21 +78,24 @@ def login(request: Request, payload: UserLogin, response: Response, db:Session =
     # later add password in a secure way
     check = db.execute(select(User).where(User.email == payload.email)).scalar_one_or_none()
     stored = check.password if check else DUMMY_HASH
+    token_version = check.token if check else None
     ok = check_pass(payload.password, stored)
     if check is None or not ok:
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    if check.totp_enabled:
-        return {
-            "requires_2fa": True,
-            "temp_token": make_2fa_token(check.id, check.token),
-        }
+    # The password may have been reset, or 2FA turned on, while it was being checked.
+    with lock_user(db, check.id, token_version, detail="Invalid email or password") as db_user:
+        if db_user.totp_enabled:
+            return {
+                "requires_2fa": True,
+                "temp_token": make_2fa_token(db_user.id, db_user.token),
+            }
+        access = start_session(db, response, db_user)
 #     access = ac_token(check.id, check.token, cr=True)
 #     refresh = ac_token(check.id, check.token, cr=False)
 
 #     response.set_cookie("refresh", refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
 # #    return True    
 #     return {"access_token":access, "token_type":"bearer"}
-    access = start_session(db, response, check)
     return {"access_token": access, "token_type": "bearer"}
 
 # @router.post("/refresh")
@@ -117,21 +120,27 @@ def login(request: Request, payload: UserLogin, response: Response, db:Session =
 @router.post("/refresh")
 @limiter.limit("30/minute")
 def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
-    if not refresh:
+    # A dead session is answered like "no session": a 401 here logged a console error on
+    # every reload. The cookie is left alone on purpose: another tab may have just received
+    # a new one (login, password change), and clearing it here would sign that tab out.
+    def signed_out():
         return {"authenticated": False, "access_token": None}
+
+    if not refresh:
+        return signed_out()
     payload = decode_token(refresh, "refresh")
     if payload is None:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
+        return signed_out()
     sid, rv = payload.get("sid"), payload.get("rv")
     if sid is None or rv is None:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
+        return signed_out()
     uid = int(payload["sub"])
     db_user = db.get(User, uid)
     if db_user is None or db_user.token != payload["tv"]:
-        raise HTTPException(status_code=401, detail="Session revoked")
+        return signed_out()
     access = rotate_session(db, response, db_user, sid, rv)
     if access is None:
-        raise HTTPException(status_code=401, detail="Session revoked")
+        return signed_out()
     return {"access_token": access, "token_type": "bearer"}
 
 @router.post("/register", status_code=201)
@@ -397,11 +406,16 @@ async def delete(
 @limiter.limit("5/minute")
 def reset_password(request: Request,data: ResetPasswordPayload, background: BackgroundTasks, db: Session = Depends(get_db)):
     found , row = Checker(db, data.email, data.code)
-    found.password = hash_pass(data.password)
-    found.token += 1
-    revoke_all_sessions(db, found.id)
-    db.delete(row)
-    db.commit()
+    hashed = hash_pass(data.password)
+    with lock_user(db, found.id) as db_user:
+        # Single use: a second request with the same code finds the row gone.
+        used = db.execute(sa_delete(ResetPassword).where(ResetPassword.id == row.id))
+        if used.rowcount != 1:
+            raise HTTPException(status_code=400, detail="Invalid")
+        db_user.password = hashed
+        db_user.token += 1
+        revoke_all_sessions(db, db_user.id)
+        db.commit()
     notify_in_background(db, background, found.id, "You reset your password")
     background.add_task(revoke_user_sockets, found.id)
     return True
@@ -524,22 +538,26 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         return oauth_fail("oauth_failed")
     search = db.execute(select(User).where(User.google_id == info["google_id"])).scalar_one_or_none()
     if search:
-        if search.totp_enabled:
-            temp_token = make_2fa_token(search.id, search.token)
-            resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa=1")
-            resp.set_cookie(
-                "2fa_pending",
-                temp_token,
-                max_age=300,
-                httponly=True,
-                secure=COOKIE_SECURE,
-                samesite="lax",
-                path="/auth",
-            )
-            resp.delete_cookie("oauth_state")
-            resp.delete_cookie("oauth_verifier")
-            return resp
-        return oauth_success(db, search)
+        try:
+            with lock_user(db, search.id) as db_user:
+                if not db_user.totp_enabled:
+                    return oauth_success(db, db_user)
+                temp_token = make_2fa_token(db_user.id, db_user.token)
+        except HTTPException:  # the account was deleted meanwhile
+            return oauth_fail("oauth_failed")
+        resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa=1")
+        resp.set_cookie(
+            "2fa_pending",
+            temp_token,
+            max_age=300,
+            httponly=True,
+            secure=COOKIE_SECURE,
+            samesite="lax",
+            path="/auth",
+        )
+        resp.delete_cookie("oauth_state")
+        resp.delete_cookie("oauth_verifier")
+        return resp
 
     email_taken = db.execute(select(User).where(User.email == info["email"])).scalar_one_or_none()
     if email_taken:
@@ -635,6 +653,7 @@ def update_my_bio(request: Request, data: UpdateBio, background: BackgroundTasks
 @router.post("/change-password", status_code=200)
 @limiter.limit("5/minute")
 def chenge_pass(request: Request, data: ChangePassword, response: Response, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    token_version = current_user.token
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=400, detail="Invalid Password")
     # current_user.password = hash_pass(data.n_password)
@@ -650,11 +669,12 @@ def chenge_pass(request: Request, data: ChangePassword, response: Response, back
     # response.set_cookie("refresh", new_refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
     # background.add_task(revoke_user_sockets, current_user.id)
     # return {"access_token": new_access, "token_type": "bearer"}
-    current_user.password = hash_pass(data.n_password)
-    current_user.token += 1
-    revoke_all_sessions(db, current_user.id)
-    db.commit()
-    new_access = start_session(db, response, current_user)
+    hashed = hash_pass(data.n_password)
+    with lock_user(db, current_user.id, token_version) as db_user:
+        db_user.password = hashed
+        db_user.token += 1
+        revoke_all_sessions(db, db_user.id)
+        new_access = start_session(db, response, db_user)
     # Pushed before the socket kick; it is saved either way, so other devices see it on next login.
     notify_in_background(db, background, current_user.id, "You changed your password")
     background.add_task(revoke_user_sockets, current_user.id)
@@ -820,38 +840,24 @@ def verify_2fa_setup(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.totp_enabled:
-        raise HTTPException(status_code=400, detail="Two-factor authentication is already enabled")
-    if not current_user.totp_secret:
-        raise HTTPException(status_code=400, detail="Two-factor setup has not been started")
+    with lock_user(db, current_user.id, current_user.token) as db_user:
+        if db_user.totp_enabled:
+            raise HTTPException(status_code=400, detail="Two-factor authentication is already enabled")
+        if not db_user.totp_secret:
+            raise HTTPException(status_code=400, detail="Two-factor setup has not been started")
 
-    check_totp_lockout(current_user)
-    secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
-        record_totp_failure(db, current_user, status_code=400)
+        check_totp_lockout(db_user)
+        secret = decrypt_totp_secret(db_user.totp_secret)
+        if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
+            record_totp_failure(db, db_user, status_code=400)
 
-    # reset_totp_failures(current_user)
-    # current_user.totp_enabled = True
-    # # Turning 2FA on ends every other session (they never passed the second factor):
-    # # bump the token version, give this tab fresh tokens, and drop all open sockets.
-    # current_user.token += 1
-    # db.commit()
+        reset_totp_failures(db_user)
+        db_user.totp_enabled = True
+        # Turning 2FA on ends every other session (they never passed the second factor)
+        db_user.token += 1
+        revoke_all_sessions(db, db_user.id)
+        new_access = start_session(db, response, db_user)
 
-    # set_refresh_cookie_simple(response, current_user.id, current_user.token)
-    # background.add_task(revoke_user_sockets, current_user.id)
-    # return {
-    #     "totp_enabled": True,
-    #     "access_token": ac_token(current_user.id, current_user.token, cr=True),
-    #     "token_type": "bearer",
-    # }
-    reset_totp_failures(current_user)
-    current_user.totp_enabled = True
-    # Turning 2FA on ends every other session (they never passed the second factor)
-    current_user.token += 1
-    revoke_all_sessions(db, current_user.id)
-    db.commit()
-
-    new_access = start_session(db, response, current_user)
     notify_in_background(db, background, current_user.id, "You enabled two-factor authentication")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"totp_enabled": True, "access_token": new_access, "token_type": "bearer"}
@@ -876,38 +882,17 @@ def login_2fa(
 
     uid = int(token_data["sub"])
     tv = token_data["tv"]
-    db_user = db.get(User, uid)
-    if db_user is None or db_user.token != tv or not db_user.totp_enabled or not db_user.totp_secret:
-        raise HTTPException(status_code=401, detail="Invalid 2FA session")
+    with lock_user(db, uid, tv, detail="Invalid 2FA session") as db_user:
+        if not db_user.totp_enabled or not db_user.totp_secret:
+            raise HTTPException(status_code=401, detail="Invalid 2FA session")
 
-    check_totp_lockout(db_user)
-    secret = decrypt_totp_secret(db_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
-        record_totp_failure(db, db_user)
+        check_totp_lockout(db_user)
+        secret = decrypt_totp_secret(db_user.totp_secret)
+        if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
+            record_totp_failure(db, db_user)
 
-    reset_totp_failures(db_user)
-    db.commit()
-
-    # access = ac_token(db_user.id, db_user.token, cr=True)
-    # refresh = ac_token(db_user.id, db_user.token, cr=False)
-    # response.set_cookie(
-    #     "refresh",
-    #     refresh,
-    #     max_age=60 * 60 * 12,
-    #     httponly=True,
-    #     secure=COOKIE_SECURE,
-    #     samesite="lax",
-    #     path="/auth",
-    # )
-    # response.delete_cookie(
-    #     "2fa_pending",
-    #     path="/auth",
-    #     secure=COOKIE_SECURE,
-    #     httponly=True,
-    #     samesite="lax",
-    # )
-    # return {"access_token": access, "token_type": "bearer"}
-    access = start_session(db, response, db_user)
+        reset_totp_failures(db_user)
+        access = start_session(db, response, db_user)
     response.delete_cookie("2fa_pending", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")
     return {"access_token": access, "token_type": "bearer"}
 
@@ -922,48 +907,28 @@ def disable_2fa(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if not current_user.totp_enabled or not current_user.totp_secret:
-        raise HTTPException(status_code=400, detail="Two-factor authentication is not enabled")
+    with lock_user(db, current_user.id, current_user.token) as db_user:
+        if not db_user.totp_enabled or not db_user.totp_secret:
+            raise HTTPException(status_code=400, detail="Two-factor authentication is not enabled")
 
-    check_totp_lockout(current_user)
+        check_totp_lockout(db_user)
 
-    if current_user.google_id is None:
-        if not payload.password or not check_pass(payload.password, current_user.password):
-            raise HTTPException(status_code=400, detail="Current password is incorrect")
+        if db_user.google_id is None:
+            if not payload.password or not check_pass(payload.password, db_user.password):
+                raise HTTPException(status_code=400, detail="Current password is incorrect")
 
-    secret = decrypt_totp_secret(current_user.totp_secret)
-    if not secret or not verify_and_consume_totp_code(current_user, secret, payload.code, db=db):
-        record_totp_failure(db, current_user, status_code=400)
+        secret = decrypt_totp_secret(db_user.totp_secret)
+        if not secret or not verify_and_consume_totp_code(db_user, secret, payload.code, db=db):
+            record_totp_failure(db, db_user, status_code=400)
 
-    reset_totp_failures(current_user)
-    current_user.totp_enabled = False
-    current_user.totp_secret = None
-    current_user.totp_last_used_step = None
-    # current_user.token += 1
-    # db.commit()
+        reset_totp_failures(db_user)
+        db_user.totp_enabled = False
+        db_user.totp_secret = None
+        db_user.totp_last_used_step = None
+        db_user.token += 1
+        revoke_all_sessions(db, db_user.id)
+        new_access = start_session(db, response, db_user)
 
-    # new_access = ac_token(current_user.id, current_user.token, cr=True)
-    # new_refresh = ac_token(current_user.id, current_user.token, cr=False)
-    # response.set_cookie(
-    #     "refresh",
-    #     new_refresh,
-    #     max_age=60 * 60 * 12,
-    #     httponly=True,
-    #     secure=COOKIE_SECURE,
-    #     samesite="lax",
-    #     path="/auth",
-    # )
-    # background.add_task(revoke_user_sockets, current_user.id)
-    # return {
-    #     "totp_enabled": False,
-    #     "access_token": new_access,
-    #     "token_type": "bearer",
-    # }
-    current_user.token += 1
-    revoke_all_sessions(db, current_user.id)
-    db.commit()
-
-    new_access = start_session(db, response, current_user)
     notify_in_background(db, background, current_user.id, "You disabled two-factor authentication")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"totp_enabled": False, "access_token": new_access, "token_type": "bearer"}

@@ -95,7 +95,9 @@ def get_conversation_messages(
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     messages = MessageService.get_history(db, conversation_id, limit, offset)
-    MessageService.mark_read(db, conversation_id, current_user.id)
+    # Only what is being returned: a message saved since then has not been seen yet.
+    if messages:
+        MessageService.mark_read(db, conversation_id, current_user.id, max(m.id for m in messages))
     return messages
 
 

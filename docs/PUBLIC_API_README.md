@@ -11,11 +11,11 @@ Interactive OpenAPI / Swagger documentation is also available at `https://localh
 All `/api/v1/*` endpoints require an active API key passed in the `X-API-Key` HTTP header:
 
 ```http
-X-API-Key: vrt_<your_api_key>
+X-API-Key: fdt_<your_api_key>
 ```
 
 - Keys are generated from **Settings → API Keys** or via the JWT-authenticated `/api-keys` endpoints below.
-- The raw key is returned **once** upon creation. Only its prefix (`vrt_...`) and SHA-256 hash are stored in the database.
+- The raw key is returned **once** upon creation. Only its prefix (`fdt_...`) and SHA-256 hash are stored in the database.
 - Each user can hold up to **5 active API keys** at a time.
 - Write operations (`POST`, `PUT`, `DELETE`) require the key owner to have passed the verification interview (failed/unverified users receive `403`).
 
@@ -144,7 +144,7 @@ All errors return JSON with a `detail` field:
 ## Quick `curl` Examples
 
 ```bash
-export API_KEY="vrt_your_api_key_here"
+export API_KEY="fdt_your_api_key_here"
 
 # List posts
 curl -k -H "X-API-Key: $API_KEY" "https://localhost:8443/api/v1/posts?limit=10&offset=0"

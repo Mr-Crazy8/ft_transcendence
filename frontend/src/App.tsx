@@ -21,7 +21,6 @@ import NotificationsPage from './pages/NotificationsPage'
 import SearchPage from './pages/SearchPage'
 import PublicProfilePage from './pages/PublicProfilePage'
 import InterviewPage from './pages/InterviewPage'
-import PendingPage from './pages/PendingPage'
 import SuccessPage from './pages/SuccessPage'
 import FailurePage from './pages/FailurePage'
 import Sidebar from './components/ui/Sidebar'
@@ -129,7 +128,6 @@ export default function App() {
       <Route path="/interview/failed"   element={<FailurePage       />}/>
       <Route element={<OnboardingShell />}>
         <Route path="/interview"          element={<InterviewPage     />}/>
-        <Route path="/interview/pending"  element={<PendingPage       />}/>
         <Route path="/interview/success"  element={<SuccessPage       />}/>
       </Route>
       <Route element={<Shell />}>

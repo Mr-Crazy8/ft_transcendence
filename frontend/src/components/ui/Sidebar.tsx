@@ -1,7 +1,7 @@
 
 import { logout, useAuth, useAuthReady } from '../../api/api'
 import { useEffect, useState, useCallback, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
 import { chatApi } from '../../api/chatApi'
 import { socketManager } from '../../api/socket'
@@ -45,7 +45,6 @@ const iconClass = 'w-4.5 h-4.5 shrink-0'
 
 export default function Sidebar() {
     const { t } = useI18n()
-    const { pathname } = useLocation()
     const { isFailed, isLocked, compactCountdown } = useInterviewCooldown()
     const [unreadMessages, setUnreadMessages] = useState(0)
     const [unreadNotifications, setUnreadNotifications] = useState(0)
@@ -75,7 +74,7 @@ export default function Sidebar() {
         if (!signedIn) return
         refreshUnreadMessages()
         refreshUnreadNotifications()
-    }, [signedIn, pathname, refreshUnreadMessages, refreshUnreadNotifications])
+    }, [signedIn, refreshUnreadMessages, refreshUnreadNotifications])
 
     useEffect(() => {
         if (!signedIn) return
@@ -93,6 +92,8 @@ export default function Sidebar() {
             refreshUnreadMessages()
         }
 
+        // Catch up on events missed while the connection was down.
+        socketManager.on('connect', handleSocketNotification)
         socketManager.on('message:new', handleNewMessage)
         socketManager.on('unread:update', handleMessageUpdate)
         socketManager.on('notification:new', handleSocketNotification)
@@ -100,6 +101,7 @@ export default function Sidebar() {
         window.addEventListener('messages:updated', handleMessageUpdate)
 
         return () => {
+            socketManager.off('connect', handleSocketNotification)
             socketManager.off('message:new', handleNewMessage)
             socketManager.off('unread:update', handleMessageUpdate)
             socketManager.off('notification:new', handleSocketNotification)

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from databases import Base
-from sqlalchemy import ForeignKey, DateTime, Text
+from sqlalchemy import ForeignKey, DateTime, Index, Text, text
 from datetime import datetime, timezone
 
 # - Mapped[int] gives user_id the Python type int.
@@ -8,6 +8,16 @@ from datetime import datetime, timezone
 # - nullable=False makes an owner mandatory for every saved interview.
 class  InterviewSession(Base):
     __tablename__ = "interview_sessions"
+    # A user has at most one open interview.
+    __table_args__ = (
+        Index(
+            "uq_interview_sessions_one_open",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'in_progress'"),
+            sqlite_where=text("status = 'in_progress'"),
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), nullable=False)
     field: Mapped[str] = mapped_column(nullable=False)
