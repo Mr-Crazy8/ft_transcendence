@@ -1,4 +1,3 @@
-import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
@@ -13,7 +12,7 @@ import {bootstrapAuth} from './api/api'
 void bootstrapAuth()
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+  
     <ThemeProvider>
       <LanguageProvider>
         <ToastProvider>
@@ -23,5 +22,5 @@ createRoot(document.getElementById('root')!).render(
         </ToastProvider>
       </LanguageProvider>
     </ThemeProvider>
-  </StrictMode>,
+
 )

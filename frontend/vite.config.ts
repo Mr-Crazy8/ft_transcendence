@@ -19,6 +19,7 @@ export default defineConfig({
     hmr: {
       protocol: 'wss',
       clientPort: 8443,
+      overlay: false,
     },
   },
 })
