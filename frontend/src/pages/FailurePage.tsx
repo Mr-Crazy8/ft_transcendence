@@ -36,9 +36,9 @@ export default function FailurePage() {
         t('Address trade-offs, edge cases, and failure modes when explaining your approach.'),
     ]
 
+    const storedReason = state.reason || user?.interview_last_reason
     const reasonText =
-        state.reason ||
-        user?.interview_last_reason ||
+        (storedReason && t(storedReason)) ||
         t(
             'Your AI interview did not meet the verification threshold this time. While unverified, your account is in read-only mode—you can still browse posts, search, and manage your settings.'
         )
