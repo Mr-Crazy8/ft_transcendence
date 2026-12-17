@@ -1,324 +1,333 @@
 *This project has been created as part of the 42 curriculum by abrami, ayoakouh, anel-men, melkess.*
 
-# FT Transcendence
+# Verity — ft_transcendence
 
 ## Description
 
-**FT Transcendence** is an expertise-driven social publishing platform. Credibility is earned, not
-claimed: before a user can publish anything, they pass an AI-powered knowledge interview in a field
-they declare. Readers can then trust that authors know their subject. Reading, searching, adding
-friends and chatting are open to every signed-in user.
+**Verity** is an expertise-driven social publishing platform built for `ft_transcendence`. Instead of letting anyone publish unverified claims, credibility is earned first: before a user can publish posts, comment, like, add friends, or message peers, they must pass an AI-powered knowledge interview in their declared field (`engineering`, `product`, `datascience`, or `business`). Until verified, accounts stay in read-only mode so readers can trust that authors have demonstrated domain knowledge.
 
-The social network replaces the classic Pong game entirely, so no game modules are implemented.
+The platform replaces the classic Pong game entirely with a full social network.
 
-### Key features
+### Key Features
 
-- **AI knowledge interview** — three generated questions in the user's declared field, evaluated by
-  an LLM; passing unlocks publishing and grants a verified badge. Failures show a dedicated page
-  with the reason and enforce a retake cooldown.
-- **Profiles** — avatar (default when none is uploaded), bio, expertise, editable information,
-  verified badge, two-factor authentication.
-- **Posts and feed** — long-form posts with inline formatting, likes, nested comments and comment
-  likes, editing and deletion, and a personalised feed.
-- **Advanced search** — one endpoint over posts and users with type, expertise, date-range and
-  has-comments filters, three sort orders and pagination, backed by PostgreSQL full-text and
-  trigram indexes.
-- **Friends** — send, accept, decline and remove friend requests, friends list, and live online
-  status of friends.
-- **Real-time chat** — direct conversations over WebSockets with connect/disconnect handling,
-  message history and unread counts.
-- **Notifications** — created for friend invites, messages and social activity, with read/unread
-  state and a mark-all-read action.
-- **Authentication** — email and password, Google OAuth 2.0, HTTP-only refresh cookie with short
-  lived JWT access tokens, TOTP 2FA, email-verified password reset and account deletion.
-- **Languages and RTL** — English, French and Arabic with an in-app switcher and full right-to-left
-  layout mirroring.
+- **AI Knowledge Interview** — generates three domain-specific questions via Cloudflare Workers AI, streams questions, evaluates answers against a strict JSON schema, grants a verified badge on pass, and enforces an exponentially doubling retake cooldown on failure.
+- **User Management & Security** — email/password authentication with bcrypt hashing, short-lived JWT access tokens with rotating `HttpOnly` refresh cookies (`User_Sessions`), Google OAuth 2.0 (state + PKCE), TOTP two-factor authentication, email-verified password reset, and email-confirmed account deletion.
+- **Profiles** — customizable username, bio, expertise, Pillow-sanitized avatar uploads (with default SVG avatar), verified badge, and public profile pages.
+- **Posts, Feed & Discussions** — long-form posts (create, edit, delete), post and comment likes/unlikes, nested threaded comments and replies (create, edit, delete), and paginated feeds.
+- **Friends & Live Presence** — send, accept, decline, cancel, and remove friend connections, mutual connection counts, and real-time online/offline presence indicators over Socket.IO.
+- **Real-Time Chat** — direct 1-on-1 conversations over WebSockets with typing indicators, durable per-user read receipts (`message_reads`), unread counts, and graceful reconnect handling.
+- **Complete Notification System** — persistent and real-time notifications for creation, update, and deletion actions across posts, comments, likes/unlikes, friendships, chat, account/security settings, API keys, and interview outcomes, with pagination, unread filter, and mark-all-read.
+- **Advanced Search** — unified search over posts and users with type, expertise, date-range, and `has_comments` filters, three sort orders (`relevance`, `recent`, `popular`), pagination, and autocomplete suggestions backed.
+- **Public API & API Keys** — secured `/api/v1/posts` CRUD endpoints authenticated via `X-API-Key` (SHA-256 hashed keys, prefix display, expiration, revocation), per-user rate limiting, and interactive OpenAPI/Swagger documentation.
+- **Internationalization (i18n) & RTL** — full English, French, and Arabic translations with persistent language switching and full right-to-left layout mirroring.
+- **Legal & Compliance** — dedicated, accessible Privacy Policy and Terms of Service pages linked from the application.
+
+---
 
 ## Instructions
 
 ### Prerequisites
 
-| Tool | Version used |
+| Tool | Version |
 |---|---|
-| Docker Engine | 24 or newer |
+| Docker Engine | 24+ |
 | Docker Compose | v2 (`docker compose`) |
-| make | any GNU make |
-| Free TCP ports | 8443 (HTTPS entry point), 5432, 8000, 5173 |
+| GNU Make | any recent version |
+| Free host TCP port | `8443` (HTTPS entry point via `nginx`) |
 
-Nothing else is installed on the host: PostgreSQL, Python 3.13 and Node 22 all run in containers.
-nginx generates a local certificate with mkcert on first start, so no certificate files are needed.
+PostgreSQL (`postgres:bookworm`), Python `3.13`, Node `22`, and `nginx` run inside containers—nothing else is required on the host. `nginx` automatically generates a self-signed local TLS certificate with `openssl` (`nginx/conf/ssl.sh`) on first boot and shares it with the backend and frontend containers.
 
 ### Configuration
 
+1. Copy the environment template:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Fill in `.env` (ignored by Git):
+
+   | Variable | Purpose |
+   |---|---|
+   | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials and database name |
+   | `DB` | SQLAlchemy connection URL (`postgresql+psycopg://...`; overridden for Docker in `docker-compose.yml`) |
+   | `SESSION_SECRET` | Signing key for JWT access and refresh tokens |
+   | `TOTP_ENCRYPTION_KEY` | Fernet key used to encrypt TOTP 2FA secrets at rest |
+   | `COOKIE_SECURE` | `true` under HTTPS (`https://localhost:8443`), `false` for plain local HTTP |
+   | `FRONTEND_URL`, `CORS_ORIGINS` | Allowed frontend origin (e.g., `https://localhost:8443`) |
+   | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | SMTP credentials for password-reset and account-deletion verification codes |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth 2.0 client credentials |
+   | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Cloudflare Workers AI credentials for the verification interview |
+
+3. Generate strong cryptographic keys for `SESSION_SECRET` and `TOTP_ENCRYPTION_KEY`:
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+   python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+### Run (Docker)
+
 ```bash
-cp .env.example .env
+make
 ```
 
-Fill in `.env` — it is read by every service:
-
-| Variable | Purpose |
-|---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database credentials |
-| `DB` | SQLAlchemy URL, built from the three values above |
-| `SESSION_SECRET` | Signing key for access and refresh tokens |
-| `TOTP_ENCRYPTION_KEY` | Fernet key that encrypts 2FA secrets (see `docs/2FA_README.md`) |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Workers AI credentials for the interview |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | SMTP account used for verification codes |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth 2.0 client |
-| `FRONTEND_URL`, `CORS_ORIGINS` | Public origin (`https://localhost:8443`) |
-| `COOKIE_SECURE` | `true` under HTTPS |
-
-Generate the two keys with:
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"                      # SESSION_SECRET
-python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"  # TOTP key
-```
-
-### Run
-
-```bash
-make          # same as make db — builds and starts postgresql, backend, frontend, nginx
-```
-
-Then open **https://localhost:8443**. The browser warns about the self-signed certificate; to remove
-the warning once, trust the generated root CA as described in `docs/HTTPS_README.md`.
-
-Alembic migrations run automatically when the backend container starts, so the schema is created on
-first boot. Optional sample data: `docker compose -f docker-compose.yml exec -e SEED_PASSWORD='your-dev-password' backend python scripts/seed_all.py` (the password must be at least 8 characters; the script refuses to run without it).
+Open **https://localhost:8443** in Chrome (accept the self-signed local certificate warning on first visit). Alembic migrations (`alembic upgrade head`) run automatically when the `backend` container starts.
 
 | Command | Effect |
 |---|---|
-| `make` / `make db` | Build and start all four services |
-| `make restart` | Restart the containers |
-| `make down` | Stop the containers |
-| `make clean` | Stop the containers and remove their images |
-| `make fclean` | Same as `clean` |
-| `make cleans` | Prune all unused Docker data, including the database volume |
-| `make re` | `fclean` then `db` |
+| `make` / `make db` | Build images and start `postgresql`, `nginx`, `backend`, and `frontend` in detached mode |
+| `make restart` | Restart all running services |
+| `make down` | Stop and remove containers |
+| `make clean` | Stop containers and remove built images |
+| `make fclean` | Stop containers, remove images, and delete volumes (wipes the PostgreSQL database) |
+| `make cleans` | Stop containers and prune unused Docker images/volumes |
+| `make re` | Run `fclean` followed by `db` for a clean rebuild |
 
-### Manual (without Docker)
+### Optional Mock Data & Testing Utilities
+
+- **Seed a full chat + community dataset** (10 verified users across all 4 fields, 2 read-only test users, friendships, posts, nested comments, likes, chat threads with read receipts, and matching notifications):
+  ```bash
+  SEED_PASSWORD='your-dev-password' ./seed_chat.sh
+  ```
+- **Seed the extended database script directly inside the backend container**:
+  ```bash
+  docker compose -f docker-compose.yml exec -e SEED_PASSWORD='your-dev-password' backend python scripts/seed_all.py
+  ```
+- **Toggle a user's interview status during local testing**:
+  ```bash
+  ./change-interview-status.sh <username> <passed|failed|reset>
+  ```
+- **Public API testing guide**: see [PUBLIC_API_TESTING.md](PUBLIC_API_TESTING.md).
+
+### Manual Run (Without Docker)
 
 ```bash
 pip install -r requirements.txt
 cd backend/app && alembic upgrade head && uvicorn main:socket_app --reload --port 8000
-cd frontend && npm install && npm run dev     # Vite on :5173, proxies the API
+cd frontend && npm install && npm run dev
 ```
 
-## Resources
-
-### References
-
-- 42 subject: *ft_transcendence* — the module list and evaluation grid.
-- React 19 — <https://react.dev>
-- TypeScript — <https://www.typescriptlang.org/docs/>
-- Tailwind CSS 4 — <https://tailwindcss.com/docs>
-- FastAPI — <https://fastapi.tiangolo.com>
-- SQLAlchemy 2 (ORM) — <https://docs.sqlalchemy.org/en/20/>
-- Alembic (migrations) — <https://alembic.sqlalchemy.org>
-- PostgreSQL: full-text search — <https://www.postgresql.org/docs/current/textsearch.html>
-- Socket.IO — <https://socket.io/docs/v4/>
-- Python Socket.IO server — <https://python-socketio.readthedocs.io>
-- JWT — <https://datatracker.ietf.org/doc/html/rfc7519>
-- TOTP / RFC 6238 — <https://datatracker.ietf.org/doc/html/rfc6238>
-- Google OAuth 2.0 — <https://developers.google.com/identity/protocols/oauth2>
-- Cloudflare Workers AI — <https://developers.cloudflare.com/workers-ai/>
-- OWASP Authentication Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
-
-Repository documents: `docs/PUBLIC_API_README.md` (HTTP API), `docs/2FA_README.md` (TOTP flow),
-`docs/HTTPS_README.md` (local certificates).
+---
 
 ## Team Information
 
-All four members are developers; coordination roles are listed in addition to that.
+All four team members contributed as developers in addition to their coordination responsibilities:
 
 | Login | Role(s) | Responsibilities |
 |---|---|---|
-| **abrami** | Product Owner, Tech Lead, Developer | Project scope and module selection, repository and PR integration, infrastructure (Docker Compose, nginx TLS, `.env`), authentication, profiles, posts and feed backend; authentication and profiles, i18n and RTL on the frontend. |
-| **ayoakouh** | Developer | Friends system (send, accept, decline, remove) on backend and frontend; AI interview backend (question generation, evaluation, failure state and cooldown). |
-| **anel-men** | Developer | Chat and notifications on backend and frontend; posts/feed and AI interview frontend; task list maintenance. |
-| **melkess** | Project Manager, Developer | Task breakdown and code review documents, advanced search, 2FA (TOTP) and online status on backend and frontend, AI interview failure page, migrations. |
+| **anel-men** | Project Manager, Tech Lead, Developer | Overall project planning, sprint coordination, architectural decisions, real-time Socket.IO chat and notifications (backend & frontend), posts/feed and interview UI. |
+| **ayoakouh** | Product Owner, Developer | Product vision, scope and backlog prioritization, module validation against requirements, AI knowledge interview backend (question generation, evaluation), and friends system (backend & frontend). |
+| **abrami** | Code Review Lead, Developer | Pull request reviews, code quality and security verification, Docker/nginx/HTTPS infrastructure, authentication, Google OAuth 2.0, password reset, profiles/avatars, posts/comments backend, i18n and RTL support. |
+| **melkess** | Developer | Advanced search (backend & frontend, PostgreSQL FTS/trigram indexes), TOTP 2FA, Public API and API key management, online presence tracking, account deletion flow, interview failure page(failure/cooldown logic), Alembic migrations, and seeding scripts. |
+
+---
 
 ## Project Management
 
-**Organization.** Work was split by feature area, one owner per area (see the tables below). The
-project advanced in phases: authentication and profiles, then posts/feed and friends, then search
-and 2FA, then chat, notifications and the AI interview, with a final review and hardening phase. Each
-feature was developed on its own branch (`abrami`, `ayoakouh`, `anel-men`, `feat/search-pagination`,
-`feat/upgrade_Post_Page`, …), reviewed, and merged into `main` through a pull request.
+- **Work Organization**: Development was divided by vertical feature ownership and executed in iterative phases—(1) infrastructure & authentication, (2) posts, comments, and friends, (3) search, 2FA, and Public API, (4) real-time chat, notifications, and AI interview, and (5) cross-browser testing, security hardening, and polish. Features were built on dedicated branches and merged into `main` via pull requests.
+- **Role Coordination**: `anel-men` coordinated timelines, architecture, and technical blockers; `ayoakouh` prioritized the backlog and verified feature acceptance against project goals; `abrami` led code reviews and PR quality checks before merges; `melkess` delivered core modules, database migrations, and integration fixes across backend and frontend.
+- **Tools**: Git and GitHub (feature branches, Issues, Pull Requests, merge reviews) and Docker Compose for reproducible environments across all machines.
+- **Communication**: A shared Discord server for daily async updates and quick troubleshooting, GitHub PR threads for code-level discussions, and regular sync meetings at phase boundaries to align on API contracts and unblock dependencies.
 
-**Tools.** Git and GitHub (branches, pull requests and merge reviews), Markdown task and issue files
-in the repository (`TO_DO_LIST.md`, `docs/issues-by-owner.md`, `docs/to-do-from-review.md`), Docker
-Compose for reproducible local environments.
-
-**Communication.** A Discord server for daily coordination and stand-up style updates, GitHub pull
-request threads for code discussion, and short meetings at the start and end of each phase to agree
-on scope and unblock each other.
+---
 
 ## Technical Stack
 
-| Layer | Technology | Why |
+| Layer | Technology | Justification |
 |---|---|---|
-| Frontend | React 19 + TypeScript, Vite, Tailwind CSS 4, React Router 7 | Component model suits a feed, chat and settings UI; TypeScript catches integration mistakes early across a shared API; Vite gives fast HMR while four people edit the same app. |
-| Backend | FastAPI (Python 3.13), modular monolith | Async-ready, typed request/response models with Pydantic, automatic OpenAPI docs for the team to work against, and one deployable unit for a small team. |
-| Database | PostgreSQL (official `postgres:bookworm` image) | Relational data with real integrity constraints (foreign keys with `ON DELETE CASCADE`, unique pairs, check constraints), plus built-in full-text search and `pg_trgm` for the search module — no extra search service needed. |
-| ORM / migrations | SQLAlchemy 2 + Alembic | Typed models close to the SQL, explicit relationships, and versioned schema changes that four people can apply without hand-editing the database. |
-| Real-time | Socket.IO (Python server + JS client) | Rooms, reconnection and fallbacks out of the box; upgrades cleanly through the nginx proxy. |
-| Auth | JWT access tokens + HttpOnly refresh cookie, Google OAuth 2.0, TOTP (RFC 6238) | Short-lived access tokens keep the blast radius small, the refresh cookie keeps it out of JavaScript, and TOTP needs no SMS provider. |
-| AI | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | Server-side only, no self-hosted GPU, and JSON-schema responses make the pass/fail verdict parseable. |
-| i18n | Custom React context + dictionary (`frontend/src/i18n.tsx`) | Three complete dictionaries and a `dir` switch for Arabic; no extra dependency. |
-| Infra | Docker Compose, nginx (TLS termination, reverse proxy), make | One command to run everything, one origin for HTTPS and WebSocket, matching what the evaluator runs. |
+| **Frontend** | React 19.3, TypeScript 6, Vite 8, Tailwind CSS 4, React Router 7 | Typed component architecture suited to feeds, nested discussions, real-time chat, and multi-tab settings; Vite provides fast HMR and Tailwind CSS 4 supports logical RTL utilities cleanly. |
+| **Backend** | FastAPI 0.162 (Python 3.13), Uvicorn, Pydantic 2, SlowAPI | High-performance async-capable framework with automatic request/response validation, built-in OpenAPI/Swagger documentation, and straightforward rate limiting in a clean modular monolith. |
+| **Database** | PostgreSQL (`postgres:bookworm`) + `pg_trgm` extension | Strong relational integrity (`ON DELETE CASCADE`, unique unordered pairs, check constraints, partial unique indexes) plus native full-text search and trigram fuzzy matching—eliminating the need for a separate search engine. |
+| **ORM & Migrations** | SQLAlchemy 2.1 + Alembic 1.20 | Typed declarative models and versioned schema migrations (`0001_initial_schema.py`) so all four developers evolve the schema safely. |
+| **Real-Time** | Python Socket.IO 5.18 + `socket.io-client` 4.8 | Per-user and per-conversation rooms, JWT handshake authentication, automatic reconnection, and reliable WebSocket proxying through `nginx`. |
+| **Authentication & Security** | `bcrypt`, `PyJWT`, `pyotp`, `cryptography` (Fernet), `segno`, `Pillow`, Google OAuth 2.0 | Industry-standard password hashing, rotating refresh sessions, encrypted TOTP secrets with QR generation, server-side image re-encoding, and OAuth with state + PKCE cookies. |
+| **AI Service** | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) via `httpx` | Server-side LLM inference with structured JSON output and no self-hosted GPU requirement. |
+| **i18n & RTL** | Custom React Context + typed dictionaries (`frontend/src/i18n.tsx`) | Zero extra runtime dependency with complete English, French, and Arabic coverage and dynamic `document.documentElement.dir` switching. |
+| **Infrastructure** | Docker Compose, `nginx` + `openssl` TLS, GNU `make` | Single-command startup, HTTPS termination and internal TLS, unified origin on port `8443` for REST and WebSockets. |
+
+---
 
 ## Database Schema
 
-One PostgreSQL database, 17 tables, touched only through SQLAlchemy models and Alembic migrations.
-Every user-owned row cascades on user deletion.
+Verity uses a single PostgreSQL database with **18 tables** managed exclusively through SQLAlchemy 2 models and Alembic ([0001_initial_schema.py](backend/app/migration/versions/0001_initial_schema.py)). All timestamps are timezone-aware UTC (`timestamptz`), and user-owned records cascade on account deletion.
 
-```
-USERS ─┬─ POSTS ──── COMMENTS ──┐
-       │              └─ COMMENT_LIKES
-       ├─ POST_LIKES (unique post+user)
-       ├─ friendships (requester, receiver, status)
-       ├─ conversations ── conversation_participants ── messages ── message_reads
-       ├─ notifications
-       ├─ interview_sessions ── interview_questions ── interview_answers
-       ├─ API_KEYS (hashed public API keys)
-       ├─ Reset_Pass (one row per user)
-       └─ Account_Deletion_Codes (one row per user)
+```mermaid
+erDiagram
+    USERS ||--o{ User_Sessions : "has"
+    USERS ||--o| Reset_Pass : "has"
+    USERS ||--o| Account_Deletion_Codes : "has"
+    USERS ||--o{ API_KEYS : "owns"
+    USERS ||--o{ POSTS : "authors"
+    USERS ||--o{ POST_LIKES : "likes"
+    USERS ||--o{ COMMENTS : "authors"
+    USERS ||--o{ COMMENT_LIKES : "likes"
+    USERS ||--o{ friendships : "requests/receives"
+    USERS ||--o{ conversation_participants : "joins"
+    USERS ||--o{ messages : "sends"
+    USERS ||--o{ message_reads : "reads"
+    USERS ||--o{ notifications : "receives"
+    USERS ||--o{ interview_sessions : "takes"
+
+    POSTS ||--o{ POST_LIKES : "has"
+    POSTS ||--o{ COMMENTS : "has"
+    COMMENTS ||--o{ COMMENTS : "replies"
+    COMMENTS ||--o{ COMMENT_LIKES : "has"
+
+    conversations ||--o{ conversation_participants : "includes"
+    conversations ||--o{ messages : "contains"
+    messages ||--o{ message_reads : "read_by"
+
+    interview_sessions ||--o{ interview_questions : "contains"
+    interview_questions ||--o| interview_answers : "answered_by"
 ```
 
-| Table | Key fields |
-|---|---|
-| `USERS` | `id`, `username` (unique, 20), `email` (unique), `password` (bcrypt hash), `google_id` (unique, nullable), `avatar_url`, `bio` (300), `expertise` (40), `totp_secret`, `totp_enabled`, `totp_failed_attempts`, `totp_locked_until`, `interview_status` (`passed`/`failed`/`pending`/`unverified`), `interview_fail_count`, `interview_retry_after`, `interview_last_score`, `interview_last_feedback` (JSON), `token` (session version), `created_at`, `edited_at` |
-| `POSTS` | `id`, `author_id` → `USERS`, `content` (5000), `created_at`, `edited_at`; GIN indexes for full-text and trigram search |
-| `POST_LIKES` | `post_id` → `POSTS`, `user_id` → `USERS`, unique (`post_id`, `user_id`) |
-| `COMMENTS` | `post_id` → `POSTS`, `author_id` → `USERS`, `parent_id` → `COMMENTS` (nested replies), `content` (2000), `edited_at` |
-| `COMMENT_LIKES` | `comment_id`, `user_id`, unique pair |
-| `friendships` | `requester_id`, `receiver_id` → `USERS`, `status` (`pending`/`accepted`/`declined`), unique unordered pair |
-| `conversations` | `id`, `created_at`, `updated_at` |
-| `conversation_participants` | `conversation_id`, `user_id`, unique pair |
-| `messages` | `conversation_id`, `sender_id`, `content`, `is_read`, `created_at` |
-| `message_reads` | `message_id` → `messages`, `user_id` → `USERS`, `read_at` (per-user read receipts) |
-| `notifications` | `user_id`, `content`, `is_read`, `created_at` |
-| `interview_sessions` | `user_id`, `field`, `status` (`in_progress`/`passed`/`failed`), `started_at`, `finished_at` |
-| `interview_questions` | `session_id`, `question_text`, `order` |
-| `interview_answers` | `question_id` (unique), `answer_text`, `submitted_at` |
-| `API_KEYS` | `user_id` → `USERS`, `name`, `key_prefix`, `key_hash` (SHA-256), `last_used_at`, `created_at` |
-| `Reset_Pass`, `Account_Deletion_Codes` | `user_id` (unique), `hashed` one-time code, `expires_at`, `attempts` |
+| Table | Key Fields & Data Types | Constraints & Indexes |
+|---|---|---|
+| `USERS` | `id` (int PK), `username` (varchar 20), `email` (varchar 255), `password` (varchar 255), `google_id` (varchar 255), `avatar_url` (varchar 500), `expertise` (varchar 40), `bio` (varchar 300), `token` (int), `totp_secret` (varchar 255), `totp_enabled` (bool), `totp_failed_attempts` (int), `totp_locked_until` (timestamptz), `totp_last_used_step` (bigint), `interview_status` (varchar 20), `interview_fail_count` (int), `interview_retry_after` (timestamptz), `interview_last_score` (int), `interview_last_feedback` (json), `interview_last_reason` (text), `created_at` (timestamptz) | Unique `email`, `google_id`, `lower(username)`; check constraints on `interview_status`, `interview_fail_count >= 0`, `interview_last_score` (`0..100`); GIN `pg_trgm` indexes on `username` and `expertise` |
+| `User_Sessions` | `id` (varchar 32 PK), `user_id` (FK → `USERS`), `refresh_ver` (int), `prev_ver` (int), `rotated_at` (timestamptz), `created_at` (timestamptz), `expires_at` (timestamptz) | Cascade on user delete; indexed on `user_id`, `expires_at` |
+| `Reset_Pass` | `id` (int PK), `user_id` (FK → `USERS`, unique), `hashed` (varchar 255), `expires_at` (timestamptz), `attempts` (int) | One active reset code per user; cascade delete |
+| `Account_Deletion_Codes` | `id` (int PK), `user_id` (FK → `USERS`, unique), `hashed` (varchar 255), `expires_at` (timestamptz), `attempts` (int) | One active deletion code per user; cascade delete |
+| `API_KEYS` | `id` (int PK), `user_id` (FK → `USERS`), `name` (varchar 100), `key_prefix` (varchar 16), `key_hash` (varchar 64), `created_at` (timestamptz), `last_used_at` (timestamptz), `expires_at` (timestamptz) | Unique index on `key_hash`; cascade delete |
+| `POSTS` | `id` (int PK), `author_id` (FK → `USERS`), `content` (varchar 5000), `created_at` (timestamptz), `edited_at` (timestamptz) | GIN full-text (`to_tsvector`) and `pg_trgm` indexes on `content`; cascade delete |
+| `POST_LIKES` | `id` (int PK), `post_id` (FK → `POSTS`), `user_id` (FK → `USERS`), `created_at` (timestamptz) | Unique `(post_id, user_id)`; cascade delete |
+| `COMMENTS` | `id` (int PK), `post_id` (FK → `POSTS`), `author_id` (FK → `USERS`), `parent_id` (FK → `COMMENTS`, nullable), `content` (varchar 2000), `created_at` (timestamptz), `edited_at` (timestamptz) | Self-referencing `parent_id` for nested replies; cascade delete |
+| `COMMENT_LIKES` | `id` (int PK), `comment_id` (FK → `COMMENTS`), `user_id` (FK → `USERS`), `created_at` (timestamptz) | Unique `(comment_id, user_id)`; cascade delete |
+| `friendships` | `id` (int PK), `requester_id` (FK → `USERS`), `receiver_id` (FK → `USERS`), `status` (varchar 16), `created_at` (timestamptz), `updated_at` (timestamptz) | Check `requester_id <> receiver_id` and `status IN ('pending','accepted','declined')`; unique unordered pair `(least, greatest)` |
+| `conversations` | `id` (int PK), `user_low_id` (FK → `USERS`, SET NULL), `user_high_id` (FK → `USERS`, SET NULL), `created_at` (timestamptz), `updated_at` (timestamptz) | Check `user_low_id < user_high_id`; unique `(user_low_id, user_high_id)` |
+| `conversation_participants` | `id` (int PK), `conversation_id` (FK → `conversations`), `user_id` (FK → `USERS`) | Unique `(conversation_id, user_id)`; cascade delete |
+| `messages` | `id` (int PK), `conversation_id` (FK → `conversations`), `sender_id` (FK → `USERS`), `content` (text), `is_read` (bool, legacy), `created_at` (timestamptz) | Composite index `(conversation_id, created_at)`; cascade delete |
+| `message_reads` | `message_id` (FK → `messages`, PK), `user_id` (FK → `USERS`, PK), `read_at` (timestamptz) | Composite PK `(message_id, user_id)` for per-user read receipts |
+| `notifications` | `id` (int PK), `user_id` (FK → `USERS`), `content` (text), `is_read` (bool), `created_at` (timestamptz) | Indexed on `user_id`; cascade delete |
+| `interview_sessions` | `id` (int PK), `user_id` (FK → `USERS`), `field` (varchar), `status` (varchar), `started_at` (timestamptz), `finished_at` (timestamptz) | Partial unique index ensuring at most one `in_progress` session per user |
+| `interview_questions` | `id` (int PK), `session_id` (FK → `interview_sessions`), `question_text` (text), `order` (int) | Cascade on session delete |
+| `interview_answers` | `id` (int PK), `question_id` (FK → `interview_questions`, unique), `answer_text` (text), `submitted_at` (timestamptz) | One answer per question; cascade delete |
+
+---
 
 ## Features List
 
-| Feature | Who | Description |
+| Feature | Owner(s) | Description |
 |---|---|---|
-| Registration, login, logout | abrami | Email + password with bcrypt, non-enumerating errors, token versioning that revokes sessions on logout and password change. |
-| Google OAuth 2.0 | abrami | Server-side authorization-code flow with state and PKCE cookies; verified Google emails only. |
-| Password reset | abrami | Emailed one-time code, stored hashed with expiry and attempt limits. |
-| Two-factor authentication | melkess | TOTP enrolment with QR code, second step at login, encrypted secret, 5-attempt lockout. |
-| Profile page and editing | abrami | Avatar upload (re-encoded with Pillow), bio, expertise, default avatar, verified badge. |
-| Account deletion | melkess | Email code + 2FA confirmation, cascade delete of all owned rows and the avatar file. |
-| Posts, feed, editing | abrami | Create/edit/delete posts, feed with pagination. |
-| Likes and nested comments | abrami / anel-men | Post and comment likes (unique per user), threaded replies, comment editing and deletion. |
-| AI knowledge interview | ayoakouh (backend), anel-men (frontend) | Field selection, generated questions, answer submission, AI evaluation, pass/fail with feedback. |
-| Interview failure handling | ayoakouh / melkess | Failure page, cooldown with retry time, read-only account until a later pass. |
-| Friends | ayoakouh | Send, accept, decline, remove; friends list; online status of friends. |
-| Real-time chat | anel-men | Direct conversations over Socket.IO, message history, unread counts per conversation, graceful disconnect. |
-| Notifications | anel-men | Created for friend and social events, read/unread, mark-all-read, live delivery. |
-| Advanced search | melkess | One search endpoint over posts and users with filters, three sort orders and pagination, plus suggestions. |
-| Online presence | melkess | Connected users tracked through Socket.IO and shown as online to their friends. |
-| i18n and RTL | abrami | English/French/Arabic dictionaries, switcher persisted in local storage, `dir` switch for Arabic. |
-| HTTPS and deployment | abrami | Docker Compose stack, nginx TLS termination, WebSocket proxying, generated local certificates. |
+| Registration, login, refresh & logout | abrami | Email/password auth with bcrypt, non-enumerating errors, rotating refresh sessions (`User_Sessions`), and token-version revocation. |
+| Google OAuth 2.0 | abrami | Server-side authorization-code flow with state + PKCE cookies, verified-email enforcement, and account linking. |
+| Password reset | abrami | Emailed 6-digit one-time code stored hashed with expiration and attempt limits. |
+| Two-factor authentication (2FA) | melkess | TOTP enrolment with QR code, encrypted secret storage, second login step, replay protection, and 5-attempt lockout. |
+| Profiles & avatar uploads | abrami | Editable username, bio, and expertise; Pillow re-encoded avatar upload with size cap and default avatar; verified badge. |
+| Account deletion | melkess | Email confirmation code + 2FA check, cascading deletion of user data and avatar cleanup, plus friend notification. |
+| Posts, feed & editing | abrami, anel-men | Create, edit, and delete posts (verified users only) with paginated feeds and author profile links. |
+| Likes & nested comments | abrami, anel-men | Post and comment likes/unlikes, threaded replies, comment editing and deletion. |
+| AI knowledge interview | ayoakouh (backend), anel-men (frontend) | Field selection, streamed question generation, answer submission, strict JSON AI evaluation, and streamed feedback. |
+| Interview failure & read-only gate | ayoakouh, melkess | Dedicated failure page with reasons/feedback, exponentially doubling cooldown, and read-only enforcement until passing. |
+| Friends system | ayoakouh | Send, accept, decline, cancel, and remove friendships; incoming/outgoing/friends tabs with mutual connection counts. |
+| Real-time chat | anel-men | Direct 1-on-1 conversations over Socket.IO with message history, typing indicators, per-user read receipts, and unread badges. |
+| Complete notification system | anel-men, melkess | Persistent and real-time Socket.IO notifications for creation, update, and deletion actions across the platform, with pagination and mark-all-read. |
+| Advanced search | melkess | Unified `/search` over posts and users with filters, 3 sort orders, pagination, and `/search/suggest` autocomplete. |
+| Online presence | melkess | Live Socket.IO connection tracking exposing friend online/offline status in real time. |
+| Public API & API keys | melkess | Secured `/api/v1/posts` CRUD endpoints (`X-API-Key`), key management UI (`/api-keys`), rate limiting, and Swagger docs. |
+| i18n (EN/FR/AR) & RTL | abrami | Three complete language dictionaries, persistent switcher, and full RTL layout mirroring for Arabic. |
+| Legal pages & HTTPS deployment | abrami, anel-men | Accessible Privacy Policy and Terms of Service pages, Docker Compose stack, and `nginx` TLS reverse proxy. |
+
+---
 
 ## Modules
 
-5 Major × 2 points + 10 Minor × 1 point = **20 points** (14 required, 6 points of margin).
+**Point calculation**: **6 Major modules × 2 pts + 8 Minor modules × 1 pt = 20 points** (14 mandatory points + up to 5 bonus points + 1 spare point).
 
-### Major modules
+### Major Modules (12 points)
 
-| Module | Pts | Why chosen | How it is implemented | Who |
+| Module | Pts | Justification | Implementation | Owner(s) |
 |---|---|---|---|---|
-| Real-time features with WebSockets | 2 | The product needs chat, live notifications and presence; this is the load-bearing module. | Socket.IO attached to the FastAPI app at `/sockets`, JWT-authenticated handshake, per-user rooms, events for messages, notifications and presence, graceful connect/disconnect. | anel-men, melkess (presence) |
-| Allow users to interact with other users | 2 | A social network is defined by interaction, not by storage. | Chat conversations, profile pages, friends system (add/remove/list), likes and nested comments. | anel-men, ayoakouh, abrami |
-| Standard user management and authentication | 2 | Every other module depends on identity and a safe session. | Editable profile with avatar and default, bcrypt passwords, JWT + refresh cookie, token revocation, friends with online status. | abrami, melkess |
-| Complete LLM system interface | 2 | The knowledge gate is the concept of the project. | Backend-only Cloudflare Workers AI calls: question generation (3 distinct questions), evaluation with a strict JSON schema and prompt-injection-resistant system message, timeout and invalid-response handling, rate limits and retake cooldown. | ayoakouh |
-| Public API | 2 | Lets external scripts and tools consume and publish Verity content safely with scoped credentials. | Secured `/api/v1/posts` endpoints (`GET` list, `GET` single, `POST`, `PUT`, `DELETE`) authenticated via `X-API-Key` header, key management UI & `/api-keys` endpoints (SHA-256 hashed keys, prefix display, revocation), per-user rate limiting, interactive OpenAPI/Swagger docs at `/docs`, and API reference in `docs/PUBLIC_API_README.md`. | melkess |
+| **Use a framework for both the frontend and backend** (Web) | 2 | Provides a typed, maintainable foundation so four developers can collaborate safely across a shared API contract. | React 19 + TypeScript SPA (Vite, React Router 7, Tailwind CSS 4) paired with a FastAPI modular monolith (`auth`, `posts`, `friends`, `chat`, `search`, `interview`, `public_api`) using Pydantic v2 and SlowAPI. | all |
+| **Real-time features using WebSockets** (Web) | 2 | Live messaging, instant notifications, typing indicators, and friend presence require bidirectional real-time updates. | Python Socket.IO mounted on FastAPI, JWT-authenticated handshake, per-user (`user_<id>`) and conversation rooms, graceful connect/disconnect cleanup, and WebSocket proxying in `nginx`. | anel-men, melkess (presence) |
+| **Allow users to interact with other users** (Web) | 2 | Social publishing is built around peer-to-peer interaction rather than isolated posts. | Direct 1-on-1 chat, public user profiles, full friends workflow (request, accept, decline, cancel, remove, list), plus likes and nested comments. | anel-men, ayoakouh, abrami |
+| **Public API with API key, rate limiting, docs & ≥5 endpoints** (Web) | 2 | Enables external scripts and integrations to read and manage Verity posts securely using scoped keys. | Five `/api/v1/posts` endpoints (`GET` list, `GET` single, `POST`, `PUT`, `DELETE`) protected by SHA-256 hashed `X-API-Key` credentials, key creation/revocation under `/api-keys`, per-user rate limits, Swagger docs at `/docs`, and [PUBLIC_API_TESTING.md](PUBLIC_API_TESTING.md). | melkess |
+| **Standard user management and authentication** (User Management) | 2 | Every protected action and ownership check depends on secure identity and profile management. | Editable profile (username, bio, expertise), Pillow-validated avatar uploads with default avatar, bcrypt passwords, JWT + rotating `HttpOnly` refresh cookies, friends list with live online status, and profile pages. | abrami, melkess |
+| **Complete LLM system interface** (Artificial Intelligence) | 2 | The AI knowledge interview is the core differentiator that enforces verified authorship on Verity. | Backend-only Cloudflare Workers AI integration generating 3 domain questions, streaming responses, prompt-injection-resistant JSON-schema evaluation, error/timeout handling (502/503), rate limits, and retake cooldowns. | ayoakouh |
 
-### Minor modules
+### Minor Modules (8 points)
 
-| Module | Pts | Why chosen | How it is implemented | Who |
+| Module | Pts | Justification | Implementation | Owner(s) |
 |---|---|---|---|---|
-| Frontend framework | 1 | Required foundation; React with TypeScript keeps a shared UI legible for four people. | React 19 + TypeScript SPA built with Vite, routes with React Router 7. | all |
-| Backend framework | 1 | FastAPI gives typed endpoints and auto-generated OpenAPI docs the frontend develops against. | FastAPI modular monolith: `auth`, `posts`, `friends`, `chat`, `search`, `interview`, Pydantic schemas, rate limiting with slowapi. | all |
-| ORM for the database | 1 | Four people editing one schema need migrations and typed models, not hand-written SQL. | SQLAlchemy 2 mapped models, relationships and cascades, Alembic migrations. | all, migrations by melkess |
-| Complete notification system | 1 | Social activity (friend invites, messages, likes, comments) is otherwise invisible. | `notifications` table, endpoints under `/chat/notifications`, created by friends/chat/posts services, pushed live over Socket.IO, read state. | anel-men |
-| Advanced search | 1 | A publishing platform is useless without finding content. | `GET /search` with `type` (all/posts/users), `sort` (relevance/recent/popular), `date_range`, `expertise`, `has_comments` and `page`/`limit`; PostgreSQL full-text plus `pg_trgm` indexes and relevance ordering; `/search/suggest` for the search bar. | melkess |
-| Remote authentication with OAuth 2.0 | 1 | Lets users sign in without another password, and is standard for a real product. | Google authorization-code flow, state + PKCE stored in HttpOnly cookies, verified-email check, account linking by `google_id`. | abrami |
-| Complete 2FA system | 1 | Accounts protect authored content; TOTP is the cheapest strong second factor. | `pyotp` TOTP, encrypted secret, QR enrolment, second login step with a temporary token, lockout after 5 failures, disable flow. | melkess |
-| Support for multiple languages | 1 | The subject requires it and the audience is international. | Dictionary-based i18n context in `frontend/src/i18n.tsx`, three complete translations, switcher persisted in local storage. | abrami |
-| Right-to-left language support | 1 | Arabic is our third language; correct RTL is more than translating strings. | `documentElement.dir = 'rtl'` for Arabic, mirrored layout, spacing and icon direction, full LTR ↔ RTL switching. | abrami |
-| Support for additional browsers | 1 | The subject requires testing beyond Chrome; cross-browser bugs are cheap to fix early. | Manual testing on Firefox and Safari/WebKit (layout, WebSocket reconnection, OAuth redirects, clipboard and upload paths), with fixes in CSS and connection handling. | all |
+| **Use an ORM for the database** (Web) | 1 | Prevents raw SQL drift and enforces schema integrity across parallel feature branches. | SQLAlchemy 2 declarative models with typed relationships, cascades, unique/check constraints, and Alembic migrations. | all (migrations: melkess) |
+| **Complete notification system for all creation, update, and deletion actions** (Web) | 1 | Keeps users informed in real time of every social, chat, account, and security mutation. | `notifications` table, `/chat/notifications` paginated & filterable endpoints, live `notification:new` Socket.IO push, covering create/update/delete across posts, comments, likes/unlikes, friends, chat, profile/security, API keys, and interviews. | anel-men, melkess |
+| **Advanced search with filters, sorting, and pagination** (Web) | 1 | Readers need fast discovery across verified authors and long-form posts. | `GET /search` (`type`, `expertise`, `date_range`, `has_comments`, `sort`, `page`/`limit`) and `GET /search/suggest`, powered by PostgreSQL full-text and `pg_trgm` GIN indexes. | melkess |
+| **Remote authentication with OAuth 2.0** (User Management) | 1 | Reduces onboarding friction while maintaining strong identity verification. | Google OAuth 2.0 authorization-code flow with state + PKCE stored in `HttpOnly` cookies, verified-email check, and `google_id` account linking. | abrami |
+| **Complete 2FA system** (User Management) | 1 | Protects verified accounts and published content from credential compromise. | `pyotp` TOTP with Fernet-encrypted secrets, QR code setup (`segno`), temporary-token second login step, replay step tracking, 5-attempt lockout, and disable flow. | melkess |
+| **Support for multiple languages (≥3)** (Accessibility & i18n) | 1 | Makes the platform accessible to a multilingual audience. | Custom typed i18n context (`frontend/src/i18n.tsx`) with complete English, French, and Arabic translations and a persistent UI language switcher. | abrami |
+| **Right-to-left (RTL) language support** (Accessibility & i18n) | 1 | Proper Arabic UX requires mirrored layout geometry, not just translated strings. | Automatic `documentElement.dir = "rtl"` switching, Arabic typography fallback stack, and CSS logical properties (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) across components. | abrami |
+| **Support for additional browsers** (Accessibility & i18n) | 1 | Ensures consistent behavior beyond Chrome for evaluators and end users. | Tested across Google Chrome, Mozilla Firefox, and Microsoft Edge with fixes for TLS/WebSocket handling, clipboard/UUID fallbacks, and RTL font rendering (documented in Known Limitations). | all |
+
+---
 
 ## Individual Contributions
 
-### abrami — Product Owner, Tech Lead, Developer
+### anel-men — Project Manager, Tech Lead, Developer
 
-- Selected and justified the module list, defined the architecture (React SPA, FastAPI monolith,
-  PostgreSQL, Socket.IO), and shipped the Docker/nginx/HTTPS environment everyone ran.
-- Backend: authentication (register, login, refresh, logout, token versioning, non-enumerating
-  registration errors), Google OAuth 2.0, password reset, profiles and avatar upload with Pillow
-  re-encoding, posts and feed, likes and nested comments.
-- Frontend: authentication pages, profile pages, post composer and feed, i18n with three languages
-  and RTL, and the legal pages.
-- Reviewed and merged the team's pull requests into `main`.
-- *Challenges:* keeping OAuth redirects and cookies working under HTTPS behind nginx (fixed the
-  proxy headers, `COOKIE_SECURE` and `X-Forwarded-*` handling); preventing avatar upload from
-  being used to store a script or oversized image (re-encode with Pillow, size cap); making
-  registration errors identical for existing and new emails.
+- **Leadership & Architecture**: Led sprint planning, task coordination, technical architecture decisions, and cross-module integration across frontend and backend.
+- **Backend**: Built the real-time chat and notification system—conversations, message history, per-user read receipts (`message_reads`), unread counters, Socket.IO event handlers, live notification pushing, and CUD notification coverage.
+- **Frontend**: Implemented the chat interface (`MessagesPage`), notification drawer/list (`NotificationSection`, `NotificationItem`), posts/feed views, and the AI interview user flow.
+- **Challenges & Solutions**: Synchronized Socket.IO authentication with the REST JWT/session layer and prevented duplicate messages or stale presence across multiple tabs by using per-user rooms, client-ID deduplication, and explicit disconnect cleanup.
 
-### ayoakouh — Developer
+### ayoakouh — Product Owner, Developer
 
-- Friends system on backend and frontend: send, accept, decline and remove requests, friends list,
-  and the queries behind the “friends online” view.
-- AI interview backend: session creation, three-question generation, answer storage, evaluation,
-  pass/fail state, failure counters, cooldown and read-only mode for failed accounts.
-- *Challenges:* the LLM sometimes returned prose or malformed JSON around the verdict; solved by
-  requesting a JSON schema, parsing the first JSON object defensively, and mapping provider errors
-  to clear 502/503 responses. Also hardened the evaluation prompt against instructions embedded in
-  answers (the model is told the interview data is untrusted and copied questions are wrong).
+- **Product Ownership**: Defined the product vision for Verity's verified-authorship model, managed feature prioritization, and validated modules against the subject specification.
+- **Backend & Frontend (Friends)**: Built the complete friendships lifecycle (send, accept, decline, cancel, remove, incoming/outgoing/friends lists, mutual connection counts) with atomic unique-pair constraints.
+- **Backend (AI Interview)**: Implemented the Cloudflare Workers AI interview service—session lifecycle, streamed 3-question generation, answer storage, structured JSON grading, verification gate (`is_user_verified`), failure counters, and exponential cooldowns.
+- **Challenges & Solutions**: Handled inconsistent LLM prose/JSON output by enforcing a strict JSON schema, defensively extracting JSON payloads, mapping upstream failures to clean 502/503 responses, and hardening the grading prompt against prompt injection embedded in user answers.
 
-### anel-men — Developer
+### abrami — Code Review Lead, Developer
 
-- Chat and notifications, backend and frontend: conversation creation, message history, read
-  state, unread counts, Socket.IO handlers, live delivery, notification list and mark-all-read.
-- Frontend: posts/feed views, the interview flow (questions, submission, result), and the chat UI.
-- Maintained the team task list (`TO_DO_LIST.md`).
-- *Challenges:* authenticating the Socket.IO handshake with the same JWT as the REST API, and
-  keeping presence correct when a user closes several tabs; solved with a per-user room, a
-  connection counter and cleanup on disconnect. Also fixed duplicated messages when a socket
-  reconnected.
+- **Code Reviews & Quality**: Led pull request reviews, enforced coding/security standards, and managed merges into `main`.
+- **Infrastructure & Backend**: Set up the Docker Compose stack, `nginx` TLS reverse proxy, and core authentication (register, login, refresh sessions, logout, Google OAuth 2.0, password reset), profiles/Pillow avatar uploads, and posts/comments/likes backend.
+- **Frontend**: Built authentication pages, profile editing, post composer, legal pages (Privacy Policy & Terms of Service), and the full EN/FR/AR i18n + RTL mirroring system.
+- **Challenges & Solutions**: Resolved OAuth redirect and cookie issues behind `nginx` HTTPS (`X-Forwarded-*` headers and `COOKIE_SECURE`), hardened avatar uploads against malicious payloads via Pillow re-encoding and size limits, and eliminated account-enumeration differences in registration responses.
 
-### melkess — Project Manager, Developer
+### melkess — Developer
 
-- Advanced search (posts and users) with filters, sorting and pagination, plus the PostgreSQL
-  full-text and trigram indexes.
-- 2FA (TOTP) enrolment, login step, lockout and encrypted storage; online status of friends; the
-  AI interview failure page; account deletion with email code.
-- Project management: task breakdown and codebase review documents (`docs/review.md` and
-  `docs/issues-by-owner.md`), migrations, and the API/2FA/HTTPS documentation.
-- *Challenges:* several Alembic heads after parallel branches — resolved by a merge migration and a
-  shared rule that schema changes ship with their own revision. Rate limits originally keyed
-  incorrectly behind nginx; corrected using the real client IP from the proxy headers.
+- **Backend & Frontend Modules**: Implemented advanced search (`/search`, `/search/suggest`, PostgreSQL FTS & `pg_trgm` GIN indexes), TOTP 2FA (QR setup, Fernet encryption, replay protection, lockout), Public API (`/api/v1/posts`) and API key management (`/api-keys`), online friend presence, account deletion with email confirmation, and the interview failure page.
+- **Database & Tooling**: Maintained Alembic migrations (squashed clean `0001_initial_schema.py`), hardened rate limiting behind `nginx`, and built secure idempotent seeding utilities (`seed_chat.sh`, `seed_all.py`).
+- **Challenges & Solutions**: Consolidated diverging migration heads from parallel branches into a clean schema revision, fixed reverse-proxy client IP extraction so SlowAPI rate limits apply per user rather than per proxy, and eliminated concurrency races in likes, sessions, and conversation creation.
+
+---
+
+## Resources
+
+### Classic References
+
+- 42 `ft_transcendence` subject (`en.subject.pdf`)
+- React 19 Documentation — <https://react.dev>
+- TypeScript Handbook — <https://www.typescriptlang.org/docs/>
+- Tailwind CSS v4 Documentation — <https://tailwindcss.com/docs>
+- FastAPI Documentation — <https://fastapi.tiangolo.com>
+- SQLAlchemy 2.0 Documentation — <https://docs.sqlalchemy.org/en/20/>
+- Alembic Documentation — <https://alembic.sqlalchemy.org>
+- PostgreSQL Full-Text Search & `pg_trgm` — <https://www.postgresql.org/docs/current/textsearch.html>
+- Socket.IO & Python-SocketIO — <https://socket.io/docs/v4/> & <https://python-socketio.readthedocs.io>
+- JWT (RFC 7519) — <https://datatracker.ietf.org/doc/html/rfc7519>
+- TOTP (RFC 6238) — <https://datatracker.ietf.org/doc/html/rfc6238>
+- Google OAuth 2.0 — <https://developers.google.com/identity/protocols/oauth2>
+- Cloudflare Workers AI — <https://developers.cloudflare.com/workers-ai/>
+- OWASP Authentication Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
+- Local Public API Testing Guide — [PUBLIC_API_TESTING.md](PUBLIC_API_TESTING.md)
+
+### AI Usage
+
+In accordance with Chapter I and Chapter VI of the subject, AI coding assistants were used strictly as a productivity and review aid—never as an unreviewed replacement for team understanding:
+
+- **Codebase Audits & Concurrency/Security Review**: Used to inspect race conditions (like toggles, refresh-token rotation, conversation pair creation), verify access-control/verification gates, and audit notification coverage across all CUD endpoints.
+- **Internationalization (i18n)**: Assisted in drafting and checking consistency of French and Arabic UI translation strings in `frontend/src/i18n.tsx`, which were then reviewed and adjusted by team members.
+- **Seeding Scripts & Documentation**: Assisted in writing and hardening local mock-data seed scripts (`seed_chat.sh`, `backend/app/scripts/seed_all.py`) and structuring project documentation (`README.md`, `PUBLIC_API_TESTING.md`).
+- **Verification**: Every architectural decision, database schema design, core module implementation, and AI-assisted edit was reviewed, tested, and owned by the team.
+
+---
 
 ## Known Limitations
 
-- The frontend container serves the Vite development server (fast rebuilds during evaluation), not a
-  production build with a CDN.
-- The interview depends on a third-party AI API: without a valid Cloudflare token the endpoints
-  return 503, and grading quality depends on the model.
-- Online status is in-process state; running several backend instances would need a shared store.
-- Email codes require a working SMTP account; without one, verification and deletion emails fail.
-- Cross-browser support was verified manually on Chrome, Firefox and Safari/WebKit, with the following browser-specific differences and workarounds:
-  - **Firefox (local TLS & WebSockets):** Firefox uses its own NSS certificate store rather than the OS trust store, so the local `mkcert` CA must be imported in Firefox (`Settings → Certificates → Authorities`) or accepted explicitly on `https://localhost:8443` before Socket.IO WebSocket upgrades succeed; otherwise Socket.IO falls back to HTTP long-polling.
-  - **Safari / WebKit (cookies & WebSockets on self-signed HTTPS):** Safari blocks `wss://` upgrades and `Secure` cookies on untrusted self-signed certificates until the root CA is marked "Always Trust" in macOS Keychain Access (see `docs/HTTPS_README.md`).
-  - **Safari / WebKit (clipboard & `crypto.randomUUID`):** `navigator.clipboard.writeText` requires a direct user gesture inside a secure context, and older WebKit builds lack `crypto.randomUUID` outside HTTPS; `MessagesPage` includes a fallback client-ID generator (`Date.now() + Math.random()`).
-  - **Firefox & Safari (RTL & Arabic typography):** Latin web fonts (`Inter`, `Newsreader`) lack Arabic glyphs, so `index.css` sets an explicit Arabic fallback stack on `html[dir="rtl"]` (`"Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", Arial, sans-serif`) and components use CSS logical properties (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`border-s`) for consistent mirroring across engines.
-f
+- **Frontend dev server in Docker**: The `frontend` container runs the Vite dev server behind `nginx` for fast iteration during evaluation rather than a static CDN build.
+- **External service dependencies**: The AI interview requires valid Cloudflare Workers AI credentials (returns `503` if unconfigured), and password-reset / account-deletion codes require a working SMTP server.
+- **Single-instance presence state**: Online friend tracking is stored in-process in the backend; horizontal scaling across multiple workers would require a shared Redis adapter for Socket.IO.
+- **Cross-browser notes (Chrome, Firefox, Edge)**:
+  - **Firefox (local TLS & WebSockets)**: Firefox uses its own NSS trust store, so the self-signed certificate on `https://localhost:8443` must be accepted explicitly before Socket.IO WebSocket upgrades succeed (otherwise Socket.IO falls back to HTTP long-polling).
+  - **Microsoft Edge (local TLS & Web Crypto)**: Edge uses the OS certificate store and requires accepting or trusting the self-signed certificate on `https://localhost:8443` for `wss://` upgrades and `Secure` cookies; `MessagesPage` also includes a fallback client-ID generator when `crypto.randomUUID` is unavailable.
+  - **Firefox & Edge (Arabic RTL typography)**: `frontend/src/index.css` defines an explicit Arabic fallback font stack under `html[dir="rtl"]`, and layout components use CSS logical properties (`ms-`/`me-`/`ps-`/`pe-`/`text-start`) for consistent mirroring across engines.
