@@ -141,7 +141,7 @@ export function setCurrentUser(u: AuthUser | null)
 	authListeners.forEach((l) => l())
 }
 
-export function getAuthReady(): boolean
+function getAuthReady(): boolean
 {
 	return authReady
 }
@@ -150,7 +150,7 @@ export function useAuthReady(): boolean
 	return useSyncExternalStore(subscribeAuth, getAuthReady)
 }
 
-export function getCurrentUser()
+function getCurrentUser()
 {
 	return currentUser
 }

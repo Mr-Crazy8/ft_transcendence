@@ -1,7 +1,8 @@
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
-from fastapi import Depends, Header, HTTPException, Request, status
+from datetime import timedelta
+from fastapi import Depends, HTTPException, Request, Security, status
+from fastapi.security import APIKeyHeader
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import select
@@ -11,10 +12,20 @@ from databases import get_db
 from modules.auth.models import User
 from modules.interview.verification import assert_user_verified
 from modules.public_api.models import ApiKey
+from time_utils import ensure_utc, utc_now
 
 
 MAX_API_KEYS_PER_USER = 5
 LAST_USED_UPDATE_INTERVAL = timedelta(minutes=1)
+
+# Declared as a security scheme so /docs shows an "Authorize" button: the key is entered once
+# and sent with every request. auto_error=False keeps our own 401 for a missing key.
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    scheme_name="ApiKey",
+    description="Your API key (starts with `fdt_`). Create one in Settings → API Keys.",
+    auto_error=False,
+)
 
 
 def hash_api_key(raw_key: str) -> str:
@@ -28,51 +39,25 @@ def generate_api_key() -> tuple[str, str, str]:
     return raw_key, raw_key[:12], hash_api_key(raw_key)
 
 
-def _resolve_api_key_user_id(request: Request, raw_key: str) -> int | None:
-    db_gen_fn = request.app.dependency_overrides.get(get_db, get_db)
-    db_gen = db_gen_fn()
-    try:
-        db = next(db_gen)
-        key_hash = hash_api_key(raw_key)
-        row = db.execute(
-            select(ApiKey.user_id, ApiKey.expires_at).where(
-                ApiKey.key_hash == key_hash,
-            )
-        ).first()
-        if row is None:
-            return None
-        user_id, expires_at = row
-        if expires_at is not None and _ensure_utc(expires_at) <= datetime.now(timezone.utc):
-            return None
-        return user_id
-    except Exception:
-        return None
-    finally:
-        try:
-            next(db_gen)
-        except StopIteration:
-            pass
-
-
 def rate_limit_by_api_key(request: Request) -> str:
-    """Rate limit per API key owner (user_id) so multiple keys cannot multiply quota; fall back to client IP."""
-    api_key = request.headers.get("X-API-Key")
-    if api_key:
-        user_id = _resolve_api_key_user_id(request, api_key)
-        if user_id is not None:
-            return f"apiuser:{user_id}"
+    """Rate limit per API key owner, so several keys cannot multiply the quota.
+
+    FastAPI resolves dependencies before slowapi's wrapper runs, so by the time this is
+    called get_api_key_user() has already checked the key and stored its owner on
+    request.state. Without one (no key reached that point), limit by client IP.
+    """
+    user_id = getattr(request.state, "api_key_user_id", None)
+    if user_id is not None:
+        return f"apiuser:{user_id}"
     return get_remote_address(request)
 
 
 public_api_limiter = Limiter(key_func=rate_limit_by_api_key)
 
 
-def _ensure_utc(dt: datetime) -> datetime:
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
-
-
 def get_api_key_user(
-    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    request: Request,
+    x_api_key: str | None = Security(api_key_header),
     db: Session = Depends(get_db),
 ) -> User:
     """Authenticate a request via the X-API-Key header and return its owner."""
@@ -93,8 +78,8 @@ def get_api_key_user(
             detail="Invalid or revoked API key",
         )
 
-    now = datetime.now(timezone.utc)
-    if api_key_row.expires_at is not None and _ensure_utc(api_key_row.expires_at) <= now:
+    now = utc_now()
+    if api_key_row.expires_at is not None and ensure_utc(api_key_row.expires_at) <= now:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="API key has expired",
@@ -111,10 +96,11 @@ def get_api_key_user(
 
     if (
         api_key_row.last_used_at is None
-        or now - _ensure_utc(api_key_row.last_used_at) >= LAST_USED_UPDATE_INTERVAL
+        or now - ensure_utc(api_key_row.last_used_at) >= LAST_USED_UPDATE_INTERVAL
     ):
         api_key_row.last_used_at = now
         db.commit()
+    request.state.api_key_user_id = owner.id  # read by rate_limit_by_api_key()
     return owner
 
 

@@ -14,16 +14,8 @@ export interface ConversationResponse {
 }
 
 
-
 export interface ConversationCreate {
     recipient_id: number;
-}
-
-
-
-
-export interface MessageCreate {
-    content: string;
 }
 
 

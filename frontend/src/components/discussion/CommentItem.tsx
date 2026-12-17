@@ -1,4 +1,3 @@
-// REPLACES: frontend/src/components/discussion/CommentItem.tsx
 import { useEffect, useId, useRef, useState } from 'react'
 import CommentComposer from './CommentComposer'
 import { FOCUS_RING, initialsOf, timeAgo } from './discussionUtils'

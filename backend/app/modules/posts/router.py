@@ -19,7 +19,7 @@ from modules.auth.models import User
 from modules.chat.models import Notification
 from datetime import datetime, timedelta, timezone
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
-from modules.friends.service import accepted_friend_ids, list_friends
+from modules.friends.service import accepted_friend_ids
 from modules.interview.verification import is_user_verified
 from validation import MAX_OFFSET, PositiveId
 
@@ -176,9 +176,9 @@ def edit_post(request: Request, background: BackgroundTasks, payload: PostConten
         db.flush()
         response = serialize_post(db, post)
         db.commit()
-    except StaleDataError:  # deleted since it was loaded
+    except StaleDataError as err:  # deleted since it was loaded
         db.rollback()
-        raise HTTPException(status_code=404, detail="Post not found")
+        raise HTTPException(status_code=404, detail="Post not found") from err
     notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
     notify_in_background(db, background, current_user.id, "You edited your post")
     return response
@@ -290,9 +290,9 @@ def creat_comm(request: Request, background: BackgroundTasks, payload: CommentCr
         # owner (only if they are someone else), then the author themselves.
         direct, post_owner, is_reply = _comment_audience(db, comment, current_user.id)
         db.commit()
-    except IntegrityError:  # the post or parent comment was deleted since it was loaded
+    except IntegrityError as err:  # the post or parent comment was deleted since it was loaded
         db.rollback()
-        raise HTTPException(status_code=404, detail="Post not found")
+        raise HTTPException(status_code=404, detail="Post not found") from err
     if is_reply:
         notify_in_background(db, background, direct, f"{current_user.username} replied to your comment")
         notify_in_background(db, background, post_owner, f"{current_user.username} replied to a comment on your post")
@@ -323,9 +323,9 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
         response = serialize_comment(db, comment)
         audience = _comment_audience(db, comment, current_user.id)
         db.commit()
-    except StaleDataError:  # deleted since it was loaded
+    except StaleDataError as err:  # deleted since it was loaded
         db.rollback()
-        raise HTTPException(status_code=404, detail="Comment not found")
+        raise HTTPException(status_code=404, detail="Comment not found") from err
     if changed:
         _notify_comment_change(db, background, current_user, audience, "edited")
     return response

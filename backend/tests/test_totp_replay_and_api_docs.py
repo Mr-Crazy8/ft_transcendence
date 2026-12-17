@@ -157,6 +157,20 @@ class OpenApiMetadataTests(unittest.TestCase):
         self.assertIn("/api/v1/posts", schema["paths"])
         self.assertNotIn("/api/posts", schema["paths"])
 
+    def test_openapi_lists_only_public_api_routes(self):
+        paths = app.openapi()["paths"]
+        self.assertTrue(paths)
+        internal = [p for p in paths if not p.startswith("/api/v1/")]
+        self.assertEqual(internal, [], "internal routes must stay out of /docs")
+
+    def test_openapi_declares_api_key_scheme_for_authorize_button(self):
+        schema = app.openapi()
+        scheme = schema["components"]["securitySchemes"]["ApiKey"]
+        self.assertEqual((scheme["type"], scheme["in"], scheme["name"]), ("apiKey", "header", "X-API-Key"))
+        for path, ops in schema["paths"].items():
+            for method, op in ops.items():
+                self.assertIn({"ApiKey": []}, op.get("security", []), f"{method.upper()} {path}")
+
 
 class FrontendAndPublicApiDocsTests(unittest.TestCase):
     def _require_repo_root(self) -> Path:

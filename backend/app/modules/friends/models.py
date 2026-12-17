@@ -4,6 +4,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, fun
 from sqlalchemy.orm import Mapped, mapped_column
 
 from databases import Base
+from time_utils import utc_now
 
 class Friendships(Base):
     __tablename__ = "friendships"
@@ -14,10 +15,8 @@ class Friendships(Base):
     receiver_id: Mapped[int] = mapped_column(ForeignKey("USERS.id",
         ondelete="CASCADE"), index=True, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="pending")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(),
-        onupdate=func.now(),
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
     
     __table_args__ = (CheckConstraint("requester_id <> receiver_id", name="ck_friendships_no_self"),
         CheckConstraint("status IN ('pending', 'accepted', 'declined')", name="ck_friendships_status", ),

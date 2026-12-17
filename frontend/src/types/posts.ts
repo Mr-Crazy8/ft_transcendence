@@ -29,34 +29,3 @@ export interface Post {
     /** true when the author edited the post after publishing */
     edited?: boolean
 }
-
-
-
-export interface Comment {
-    id: number
-    author: PostAuthor
-    createdAtLabel: string
-    body: string
-    likes: number
-    isPostAuthor?: boolean
-    replies: Comment[]
-}
-
-export interface Topic {
-    id: string
-    label: string
-    count: number
-}
-
-export interface InterviewStep {
-    current: number
-    total:   number
-    label:   string
-}
-
-
-export interface InterviewQuestion {
-    id: number
-    question: string
-    hint: string
-}

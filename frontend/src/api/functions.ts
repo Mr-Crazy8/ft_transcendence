@@ -1,5 +1,3 @@
-// ── NEW FILE: frontend/src/api/functions.ts
-// ── CHANGED: copied verbatim from abrami's src/api/functions.ts.
 import { translate } from '../i18n'
 
 function translateApiMessage(raw: string): string

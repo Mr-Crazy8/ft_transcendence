@@ -28,7 +28,7 @@ from databases import Base, get_db  # noqa: E402
 from modules.auth import router as auth_module  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
 from modules.auth.models import User, UserSession  # noqa: E402
-from modules.auth.session import REFRESH_TTL, _now, revoke_all_sessions  # noqa: E402
+from modules.auth.session import REFRESH_TTL, revoke_all_sessions  # noqa: E402
 from modules.auth.tokens import ac_token  # noqa: E402
 from modules.chat.service import ConversationService, MessageService  # noqa: E402
 from modules.interview import service as interview_service  # noqa: E402
@@ -37,6 +37,7 @@ from modules.interview.models import InterviewSession, Question  # noqa: E402
 from modules.posts.model import Comment, Post  # noqa: E402
 from rate_limit import limiter  # noqa: E402
 from socket_manager import sio  # noqa: E402
+from time_utils import utc_now  # noqa: E402
 
 PASSWORD = "old-password-1"
 
@@ -103,7 +104,7 @@ class RaceTests(unittest.TestCase):
     def _auth(self, user_id):
         def create(db):
             user = db.get(User, user_id)
-            session = UserSession(user_id=user_id, expires_at=_now() + REFRESH_TTL)
+            session = UserSession(user_id=user_id, expires_at=utc_now() + REFRESH_TTL)
             db.add(session)
             db.flush()
             return ac_token(user.id, user.token, cr=True, sid=session.id)

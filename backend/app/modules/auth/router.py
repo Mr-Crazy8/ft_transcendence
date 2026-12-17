@@ -18,16 +18,16 @@ from modules.auth.models import User, ResetPassword, AccountDeletionCode, UserSe
 from sqlalchemy.orm import Session
 from sqlalchemy import delete as sa_delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from modules.auth.session import delete_session, get_current_user, get_optional_user, set_refresh_cookie_simple
+from modules.auth.session import delete_session, get_current_user, get_optional_user, lock_user, start_session, rotate_session, revoke_all_sessions
 from modules.interview.failure_service import serialize_user_interview_fields
 from modules.auth.functions import Checker, hash_pass, check_pass
-from datetime import timezone, datetime, timedelta
+from datetime import timedelta
 import secrets
 from modules.auth.email import mail_sender, send_delete_code_email
 from modules.chat.socket_handlers import revoke_user_sockets
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
 from fastapi.responses import RedirectResponse
-from modules.auth.tokens import ac_token, decode_token, make_2fa_token, REFRESH_MAX_AGE
+from modules.auth.tokens import decode_token, make_2fa_token
 from modules.auth.totp import (
     build_otpauth_uri,
     build_qr_data_uri,
@@ -44,14 +44,12 @@ from l_env import FRONTEND_URL, COOKIE_SECURE
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError, ImageOps
 from uuid import uuid4
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from modules.interview.verification import is_user_verified
 from rate_limit import limiter
 from io import BytesIO
+from time_utils import ensure_utc, utc_now
 import logging
 import re
-from modules.auth.session import delete_session, get_current_user, get_optional_user, lock_user, start_session, rotate_session, revoke_all_sessions
 
 
 logger = logging.getLogger(__name__)
@@ -60,7 +58,6 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 MAX_PIXELS = 25_000_000
 # main.py mounts this same folder at /uploads
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
-# UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
 
@@ -74,8 +71,6 @@ REGISTRATION_FAILED = "Registration failed. Please try again."
 @router.post("/login")
 @limiter.limit("5/minute")
 def login(request: Request, payload: UserLogin, response: Response, db:Session = Depends(get_db)):
-    # pass
-    # later add password in a secure way
     check = db.execute(select(User).where(User.email == payload.email)).scalar_one_or_none()
     stored = check.password if check else DUMMY_HASH
     token_version = check.token if check else None
@@ -90,31 +85,7 @@ def login(request: Request, payload: UserLogin, response: Response, db:Session =
                 "temp_token": make_2fa_token(db_user.id, db_user.token),
             }
         access = start_session(db, response, db_user)
-#     access = ac_token(check.id, check.token, cr=True)
-#     refresh = ac_token(check.id, check.token, cr=False)
-
-#     response.set_cookie("refresh", refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth") # why path
-# #    return True    
-#     return {"access_token":access, "token_type":"bearer"}
     return {"access_token": access, "token_type": "bearer"}
-
-# @router.post("/refresh")
-# @limiter.limit("30/minute")
-# def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
-#     if not refresh:
-#         return {"authenticated": False, "access_token": None}
-#     payload = decode_token(refresh, "refresh")
-#     if payload is None:
-#         raise HTTPException(status_code=401, detail="Invalid refresh token")
-#     uid = int(payload["sub"])
-#     tv = payload["tv"]
-#     db_user = db.get(User, uid)
-#     if db_user is None or db_user.token != tv:
-#         raise HTTPException(status_code=401, detail="Session revoked")
-#     # db_user.token += 1
-#     # db.commit()
-#     set_refresh_cookie_simple(response, uid, db_user.token)
-#     return {"access_token": ac_token(uid, db_user.token, cr=True), "token_type":"bearer"}
 
 
 @router.post("/refresh")
@@ -146,9 +117,7 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
 def register(request: Request,data: UserCreate, db: Session = Depends(get_db), background: BackgroundTasks = None):
-        # pass
     hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
-    # seeing = db.execute(select(User).where(or_(User.email == data.email, User.username == data.username))).scalar_one_or_none()
     seeing = db.execute(select(User).where(or_(User.email == data.email, func.lower(User.username) == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
@@ -163,9 +132,9 @@ def register(request: Request,data: UserCreate, db: Session = Depends(get_db), b
     db.add(new_user)
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as err:
         db.rollback()
-        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
+        raise HTTPException(status_code=409, detail=REGISTRATION_FAILED) from err
     
     db.refresh(new_user)
     notify_in_background(db, background, new_user.id, "You created your account")
@@ -175,27 +144,7 @@ def register(request: Request,data: UserCreate, db: Session = Depends(get_db), b
         "email": new_user.email,
         "expertise": new_user.expertise,
     }
-    # return user
 
-
-# @router.post("/logout")
-# def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
-#     payload = None
-#     if authorization and authorization.startswith("Bearer "):
-#         payload = decode_token(authorization.removeprefix("Bearer "), "access")
-#     if payload is None and refresh:
-#         payload = decode_token(refresh, "refresh")
-
-#     if payload is not None:
-#         db_user = db.get(User, int(payload["sub"]))
-#         if db_user is not None and db_user.token == payload["tv"]:
-#             db_user.token += 1
-#             db.commit()
-#             # The token-version bump kills every token of this user, so their open
-#             # sockets must go too (they were authenticated with the old version).
-#             background.add_task(revoke_user_sockets, db_user.id)
-#     delete_session(response)
-#     return True
 
 @router.post("/logout")
 def logout(response: Response, background: BackgroundTasks, refresh: str | None = Cookie(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
@@ -214,29 +163,6 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
             background.add_task(revoke_user_sockets, uid, session_id=sid)
     delete_session(response)
     return True
-
-# def logout(response: Response, current_user: User = Depends(get_current_user), db:Session = Depends(get_db)):
-#     current_user.token += 1
-#     db.commit()
-#     delete_session(response)
-#     return True
-
-# @router.get("/users/{user_id:int}", status_code=200)
-# def public_user(user_id: int, current_user: user=Depends(get_current_user), db: Session = Depends(get_db)):
-#     person = db.get(User, user_id)
-#     if person is None:
-#         raise HTTPException(status_code=404, detail="User not found")
-#     return {"id": person.id, "username":person.username}
-
-
-# def _has_passed_interview(db: Session, user_id: int) -> bool:
-#     return (
-#         db.query(InterviewSession.id).filter(
-#             InterviewSession.user_id == user_id,
-#             InterviewSession.status == "passed",
-#             ).first() is not None
-#     )
-
 
 
 @router.get("/me", status_code=200)
@@ -282,12 +208,12 @@ def send_delete_code(
         )
 
     db.execute(select(User.id).where(User.id == current_user.id).with_for_update()).scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = utc_now()
     row = db.execute(
         select(AccountDeletionCode).where(AccountDeletionCode.user_id == current_user.id)
     ).scalar_one_or_none()
     if row is not None:
-        old_exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        old_exp = ensure_utc(row.expires_at)
         sent_at = old_exp - timedelta(minutes=DELETE_CODE_EXPIRY_MINUTES)
         elapsed = (now - sent_at).total_seconds()
         if elapsed < DELETE_CODE_COOLDOWN_SECONDS:
@@ -318,9 +244,9 @@ def send_delete_code(
 
     try:
         db.commit()
-    except SQLAlchemyError:
+    except SQLAlchemyError as err:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Couldn't generate verification code")
+        raise HTTPException(status_code=500, detail="Couldn't generate verification code") from err
 
     background.add_task(send_delete_code_safely, current_user.email, code)
     return {"sent": True, "expires_in": DELETE_CODE_EXPIRY_MINUTES * 60}
@@ -361,12 +287,7 @@ async def delete(
         if updated is None:
             raise HTTPException(status_code=400, detail="Invalid or expired verification code")
         db.commit()
-        expires_at = (
-            updated.expires_at
-            if updated.expires_at.tzinfo
-            else updated.expires_at.replace(tzinfo=timezone.utc)
-        )
-        if expires_at < datetime.now(timezone.utc):
+        if ensure_utc(updated.expires_at) < utc_now():
             db.execute(sa_delete(AccountDeletionCode).where(AccountDeletionCode.id == updated.id))
             db.commit()
             raise HTTPException(status_code=400, detail="Verification code has expired. Request a new code.")
@@ -386,9 +307,9 @@ async def delete(
     try:
         db.delete(current_user)
         db.commit()
-    except SQLAlchemyError:
+    except SQLAlchemyError as err:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Couldn't delete account")
+        raise HTTPException(status_code=500, detail="Couldn't delete account") from err
     if avatar_file is not None:
         try:
             avatar_file.unlink(missing_ok=True)
@@ -419,15 +340,6 @@ def reset_password(request: Request,data: ResetPasswordPayload, background: Back
     notify_in_background(db, background, found.id, "You reset your password")
     background.add_task(revoke_user_sockets, found.id)
     return True
-    # pass
-    # if not check_pass(data.current_password, current_user.password):
-        # raise HTTPException(status_code=401, detail="Current password is incorrect")
-    # seeing = db.execute(select(User).where((User.email == data.email))).scalar_one_or_none()
-    # if not seeing:
-        # raise HTTPException(status_code=404, detail="Email not found.")
-    # seeing.password = hash_pass(data.password)
-    # db.commit()
-    # return True
 
 @router.post("/verify", status_code=200)
 @limiter.limit("5/minute")
@@ -450,21 +362,20 @@ def send_pass(request: Request,data: SendEmailPayload, background: BackgroundTas
     ).scalar_one_or_none()
     if check is None:
         return True
-    x = datetime.now(timezone.utc)
+    now = utc_now()
     row = db.execute(select(ResetPassword).where(ResetPassword.user_id == check.id)).scalar_one_or_none()
     if row is not None:
-        old = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-        if old - timedelta(minutes=9) > x:
+        if ensure_utc(row.expires_at) - timedelta(minutes=9) > now:
             return True
     code = f"{secrets.randbelow(1_000_000):06d}"
     hashed = hash_pass(code)
-    ex = x + timedelta(minutes=10)
+    expires_at = now + timedelta(minutes=10)
     if row is not None:
         row.hashed = hashed
-        row.expires_at = ex
+        row.expires_at = expires_at
         row.attempts = 0
     else:
-        db.add(ResetPassword(user_id=check.id, hashed=hashed, expires_at=ex, attempts=0))
+        db.add(ResetPassword(user_id=check.id, hashed=hashed, expires_at=expires_at, attempts=0))
     try:
         db.commit()
     except IntegrityError:
@@ -480,18 +391,6 @@ def oauth_fail(reason: str) -> RedirectResponse:
     resp.delete_cookie("oauth_verifier")
     return resp
 
-
-# def oauth_success(user_id: int, token_v: int) -> RedirectResponse:
-#     # resp = RedirectResponse(FRONTEND_URL)
-#     # set_refresh_cookie_simple(resp, user_id, token_v)
-#     # resp.delete_cookie("oauth_state")
-#     # resp.delete_cookie("oauth_verifier")
-#     # return resp
-#     resp = RedirectResponse(FRONTEND_URL)
-#     start_session(db, resp, db_user)  # sets the refresh cookie on resp
-#     resp.delete_cookie("oauth_state")
-#     resp.delete_cookie("oauth_verifier")
-#     return resp
 
 def oauth_success(db: Session, db_user: User) -> RedirectResponse:
     resp = RedirectResponse(FRONTEND_URL)
@@ -515,7 +414,7 @@ def make_user(
 
 @router.get("/google/login")
 def oauth_login():
-    state = secrets.token_urlsafe(32) # why 32
+    state = secrets.token_urlsafe(32)
     verifier = new_verifier()
     resp = RedirectResponse(build_aut_url(state, challenge_for(verifier)))
     resp.set_cookie("oauth_state", state, max_age=600, httponly=True, secure=COOKIE_SECURE, samesite="lax")
@@ -563,7 +462,6 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
     if email_taken:
         return oauth_fail("email_in_use")
     
-    # base = info["name"].replace(" ", "_")[:17]
     base = re.sub(r"[^A-Za-z0-9_]", "", info["name"].replace(" ", "_"))[:17].lower() or "user"
     username = base
     n = 1
@@ -571,7 +469,6 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         n += 1
         suffix = f"_{n}"
         username = base[: 20 - len(suffix)] + suffix
-        # username = f"{base}_{n}"[:20]
     
     new_user = make_user(
         email=info["email"],
@@ -606,9 +503,9 @@ def update_my_username(request: Request, data: UpdateUsername, background: Backg
     current_user.username = data.username
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as err:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Username already taken")
+        raise HTTPException(status_code=409, detail="Username already taken") from err
     db.refresh(current_user)
     if changed:
         notify_in_background(db, background, current_user.id, f"You changed your username: {current_user.username}")
@@ -633,9 +530,9 @@ def update_my_bio(request: Request, data: UpdateBio, background: BackgroundTasks
     current_user.bio = data.bio
     try:
         db.commit()
-    except SQLAlchemyError:
+    except SQLAlchemyError as err:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Could not update bio")
+        raise HTTPException(status_code=500, detail="Could not update bio") from err
     db.refresh(current_user)
     notify_in_background(db, background, current_user.id, "You updated your bio")
     return {
@@ -656,19 +553,6 @@ def chenge_pass(request: Request, data: ChangePassword, response: Response, back
     token_version = current_user.token
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=400, detail="Invalid Password")
-    # current_user.password = hash_pass(data.n_password)
-    # current_user.token += 1
-    # db.commit()
-    # new_refresh = ac_token(current_user.id, current_user.token, cr=False)
-    # new_access = ac_token(current_user.id, current_user.token, cr=True)
-
-    # #return True
-    # # response.set_cookie("refresh", new_refresh, max_age=60*60*12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
-    # # Runs after the response is sent: other devices lose their sockets; this tab
-    # # reconnects with the new access token it just received.
-    # response.set_cookie("refresh", new_refresh, max_age=REFRESH_MAX_AGE, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
-    # background.add_task(revoke_user_sockets, current_user.id)
-    # return {"access_token": new_access, "token_type": "bearer"}
     hashed = hash_pass(data.n_password)
     with lock_user(db, current_user.id, token_version) as db_user:
         db_user.password = hashed
@@ -707,7 +591,6 @@ def normalize_image(raw: bytes) -> tuple[bytes, str]:
 @router.post("/avatar")
 @limiter.limit("10/minute")
 def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = File(...), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    # pass
     extention = Path(file.filename or "").suffix.lower()
     if extention not in ALLOWED_EX:
         raise HTTPException(status_code=400, detail="File type isn't allowed")
@@ -734,9 +617,9 @@ def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = F
 
     try:
         file_path.write_bytes(data)
-    except OSError:
+    except OSError as err:
         file_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="Could not save avatar")
+        raise HTTPException(status_code=500, detail="Could not save avatar") from err
 
     old_avatar = locked_user.avatar_url
     new_avatar_url = f"/uploads/avatars/{unique_filename}"
@@ -744,10 +627,10 @@ def add_avat(request: Request, background: BackgroundTasks, file: UploadFile = F
     try:
         db.commit()
         db.refresh(locked_user)
-    except Exception:
+    except Exception as err:
         db.rollback()
         file_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="Could not save avatar")
+        raise HTTPException(status_code=500, detail="Could not save avatar") from err
 
     if old_avatar and old_avatar != new_avatar_url:
         try:

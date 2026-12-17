@@ -228,6 +228,23 @@ class PublicApiTests(unittest.TestCase):
             404,
         )
 
+    def test_write_rate_limit_is_30_per_minute_and_answers_429(self):
+        alice_key = self._create_key_for(self.alice, name="alice-key")["api_key"]
+        headers = {"X-API-Key": alice_key}
+
+        with patch("modules.chat.service.sio.emit", new_callable=AsyncMock):
+            for i in range(30):
+                resp = self.client.post("/api/v1/posts", headers=headers, json={"content": f"Rate limit post {i}"})
+                self.assertEqual(resp.status_code, 201, f"post {i + 1}")
+            blocked = self.client.post("/api/v1/posts", headers=headers, json={"content": "One post too many"})
+        self.assertEqual(blocked.status_code, 429)
+
+        # Writes and reads have separate limits: reading still works
+        self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
+
+        # A request with a bad key is refused before it can use anyone's quota
+        self.assertEqual(self.client.get("/api/v1/posts", headers={"X-API-Key": "fdt_wrong"}).status_code, 401)
+
     def _notifications_for(self, recipient: User) -> list[str]:
         self.db.expire_all()
         return [n.content for n in self.db.query(Notification).filter_by(user_id=recipient.id).order_by(Notification.id)]
@@ -300,15 +317,15 @@ class PublicApiTests(unittest.TestCase):
         headers = {"X-API-Key": created["api_key"]}
         t0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 
-        with patch("modules.public_api.dependencies.datetime") as mock_dt:
-            mock_dt.now.return_value = t0
+        with patch("modules.public_api.dependencies.utc_now") as mock_now:
+            mock_now.return_value = t0
             self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
             self.db.expire_all()
             first_used = self.db.get(ApiKey, created["id"]).last_used_at
             self.assertEqual(first_used.replace(tzinfo=timezone.utc), t0)
 
             # Within 1 minute: last_used_at should not be updated
-            mock_dt.now.return_value = t0 + timedelta(seconds=30)
+            mock_now.return_value = t0 + timedelta(seconds=30)
             self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
             self.db.expire_all()
             second_used = self.db.get(ApiKey, created["id"]).last_used_at
@@ -316,7 +333,7 @@ class PublicApiTests(unittest.TestCase):
 
             # After 1 minute: last_used_at should be updated
             t2 = t0 + timedelta(minutes=1)
-            mock_dt.now.return_value = t2
+            mock_now.return_value = t2
             self.assertEqual(self.client.get("/api/v1/posts", headers=headers).status_code, 200)
             self.db.expire_all()
             third_used = self.db.get(ApiKey, created["id"]).last_used_at

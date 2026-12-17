@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useI18n } from '../../i18n'
 
 // Keep in sync with MESSAGE_MAX_LENGTH in backend/app/modules/chat/schemas.py
-export const MESSAGE_MAX_LENGTH = 4000
+const MESSAGE_MAX_LENGTH = 4000
 
 
 type MessageComposerProps = {

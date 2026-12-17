@@ -1,7 +1,6 @@
 import sys
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"

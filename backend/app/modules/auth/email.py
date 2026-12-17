@@ -11,26 +11,11 @@ def _send_email(to_email: str, subject: str, body: str) -> bool:
     msg["From"] = EMAIL_USER
     msg["To"] = to_email
     msg.set_content(body)
-    # try:
     with smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20) as s:
         s.starttls()
         s.login(EMAIL_USER, EMAIL_PASSWORD)
         refused = s.send_message(msg)
-    if refused:
-        # logger.error("Recipient refused: %s", refused)
-        return False
-    
-    return True
-
-    # except smtplib.SMTPAuthenticationError:
-    #     logger.exception("SMTP authentication error")
-    # except smtplib.SMTPRecipientsRefused:
-    #     logger.exception("Recipient refused: %s", to_email)
-    # except smtplib.SMTPException:
-    #     logger.exception("SMTP error")
-    # except OSError:
-    #     logger.exception("Network error")
-    # return False
+    return not refused
 
 
 def mail_sender(to_email: str, code: str) -> None:

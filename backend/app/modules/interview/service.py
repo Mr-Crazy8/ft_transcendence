@@ -7,7 +7,6 @@ from modules.auth.models import User
 from modules.interview.failure_service import (
     assert_can_retake,
     record_failure,
-    # normalize_utc,
     record_pass,
 )
 from modules.interview.ai_service import evaluate_answers, _validate_question
@@ -237,35 +236,3 @@ def submit_answer(
         "answer": saved_answer,
         "passed": passed,
     }
-        # **failure_payload,
-        #     questions = (
-        #         db.query(Question)
-        #         .filter(Question.session_id == interview.id)
-        #         .order_by(Question.order)
-        #         .all()
-        #     )
-        #     qa_pairs = [(q.question_text, q.answer.answer_text) for q in questions if q.answer is not None]
-        #     evaluation = evaluate_answers(interview.field, qa_pairs)
-        #     passed = bool(evaluation["passed"]) if isinstance(evaluation, dict) else bool(evaluation)
-        #     interview.status = "passed" if passed else "failed"
-        #     interview.finished_at = datetime.now(timezone.utc)
-        #     session_status = interview.status
-        #     if passed:
-        #         record_pass(db, user_id)
-        #     else:
-        #         updated_user = record_failure(
-        #             db,
-        #             user_id,
-        #             feedback=evaluation.get("feedback") if isinstance(evaluation, dict) else None,
-        #             reason=evaluation.get("reason") if isinstance(evaluation, dict) else None,
-        #         )
-        #         retry_after = normalize_utc(updated_user.interview_retry_after)
-        #         failure_payload = {
-        #             "retry_after": retry_after.isoformat() if retry_after else None,
-        #             "fail_count": int(updated_user.interview_fail_count or 0),
-        #             "feedback": updated_user.interview_last_feedback or [],
-        #             "reason": updated_user.interview_last_reason,
-        #         }
-        # else:
-        #     session_status = interview.status
-        #     db.commit()

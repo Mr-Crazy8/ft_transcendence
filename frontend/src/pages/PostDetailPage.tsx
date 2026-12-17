@@ -1,4 +1,3 @@
-// REPLACES: frontend/src/pages/PostDetailPage.tsx
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ArticleHeader from "../components/post/ArticleHeader";

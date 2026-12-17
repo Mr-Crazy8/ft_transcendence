@@ -1,4 +1,3 @@
-// REPLACES: frontend/src/components/discussion/CommentComposer.tsx
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { FOCUS_RING, initialsOf } from './discussionUtils'

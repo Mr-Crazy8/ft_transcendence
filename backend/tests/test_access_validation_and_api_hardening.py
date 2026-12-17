@@ -23,7 +23,7 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from fastapi import FastAPI, Request  # noqa: E402
+from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from slowapi import _rate_limit_exceeded_handler  # noqa: E402
 from slowapi.errors import RateLimitExceeded  # noqa: E402
@@ -51,7 +51,6 @@ from modules.public_api.dependencies import (  # noqa: E402
     MAX_API_KEYS_PER_USER,
     generate_api_key,
     public_api_limiter,
-    rate_limit_by_api_key,
 )
 from modules.public_api.models import ApiKey  # noqa: E402
 from modules.public_api.router import keys_router, public_router  # noqa: E402
@@ -82,7 +81,7 @@ def _create_sqlite_schema(engine):
             table.indexes.add(idx)
 
 
-class AmineSecurityFixesTests(unittest.TestCase):
+class AccessValidationAndApiHardeningTests(unittest.TestCase):
     def setUp(self):
         limiter.reset()
         public_api_limiter.reset()
@@ -258,24 +257,17 @@ class AmineSecurityFixesTests(unittest.TestCase):
         extra = self.client.post("/api-keys", json={"name": "too-many"})
         self.assertEqual(extra.status_code, 400)
 
-        # Two different keys for the same user resolve to the exact same rate-limit bucket
-        def _fake_request(api_key: str) -> Request:
-            req = Request(
-                {
-                    "type": "http",
-                    "method": "GET",
-                    "path": "/api/v1/posts",
-                    "headers": [(b"x-api-key", api_key.encode())],
-                    "client": ("127.0.0.1", 12345),
-                    "app": self.app,
-                }
-            )
-            return req
+        # Two keys of the same user share one 60/minute bucket: spend it half on each,
+        # then the next request is refused whichever key it uses.
+        for i in range(60):
+            resp = self.client.get("/api/v1/posts", headers={"X-API-Key": keys[i % 2]})
+            self.assertEqual(resp.status_code, 200, f"request {i + 1}")
+        for key in keys[:2]:
+            self.assertEqual(self.client.get("/api/v1/posts", headers={"X-API-Key": key}).status_code, 429)
 
-        bucket_0 = rate_limit_by_api_key(_fake_request(keys[0]))
-        bucket_1 = rate_limit_by_api_key(_fake_request(keys[1]))
-        self.assertEqual(bucket_0, f"apiuser:{self.verified.id}")
-        self.assertEqual(bucket_0, bucket_1)
+        # Another user's key has its own bucket
+        other = self._make_api_key(self.stranger, name="other")
+        self.assertEqual(self.client.get("/api/v1/posts", headers={"X-API-Key": other}).status_code, 200)
 
     # Issue 6: Public API enforces the same min_length=10 post validation as REST
     def test_public_api_enforces_min_length_10(self):

@@ -1,22 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useI18n } from '../../i18n'
 
-export type ToastVariant = 'success' | 'error' | 'info'
+type ToastVariant = 'success' | 'error' | 'info'
 
-export type ToastItem = {
+type ToastItem = {
     id: number
     message: string
     variant: ToastVariant
 }
-
-type ToastContextValue = {
-    show: (message: string, variant?: ToastVariant) => void
-    success: (message: string) => void
-    error: (message: string) => void
-    info: (message: string) => void
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null)
 
 type ToastListener = (message: string, variant: ToastVariant) => void
 const listeners = new Set<ToastListener>()
@@ -56,15 +47,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         }
     }, [show])
 
-    const value: ToastContextValue = {
-        show,
-        success: useCallback((msg: string) => show(msg, 'success'), [show]),
-        error: useCallback((msg: string) => show(msg, 'error'), [show]),
-        info: useCallback((msg: string) => show(msg, 'info'), [show]),
-    }
-
     return (
-        <ToastContext.Provider value={value}>
+        <>
             {children}
             <div
                 aria-live="polite"
@@ -110,20 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     )
                 })}
             </div>
-        </ToastContext.Provider>
+        </>
     )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function useToast(): ToastContextValue {
-    const ctx = useContext(ToastContext)
-    if (!ctx) {
-        return {
-            show: toast.show,
-            success: toast.success,
-            error: toast.error,
-            info: toast.info,
-        }
-    }
-    return ctx
-}

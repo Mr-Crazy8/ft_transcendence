@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime
+from time_utils import utc_now
 from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from databases import Base
@@ -20,7 +21,7 @@ class ApiKey(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=utc_now,
         nullable=False,
     )
     last_used_at: Mapped[datetime | None] = mapped_column(

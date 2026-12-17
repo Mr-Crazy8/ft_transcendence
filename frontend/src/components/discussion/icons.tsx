@@ -1,5 +1,4 @@
 // Inline SVG icons copied from the code.html design reference.
-// NEW FILE: frontend/src/components/discussion/icons.tsx
 
 type IconProps = { className?: string }
 

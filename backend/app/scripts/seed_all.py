@@ -49,15 +49,10 @@ from modules.interview.verification import is_user_verified  # noqa: E402
 
 
 NOW_UTC = datetime.now(timezone.utc)
-NOW_NAIVE = NOW_UTC.replace(tzinfo=None)
 
 
 def ago_utc(*, days: int = 0, hours: int = 0, minutes: int = 0) -> datetime:
     return NOW_UTC - timedelta(days=days, hours=hours, minutes=minutes)
-
-
-def ago_naive(*, days: int = 0, hours: int = 0, minutes: int = 0) -> datetime:
-    return NOW_NAIVE - timedelta(days=days, hours=hours, minutes=minutes)
 
 
 def parse_int(value: str | None, default: int) -> int:
@@ -366,7 +361,7 @@ def _get_or_create_conversation(db, user_a_id: int, user_b_id: int) -> Conversat
     if existing_id is not None:
         return db.get(Conversation, existing_id)
 
-    conv = Conversation(created_at=ago_naive(days=5), updated_at=ago_naive(days=5))
+    conv = Conversation(created_at=ago_utc(days=5), updated_at=ago_utc(days=5))
     db.add(conv)
     db.flush()
     db.add_all(
@@ -458,7 +453,7 @@ def seed_chats(db, users: dict[str, User]) -> None:
             if existing_msg is not None:
                 continue
 
-            ts = ago_naive(minutes=mins_ago)
+            ts = ago_utc(minutes=mins_ago)
             msg = Message(
                 conversation_id=conv.id,
                 sender_id=sender_id,
@@ -575,7 +570,7 @@ def seed_notifications(db, users: dict[str, User], notifs_per_user: int) -> None
                     user_id=u.id,
                     content=content,
                     is_read=is_read,
-                    created_at=ago_naive(minutes=mins_ago),
+                    created_at=ago_utc(minutes=mins_ago),
                 )
             )
             created += 1

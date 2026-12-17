@@ -239,9 +239,9 @@ def api_update_post(
         db.flush()
         response = PublicPostResponse.model_validate(post)
         db.commit()
-    except StaleDataError:  # deleted since it was loaded
+    except StaleDataError as err:  # deleted since it was loaded
         db.rollback()
-        raise HTTPException(status_code=404, detail="Post not found")
+        raise HTTPException(status_code=404, detail="Post not found") from err
     if changed:
         _notify_post_change(db, background, api_user, f"{api_user.username} updated a post", "You edited your post")
     return response

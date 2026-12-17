@@ -1,5 +1,4 @@
 import type { FriendshipListItem, Person } from  "./types/friends";
-// import type { Friendship } from "./types/friends";
 import { api } from "../api/api";
 import { translate } from "../i18n";
 
@@ -61,7 +60,6 @@ export async function removeFriend(otherUserId: number): Promise<void> {
         throw new Error(translate('Could not remove friend ({status})', { status: response.status }));
     }
 }
-//pleas check this;
 export async function getOutgoingRequests(): Promise<FriendshipListItem[]> {
     const response = await api("/friends/requests/outgoing");
     if (!response.ok) {
@@ -77,12 +75,4 @@ export async function cancelFriendRequest(requestId: number): Promise<void> {
     if (!response.ok) {
         throw new Error(translate('Could not cancel friend request ({status})', { status: response.status }));
     }
-}
-
-export async function getUser(userId: number): Promise<Person>
-{
-	const response = await api(`/auth/users/${userId}`);
-	if (!response.ok)
-		throw new Error(translate('Could not load that profile ({status})', { status: response.status })); 
-	return response.json();
 }

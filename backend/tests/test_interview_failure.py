@@ -15,7 +15,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from databases import Base  # noqa: E402
 from modules.auth.models import User  # noqa: E402
 from modules.posts.model import Post  # noqa: E402, F401
-from modules.interview.models import InterviewSession, Question, Answer # noqa: E402
+from modules.interview.models import InterviewSession, Question # noqa: E402
 from modules.interview import service as interview_service  # noqa: E402
 from modules.auth.session import require_not_failed  # noqa: E402
 from modules.interview.failure_service import (  # noqa: E402

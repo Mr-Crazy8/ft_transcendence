@@ -1,7 +1,8 @@
 from datetime import datetime
-from sqlalchemy import CheckConstraint, Column, Integer, String, Boolean, ForeignKey, DateTime, Index, UniqueConstraint, Text, JSON
+from sqlalchemy import CheckConstraint, Boolean, ForeignKey, DateTime, Index, UniqueConstraint, Text
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from databases import Base
+from time_utils import utc_now
 from modules.auth.models import User
 
 
@@ -20,8 +21,8 @@ class Conversation(Base):
     # deleted); SET NULL keeps the other user's history when an account is deleted.
     user_low_id: Mapped[int | None] = mapped_column(ForeignKey("USERS.id", ondelete="SET NULL"), nullable=True)
     user_high_id: Mapped[int | None] = mapped_column(ForeignKey("USERS.id", ondelete="SET NULL"), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default= datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default= datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
     participants: Mapped[list["ConversationParticipant"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
     messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan", order_by="Message.id")
 
@@ -60,7 +61,7 @@ class Message(Base):
     # lives in MessageRead (one row per reader). The column is kept only so old
     # rows / the seed script keep working; nothing reads it any more.
     is_read: Mapped[bool] = mapped_column(Boolean,  default=False, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
 
 
@@ -71,7 +72,7 @@ class MessageRead(Base):
 
     message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), primary_key=True)
-    read_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 class Notification(Base):
     __tablename__ = "notifications"
@@ -81,5 +82,5 @@ class Notification(Base):
         )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     

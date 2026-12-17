@@ -1,5 +1,4 @@
 import hmac
-import os
 from datetime import datetime, timedelta, timezone
 
 import pyotp
@@ -10,6 +9,7 @@ from sqlalchemy import case, func, inspect, or_, update
 from sqlalchemy.orm import Session
 
 from l_env import TOTP_ENCRYPTION_KEY
+from time_utils import ensure_utc
 
 TOTP_ISSUER = "Verity"
 TOTP_MAX_FAILED_ATTEMPTS = 5
@@ -61,7 +61,7 @@ def match_totp_step(
     if len(cleaned) != 6 or not cleaned.isdigit():
         return None
     totp = pyotp.TOTP(secret)
-    current = _ensure_utc(now) if now is not None else datetime.now(timezone.utc)
+    current = ensure_utc(now) if now is not None else datetime.now(timezone.utc)
     current_step = int(current.timestamp()) // totp.interval
     for offset in range(-valid_window, valid_window + 1):
         step = current_step + offset
@@ -71,10 +71,6 @@ def match_totp_step(
         if hmac.compare_digest(expected, cleaned):
             return step
     return None
-
-
-def verify_totp_code(secret: str, code: str, *, now: datetime | None = None) -> bool:
-    return match_totp_step(secret, code, now=now) is not None
 
 
 def verify_and_consume_totp_code(
@@ -120,18 +116,13 @@ def verify_and_consume_totp_code(
     return True
 
 
-def _ensure_utc(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
 
 def check_totp_lockout(db_user, now: datetime | None = None) -> None:
     current = now or datetime.now(timezone.utc)
     locked_until = getattr(db_user, "totp_locked_until", None)
     if locked_until is None:
         return
-    locked_utc = _ensure_utc(locked_until)
+    locked_utc = ensure_utc(locked_until)
     if locked_utc > current:
         remaining = max(1, int((locked_utc - current).total_seconds()))
         raise HTTPException(

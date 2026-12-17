@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from modules.auth.models import User, ResetPassword
-from datetime import timezone, datetime
+from time_utils import ensure_utc, utc_now
 import bcrypt
 
 MAX_PASSWORD_BYTES = 72
@@ -26,12 +26,7 @@ def Checker(db: Session, email: str, code: str):
     if updated is None:
         raise bad
     db.commit()
-    expires_at = (
-        updated.expires_at
-        if updated.expires_at.tzinfo
-        else updated.expires_at.replace(tzinfo=timezone.utc)
-    )
-    if expires_at < datetime.now(timezone.utc):
+    if ensure_utc(updated.expires_at) < utc_now():
         raise bad
     if not check_pass(code, updated.hashed):
         raise bad

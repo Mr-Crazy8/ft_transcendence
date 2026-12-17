@@ -14,17 +14,3 @@ def assert_user_verified(current_user: User) -> User:
             detail="Read-only mode: pass the verification interview to post or interact.",
         )
     return current_user
-
-
-# def is_user_verified(db: Session, user_id: int) -> bool:
-#     return (
-#         db.query(InterviewSession.id)
-#         .join(User, User.id == InterviewSession.user_id)
-#         .filter(
-#             InterviewSession.user_id == user_id,
-#             InterviewSession.status == "passed",
-#             User.interview_status != InterviewStatus.FAILED.value,
-#         )
-#         .first()
-#         is not None
-#     )

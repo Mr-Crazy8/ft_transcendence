@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from rate_limit import limiter, interview_user_key
 from sqlalchemy.orm import Session
 from modules.auth.session import get_current_user
@@ -22,7 +22,6 @@ from modules.interview.ai_service import stream_question_text, _validate_questio
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from l_env import ACCOUNT_ID, TOKEN
-from modules.interview.failure_service import get_interview_status
 from validation import PositiveId
 
 

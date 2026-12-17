@@ -41,13 +41,11 @@ from modules.auth.session import get_current_user, require_not_failed  # noqa: E
 from modules.chat.models import (  # noqa: E402
     Conversation, ConversationParticipant, Message, MessageRead, Notification,
 )
-from modules.chat.router import router as chat_router  # noqa: E402
 from modules.friends.models import Friendships  # noqa: E402
 from modules.interview.models import InterviewSession  # noqa: E402
 from modules.posts.model import Comment, CommentLike, Post, PostLike  # noqa: E402
 from modules.posts.router import router as posts_router  # noqa: E402
 from modules.public_api.models import ApiKey  # noqa: E402
-from modules.public_api.router import keys_router  # noqa: E402
 from rate_limit import limiter  # noqa: E402
 
 

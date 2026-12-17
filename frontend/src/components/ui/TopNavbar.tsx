@@ -11,7 +11,6 @@ export default function TopNavbar() {
     const { t } = useI18n()
     const user = useAuth()
     const authReady = useAuthReady()
-    // const navigate = useNavigate()
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -36,24 +35,11 @@ export default function TopNavbar() {
     }, [])
 
     const handleLogout = () => void logout()
-    // const handleLogout = () => {
-    //     setAccessToken(null)
-    //     setCurrentUser(null)
-    //     navigate('/login')
-    // }
 
     return (
         <header className="h-16 border-b border-border-subtle bg-bg-surface/95 backdrop-blur-sm sticky top-0 z-50 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
 
             {/* Logo */}
-            {/* <div className="flex items-center shrink-0">
-                <Link to="/feed" dir="ltr" className="text-text-primary text-base tracking-tight flex items-center gap-x-1 hover:opacity-90 transition">
-                    <span className="font-bold tracking-tight">FD</span>
-                    <span className="hidden sm:inline font-bold tracking-tight">/</span>
-                    <span className="hidden sm:inline font-normal text-text-light">transcendence</span>
-                </Link>
-            </div> */}
-
             <Link to="/feed" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-text-primary hover:opacity-90 transition-opacity shrink-0">
             <svg
               className="w-7 h-7 shrink-0"

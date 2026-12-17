@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from databases import Base
 from sqlalchemy import ForeignKey, DateTime, Index, Text, text
-from datetime import datetime, timezone
+from datetime import datetime
+from time_utils import utc_now
 
 # - Mapped[int] gives user_id the Python type int.
 # - ForeignKey("USERS.id") points to the id column of the existing USERS table. Use uppercase USERS exactly as declared in your project.
@@ -22,7 +23,7 @@ class  InterviewSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), nullable=False)
     field: Mapped[str] = mapped_column(nullable=False)
     status: Mapped[str] = mapped_column(default="in_progress", nullable=False)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     questions: Mapped[list["Question"]] = relationship(back_populates="session", order_by="Question.order")
 
@@ -41,6 +42,6 @@ class Answer(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     question_id: Mapped[int] = mapped_column(ForeignKey("interview_questions.id", ondelete="CASCADE"), nullable=False, unique=True)
     answer_text: Mapped[str] = mapped_column(Text, nullable=False)
-    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     question: Mapped[Question] = relationship(back_populates="answer")
 

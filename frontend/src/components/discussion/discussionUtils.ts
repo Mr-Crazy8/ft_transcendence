@@ -1,5 +1,4 @@
 // Types + pure helpers for the nested discussion components.
-// NEW FILE: frontend/src/components/discussion/discussionUtils.ts
 import { formatDate } from '../../api/datetime'
 import { translate } from '../../i18n'
 
@@ -120,14 +119,6 @@ export function countComments(comments: CommentNode[]): number {
     return comments.reduce((sum, c) => sum + 1 + countComments(c.replies), 0)
 }
 
-export function findComment(comments: CommentNode[], id: number): CommentNode | null {
-    for (const c of comments) {
-        if (c.id === id) return c
-        const found = findComment(c.replies, id)
-        if (found) return found
-    }
-    return null
-}
 
 export function updateComment(
     comments: CommentNode[],

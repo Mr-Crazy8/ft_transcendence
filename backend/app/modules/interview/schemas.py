@@ -3,10 +3,6 @@ from datetime import datetime
 from typing import Annotated, Literal
 from validation import MAX_INT32, reject_nul_bytes
 
-class OrderLine(BaseModel):
-    quantity: int 
-# to know the number of question that responde by user 
-
 class StartSessionRequest(BaseModel):
     field: Literal[
         "Engineering & Technology",

@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
-from fastapi import Depends, Header, HTTPException, Request, Response, status
+from datetime import timedelta
+from fastapi import Depends, Header, HTTPException, Request, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from databases import get_db, session as SessionLocal
@@ -9,6 +9,7 @@ from l_env import COOKIE_SECURE
 from modules.auth.models import UserSession, User
 from modules.auth.tokens import REFRESH_MAX_AGE, REFRESH_TTL, ac_token, decode_token
 from modules.interview.verification import assert_user_verified
+from time_utils import ensure_utc, utc_now
 
 def read_token_with_session(token: str) -> tuple[int, str | None] | None:
     payload = decode_token(token, "access")
@@ -26,10 +27,6 @@ def read_token_with_session(token: str) -> tuple[int, str | None] | None:
     finally:
         db.close()
 
-
-def read_token(token: str) -> int | None:
-    res = read_token_with_session(token)
-    return res[0] if res is not None else None
 
 def get_current_user(
     request: Request,
@@ -72,19 +69,7 @@ def require_not_failed(current_user: User = Depends(get_current_user)) -> User:
 def delete_session(response: Response) -> None:
     response.delete_cookie("refresh", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")
    
-def set_refresh_cookie_simple(resp, user_id: int, token_v: int) -> None:
-    resp.set_cookie("refresh", ac_token(user_id, token_v, cr=False), max_age=60 * 60 * 12, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/auth")
-
-
 GRACE = timedelta(seconds=10)  # how long the previous refresh version stays valid
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def set_refresh_cookie(resp, db_user: User, sess: UserSession) -> None:
@@ -120,7 +105,7 @@ def lock_user(
 
 def start_session(db: Session, resp, db_user: User) -> str:
     """Create a session and commit. Call it inside lock_user() for an existing account."""
-    now = _now()
+    now = utc_now()
     db.execute(delete(UserSession).where(UserSession.expires_at < now))
     sess = UserSession(user_id=db_user.id, expires_at=now + REFRESH_TTL)
     db.add(sess)
@@ -133,9 +118,9 @@ def start_session(db: Session, resp, db_user: User) -> str:
 
 
 def rotate_session(db: Session, resp, db_user: User, sid: str, rv: int) -> str | None:
-    now = _now()
+    now = utc_now()
     sess = db.get(UserSession, sid, with_for_update=True)
-    if sess is None or sess.user_id != db_user.id or _aware(sess.expires_at) < now:
+    if sess is None or sess.user_id != db_user.id or ensure_utc(sess.expires_at) < now:
         return None
 
     if rv == sess.refresh_ver:
@@ -143,7 +128,7 @@ def rotate_session(db: Session, resp, db_user: User, sid: str, rv: int) -> str |
         sess.refresh_ver += 1
         sess.rotated_at = now
     elif (rv == sess.prev_ver and sess.rotated_at is not None
-          and now - _aware(sess.rotated_at) <= GRACE):
+          and now - ensure_utc(sess.rotated_at) <= GRACE):
         pass
     else:
         db.delete(sess)

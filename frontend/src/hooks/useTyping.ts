@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { socketManager } from '../api/socket'
 
 
-export const TYPING_IDLE_MS = 2500
+const TYPING_IDLE_MS = 2500
 
-export const TYPING_KEEPALIVE_MS = 3000
+const TYPING_KEEPALIVE_MS = 3000
 
-export const TYPING_EXPIRE_MS = 6000
+const TYPING_EXPIRE_MS = 6000
 
 type Timer = ReturnType<typeof setTimeout>
 

@@ -2,7 +2,6 @@
 socket revocation on auth changes, and 400/404 (not 500) from POST /chat/conversations."""
 import asyncio
 import os
-import time
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -20,7 +19,6 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-import pyotp  # noqa: E402
 from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from slowapi import _rate_limit_exceeded_handler  # noqa: E402

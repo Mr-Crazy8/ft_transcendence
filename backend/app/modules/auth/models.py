@@ -1,12 +1,14 @@
-# define the shape of data returned by an API.
 from enum import StrEnum
 from databases import Base
-from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
-from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
-from datetime import datetime, timezone
-from typing import Annotated
-from sqlalchemy import BigInteger,CheckConstraint,DateTime,ForeignKey,Index,JSON,String,Text,UniqueConstraint,func,select,text
+from sqlalchemy.orm import mapped_column, Mapped, relationship
+from datetime import datetime
+from sqlalchemy import BigInteger,CheckConstraint,DateTime,ForeignKey,Index,JSON,String,Text,func,text
+from typing import TYPE_CHECKING
+from time_utils import utc_now
 from uuid import uuid4
+
+if TYPE_CHECKING:
+    from modules.posts.model import Post
 
 class InterviewStatus(StrEnum):
     PASSED = "passed"
@@ -23,15 +25,14 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(20), unique=True)
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password: Mapped[str] = mapped_column(String(255))
-    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    edited_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan",)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     expertise: Mapped[str] = mapped_column(String(40), nullable=True)
     bio: Mapped[str | None] = mapped_column(String(300), nullable=True)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    totp_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
+    totp_enabled: Mapped[bool] = mapped_column(default=False, server_default=text("false"), nullable=False)
     interview_status: Mapped[str] = mapped_column(String(20),default=InterviewStatus.UNVERIFIED.value,server_default=text("'unverified'"),index=True,nullable=False)
     totp_failed_attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"), nullable=False)
     totp_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -82,8 +83,8 @@ class ResetPassword(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255)) 
-    expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), index=True)
-    attempts: Mapped[int] = mapped_column(default=0)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"))
 
 
 class AccountDeletionCode(Base):
@@ -92,7 +93,7 @@ class AccountDeletionCode(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), unique=True)
     hashed: Mapped[str] = mapped_column(String(255))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-    attempts: Mapped[int] = mapped_column(default=0)
+    attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"))
 
 # class R
 
@@ -103,7 +104,7 @@ class UserSession(Base):
     refresh_ver: Mapped[int] = mapped_column(default=0)
     prev_ver: Mapped[int | None] = mapped_column(nullable=True)
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
     

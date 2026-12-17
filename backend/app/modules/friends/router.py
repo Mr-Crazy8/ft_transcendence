@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from modules.chat.service import create_notifications, notify_in_background, push_notifications

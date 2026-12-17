@@ -91,7 +91,7 @@ export function apiPostToPost(api: ApiPost): Post {
 }
 
 
-export function apiAuthorToAuthor(api: ApiCommentAuthor): Author {
+function apiAuthorToAuthor(api: ApiCommentAuthor): Author {
     return {
         id: api.id,
         username: api.username,

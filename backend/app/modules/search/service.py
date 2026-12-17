@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from modules.auth.models import User
@@ -12,6 +12,9 @@ from modules.posts.model import Post
 SearchType = Literal["all", "posts", "users"]
 SearchSort = Literal["relevance", "recent", "popular"]
 DateRange = Literal["all", "24h", "7d", "30d"]
+
+# Minimum pg_trgm similarity for a fuzzy username match (Postgres default is 0.3).
+USERNAME_SIMILARITY_THRESHOLD = 0.25
 
 DATE_RANGE_DELTAS: dict[str, timedelta] = {
     "24h": timedelta(hours=24),
@@ -65,6 +68,11 @@ def _serialize_post(post: Post, query: str) -> dict:
     }
 
 
+def _set_similarity_threshold(db: Session) -> None:
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text(f"SET LOCAL pg_trgm.similarity_threshold = {USERNAME_SIMILARITY_THRESHOLD}"))
+
+
 class SearchService:
     @staticmethod
     def _post_conditions(
@@ -103,7 +111,9 @@ class SearchService:
             or_(
                 User.username.ilike(f"%{escaped}%", escape="\\"),
                 User.expertise.ilike(f"%{escaped}%", escape="\\"),
-                sim > 0.25,
+                # `%` (unlike `similarity() > x`) can use the trigram index on username.
+                # Its threshold is set per transaction by _set_similarity_threshold().
+                User.username.op("%")(query),
             )
         ]
         if expertise:
@@ -125,6 +135,7 @@ class SearchService:
         query = normalize_query(raw_query)
         if not query:
             return {"query": "", "users": [], "posts": []}
+        _set_similarity_threshold(db)
 
         user_conditions, prefix_rank, sim = SearchService._user_conditions(query)
         users = (
@@ -182,6 +193,7 @@ class SearchService:
                 "total_pages": 1,
             }
 
+        _set_similarity_threshold(db)
         post_conditions, post_rank = SearchService._post_conditions(
             query,
             expertise=expertise,

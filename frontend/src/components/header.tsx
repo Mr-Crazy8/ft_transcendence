@@ -73,25 +73,3 @@ export default function Header()
       </header>
     )
   }
-  
-  // <header className="w-full border-b border-border-subtle sticky top-0 z-50 bg-bg-base/90 backdrop-blur-md">
-  //     <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-  //       <Link to="/" className="text-xl font-bold tracking-tight text-text-primary hover:text-text-primary transition-colors">
-  //         @42
-  //       </Link>
-  //       <nav className="flex items-center gap-x-9 text-[13px] text-text-light font-normal">
-  //         {/* <a className="hover:text-text-primary transition-colors" href="/about">ABOUT</a> */}
-  //         {/* <a className="hover:text-text-primary transition-colors" href="#difference">The difference</a> */}
-  //         {/* <a className="hover:text-text-primary transition-colors" href="#how-it-works">How it works</a> */}
-  //         {/* <a className="hover:text-text-primary transition-colors" href="#community">Our community</a> */}
-  //       </nav>
-  //     </div>
-  //   </header>
-
-      {/* <header className="w-full border-b border-[#1b1e26] bg-bg-base"> */}
-        {/* <div className="max-w-[1240px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-center"> */}
-          {/* <Link to="/" className="text-text-primary font-semibold text-lg tracking-tight hover:text-text-muted transition-colors"> */}
-            {/* @42 */}
-          {/* </Link> */}
-        {/* </div> */}
-      {/* </header> */}

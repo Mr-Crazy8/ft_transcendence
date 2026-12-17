@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-username="${1:?Usage: ./mark-interview-failed.sh <username> <passed|failed|reset>}"
-status="${2:?Usage: ./mark-interview-failed.sh <username> <passed|failed|reset>}"
+username="${1:?Usage: ./change-interview-status.sh <username> <passed|failed|reset>}"
+status="${2:?Usage: ./change-interview-status.sh <username> <passed|failed|reset>}"
 
 case "$status" in
     passed|failed|reset) ;;

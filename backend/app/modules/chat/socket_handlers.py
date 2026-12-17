@@ -1,10 +1,11 @@
+import logging
 import time
 
 from pydantic import ValidationError
 from sqlalchemy import select
 from databases import session
 from modules.auth.models import InterviewStatus, User
-from modules.auth.session import read_token, read_token_with_session
+from modules.auth.session import read_token_with_session
 from socket_manager import sio
 from modules.chat.models import Message
 from modules.chat.schemas import MessageCreate
@@ -13,15 +14,14 @@ from modules.friends.service import get_friend_ids
 from validation import MAX_INT32
 
 
+logger = logging.getLogger(__name__)
+
+
 active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
 
 sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
 
 sid_to_session_id: dict[str, str | None] = {} # socket session ID -> auth UserSession.id
-
-
-def get_online_user_ids() -> list[int]:
-    return [uid for uid, sids in active_connections.items() if sids]
 
 
 def get_online_friend_ids(db, user_id: int) -> list[int]:
@@ -41,7 +41,7 @@ async def _emit_presence_to_friends(
         try:
             friend_ids = get_friend_ids(db, user_id)
         except Exception as e:
-            print(f"[Socket] Failed to load friends for presence update of user {user_id}: {e}")
+            logger.warning("Failed to load friends for presence update of user %s: %s", user_id, e)
             return
         finally:
             db.close()
@@ -75,12 +75,12 @@ async def revoke_user_sockets(
         try:
             await sio.disconnect(sid)
         except Exception as e:
-            print(f"[Socket] Failed to disconnect sid {sid} for user {user_id}: {e}")
+            logger.warning("Failed to disconnect sid %s for user %s: %s", sid, user_id, e)
     if went_offline and not is_user_online(user_id):
         try:
             await _emit_presence_to_friends(user_id, False, friend_ids=friend_ids)
         except Exception as e:
-            print(f"[Socket] Failed to broadcast offline presence for user {user_id}: {e}")
+            logger.warning("Failed to broadcast offline presence for user %s: %s", user_id, e)
     return sids
 
 
@@ -129,7 +129,7 @@ async def disconnect(sid: str):
             went_offline = True
     if went_offline and user_id is not None:
         await _emit_presence_to_friends(user_id, False)
-    print(f"[Socket] User {user_id} disconnected (sid: {sid})")
+    logger.debug("User %s disconnected (sid: %s)", user_id, sid)
 
 
 @sio.on("presence:sync")
@@ -359,12 +359,12 @@ async def send_message(sid: str, data: dict | None = None):
                     await notify_user(db, participant_id, f"New message from {sender_username or 'someone'}: {preview}")
                 except Exception as e:  # a notification failure must not fail the send
                     db.rollback()
-                    print(f"[Socket] notify_user failed for user {participant_id}: {e}")
+                    logger.warning("notify_user failed for user %s: %s", participant_id, e)
 
         return {"ok": True, "message": payload}
-    except Exception as e:
+    except Exception:
         db.rollback()
-        print(f"[Socket] message:send failed for user {user_id}: {e}")
+        logger.exception("message:send failed for user %s", user_id)
         return await _send_failed(sid, "server_error", "Message could not be sent. Please try again.", conversation_id, client_id)
     finally:
         db.close()
@@ -428,9 +428,9 @@ async def message_read(sid: str, data: dict | None = None):
             return {"ok": False, "code": "not_participant"}
         marked = MessageService.mark_read(db, conversation_id, user_id, last_message_id)
         unread = MessageService.unread_count(db, conversation_id, user_id)
-    except Exception as e:
+    except Exception:
         db.rollback()
-        print(f"[Socket] message:read failed for user {user_id}: {e}")
+        logger.exception("message:read failed for user %s", user_id)
         return {"ok": False, "code": "server_error"}
     finally:
         db.close()

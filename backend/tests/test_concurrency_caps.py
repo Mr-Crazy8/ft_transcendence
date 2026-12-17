@@ -162,7 +162,6 @@ class ConcurrencyCapsTests(unittest.TestCase):
         captured_for_update = []
 
         # Verify the SQL issued by create_api_key locks USERS with FOR UPDATE on Postgres.
-        orig_execute = self.SessionLocal().execute
         pg_dialect = postgresql.dialect()
 
         def worker(idx: int) -> int:

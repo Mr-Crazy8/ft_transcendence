@@ -1,10 +1,11 @@
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from fastapi import HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from modules.auth.models import InterviewStatus, User
 from modules.interview.verification import is_user_verified
+from time_utils import ensure_utc, utc_now
 
 
 BASE_COOLDOWN_HOURS = 24
@@ -30,14 +31,6 @@ def normalize_expertise_key(field: str | None) -> str | None:
     if not cleaned:
         return None
     return FIELD_TO_EXPERTISE.get(cleaned.lower())
-
-
-def normalize_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
 
 
 def compute_cooldown_hours(fail_count: int) -> int:
@@ -73,7 +66,7 @@ def record_failure(
         if db_user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        current_now = normalize_utc(now) or datetime.now(timezone.utc)
+        current_now = ensure_utc(now) or utc_now()
         next_fail_count = max(0, int(db_user.interview_fail_count or 0)) + 1
         cooldown_hours = compute_cooldown_hours(next_fail_count)
         cleaned_feedback = normalize_feedback_list(feedback)
@@ -130,10 +123,10 @@ def record_pass(db: Session, user_id: int, *, expertise: str | None = None) -> U
 def get_remaining_cooldown_seconds(current_user: User, *, now: datetime | None = None) -> int:
     if current_user.interview_status != InterviewStatus.FAILED.value:
         return 0
-    retry_after = normalize_utc(current_user.interview_retry_after)
+    retry_after = ensure_utc(current_user.interview_retry_after)
     if retry_after is None:
         return 0
-    current_now = normalize_utc(now) or datetime.now(timezone.utc)
+    current_now = ensure_utc(now) or utc_now()
     delta = (retry_after - current_now).total_seconds()
     return max(0, math.ceil(delta))
 
@@ -147,7 +140,7 @@ def assert_can_retake(current_user: User, *, now: datetime | None = None) -> Non
         )
     remaining = get_remaining_cooldown_seconds(current_user, now=now)
     if remaining > 0:
-        retry_after = normalize_utc(current_user.interview_retry_after)
+        retry_after = ensure_utc(current_user.interview_retry_after)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail={
@@ -161,7 +154,7 @@ def assert_can_retake(current_user: User, *, now: datetime | None = None) -> Non
 
 def serialize_user_interview_fields(current_user: User) -> dict:
     fail_count = int(current_user.interview_fail_count or 0)
-    retry_after = normalize_utc(current_user.interview_retry_after)
+    retry_after = ensure_utc(current_user.interview_retry_after)
     return {
         "interview_status": current_user.interview_status or InterviewStatus.PASSED.value,
         "interview_fail_count": fail_count,
@@ -176,7 +169,7 @@ def serialize_user_interview_fields(current_user: User) -> dict:
 
 def get_interview_status(current_user: User, *, now: datetime | None = None) -> dict:
     fail_count = int(current_user.interview_fail_count or 0)
-    retry_after = normalize_utc(current_user.interview_retry_after)
+    retry_after = ensure_utc(current_user.interview_retry_after)
     remaining_seconds = get_remaining_cooldown_seconds(current_user, now=now)
     is_failed = current_user.interview_status == InterviewStatus.FAILED.value
 

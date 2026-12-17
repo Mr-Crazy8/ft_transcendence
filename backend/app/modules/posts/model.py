@@ -1,7 +1,12 @@
 from sqlalchemy.orm import mapped_column, Mapped, relationship, column_property
 from databases import Base
-from datetime import datetime, timezone
+from datetime import datetime
 from sqlalchemy import Index, String, DateTime, ForeignKey, UniqueConstraint, func, select, text
+from typing import TYPE_CHECKING
+from time_utils import utc_now
+
+if TYPE_CHECKING:
+    from modules.auth.models import User
 
 
 class Post(Base):
@@ -22,8 +27,8 @@ class Post(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     content: Mapped[str] = mapped_column(String(5000), nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
-    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     likes: Mapped[list["PostLike"]] = relationship(back_populates="post", cascade="all, delete-orphan")
     comments: Mapped[list["Comment"]] = relationship(back_populates="post", cascade="all, delete-orphan")
     author: Mapped["User"] = relationship(back_populates="posts")
@@ -35,7 +40,7 @@ class PostLike(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     post_id: Mapped[int] = mapped_column(ForeignKey("POSTS.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
     post: Mapped["Post"] = relationship(back_populates="likes")
 
 
@@ -47,7 +52,7 @@ class Comment(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("COMMENTS.id", ondelete="CASCADE"), nullable=True, index=True)
     content: Mapped[str] = mapped_column(String(2000), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     post: Mapped["Post"] = relationship(back_populates="comments")
     author: Mapped["User"] = relationship()
@@ -59,7 +64,7 @@ class CommentLike(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     comment_id: Mapped[int] = mapped_column(ForeignKey("COMMENTS.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 Post.like_count = column_property(select(func.count(PostLike.id)).where(PostLike.post_id == Post.id).correlate_except(PostLike).scalar_subquery())

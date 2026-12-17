@@ -14,10 +14,6 @@ export function devLog(...args: unknown[]): void {
     if (enabled) console.log(...args)
 }
 
-export function devWarn(...args: unknown[]): void {
-    if (enabled) console.warn(...args)
-}
-
 export function devError(...args: unknown[]): void {
     if (enabled) console.error(...args)
 }
