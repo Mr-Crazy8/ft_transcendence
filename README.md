@@ -85,7 +85,7 @@ Then open **https://localhost:8443**. The browser warns about the self-signed ce
 the warning once, trust the generated root CA as described in `docs/HTTPS_README.md`.
 
 Alembic migrations run automatically when the backend container starts, so the schema is created on
-first boot. Optional sample data: `docker compose -f docker-compose.yml exec backend python scripts/seed_all.py`.
+first boot. Optional sample data: `docker compose -f docker-compose.yml exec -e SEED_PASSWORD='your-dev-password' backend python scripts/seed_all.py` (the password must be at least 8 characters; the script refuses to run without it).
 
 | Command | Effect |
 |---|---|

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { resolveText, type TranslatableText } from '../../api/functions'
 import { useI18n } from '../../i18n'
 import PasswordInput from '../ui/PasswordInput'
 
@@ -10,16 +11,17 @@ type Props = {
     avatar_url: string | null
     bio: string | null
     interview_passed?: boolean
+    has_password?: boolean
   }
   newUsername: string
   newBio: string
   currentPassword: string
   newPassword: string
   confirmPassword: string
-  usernameMsg: { type: 'ok' | 'err'; text: string } | null
-  bioMsg: { type: 'ok' | 'err'; text: string } | null
-  passwordMsg: { type: 'ok' | 'err'; text: string } | null
-  avatarMsg: { type: 'ok' | 'err'; text: string } | null
+  usernameMsg: { type: 'ok' | 'err'; text: TranslatableText } | null
+  bioMsg: { type: 'ok' | 'err'; text: TranslatableText } | null
+  passwordMsg: { type: 'ok' | 'err'; text: TranslatableText } | null
+  avatarMsg: { type: 'ok' | 'err'; text: TranslatableText } | null
   busy: null | 'username' | 'bio' | 'password' | 'delete' | 'delete-code' | 'avatar'
   setNewUsername: (value: string) => void
   setNewBio: (value: string) => void
@@ -111,7 +113,7 @@ export default function AccountSection({
 
         {avatarMsg && (
           <p className={`text-[11px] mt-2 ${avatarMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
-            {avatarMsg.text}
+            {resolveText(avatarMsg.text)}
           </p>
         )}
       </div>
@@ -147,7 +149,7 @@ export default function AccountSection({
         </div>
         {usernameMsg && (
           <p className={`text-[11px] ${usernameMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
-            {usernameMsg.text}
+            {resolveText(usernameMsg.text)}
           </p>
         )}
       </form>
@@ -186,90 +188,94 @@ export default function AccountSection({
         </div>
         {bioMsg && (
           <p className={`text-[11px] ${bioMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}`}>
-            {bioMsg.text}
+            {resolveText(bioMsg.text)}
           </p>
         )}
       </form>
         </>
       )}
 
-      <div className="border-t border-border-subtle" />
+      {user.has_password !== false && (
+        <>
+          <div className="border-t border-border-subtle" />
 
-      {/* Password */}
-      <form onSubmit={changePassword} className="space-y-3">
-        <div>
-          <h3 className="text-sm font-medium text-text-primary mb-1">{t('Password')}</h3>
-          <p className="text-[11px] text-text-muted mb-3">{t('Changing your password logs out all other devices.')}</p>
-        </div>
-        <div>
-          <label htmlFor="settings-current-password" className="block text-xs text-text-light mb-1.5">
-            {t('Current password')}
-          </label>
-          <PasswordInput
-            id="settings-current-password"
-            placeholder={t('Current password')}
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            required
-            minLength={8}
-            maxLength={72}
-            autoComplete="current-password"
-            className={`w-full ${inputBase}`}
-          />
-        </div>
-        <div>
-          <label htmlFor="settings-new-password" className="block text-xs text-text-light mb-1.5">
-            {t('New password')}
-          </label>
-          <PasswordInput
-            id="settings-new-password"
-            placeholder={t('New password (min 8 characters)')}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-            minLength={8}
-            maxLength={72}
-            autoComplete="new-password"
-            visible={showNewPassword}
-            onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
-            className={`w-full ${inputBase}`}
-          />
-        </div>
-        <div>
-          <label htmlFor="settings-confirm-password" className="block text-xs text-text-light mb-1.5">
-            {t('Confirm new password')}
-          </label>
-          <PasswordInput
-            id="settings-confirm-password"
-            placeholder={t('Confirm new password')}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-            minLength={8}
-            maxLength={72}
-            autoComplete="new-password"
-            visible={showNewPassword}
-            onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
-            className={`w-full ${inputBase}`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="text-[11px]">
-            {passwordMsg && (
-              <span className={passwordMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}>
-                {passwordMsg.text}
-              </span>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={busy !== null}
-            className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-55 transition-colors"
-          >
-            {busy === 'password' ? t('Updating...') : t('Change password')}
-          </button>
-        </div>
-      </form>
+          {/* Password */}
+          <form onSubmit={changePassword} className="space-y-3">
+            <div>
+              <h3 className="text-sm font-medium text-text-primary mb-1">{t('Password')}</h3>
+              <p className="text-[11px] text-text-muted mb-3">{t('Changing your password logs out all other devices.')}</p>
+            </div>
+            <div>
+              <label htmlFor="settings-current-password" className="block text-xs text-text-light mb-1.5">
+                {t('Current password')}
+              </label>
+              <PasswordInput
+                id="settings-current-password"
+                placeholder={t('Current password')}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={72}
+                autoComplete="current-password"
+                className={`w-full ${inputBase}`}
+              />
+            </div>
+            <div>
+              <label htmlFor="settings-new-password" className="block text-xs text-text-light mb-1.5">
+                {t('New password')}
+              </label>
+              <PasswordInput
+                id="settings-new-password"
+                placeholder={t('New password (min 8 characters)')}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                visible={showNewPassword}
+                onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
+                className={`w-full ${inputBase}`}
+              />
+            </div>
+            <div>
+              <label htmlFor="settings-confirm-password" className="block text-xs text-text-light mb-1.5">
+                {t('Confirm new password')}
+              </label>
+              <PasswordInput
+                id="settings-confirm-password"
+                placeholder={t('Confirm new password')}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                visible={showNewPassword}
+                onToggleVisibility={() => setShowNewPassword((prev) => !prev)}
+                className={`w-full ${inputBase}`}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="text-[11px]">
+                {passwordMsg && (
+                  <span className={passwordMsg.type === 'ok' ? 'text-green-400' : 'text-[#ea5a65]'}>
+                    {resolveText(passwordMsg.text)}
+                  </span>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={busy !== null}
+                className="px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-55 transition-colors"
+              >
+                {busy === 'password' ? t('Updating...') : t('Change password')}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   )
 }

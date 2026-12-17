@@ -1,7 +1,7 @@
 from datetime import datetime
 from time_utils import utc_now
 from sqlalchemy import DateTime, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 from databases import Base
 
 
@@ -30,5 +30,3 @@ class ApiKey(Base):
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-
-    owner = relationship("User")

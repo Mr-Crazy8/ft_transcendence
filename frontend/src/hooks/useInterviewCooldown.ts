@@ -55,7 +55,6 @@ function pad2(n: number): string {
 export function useInterviewCooldown(options: CooldownOptions = {}) {
     const user = useAuth()
     const isFailed = user?.interview_status === 'failed'
-    const canInteract = !isFailed
 
     const retryAfterIso = options.overrideRetryAfter ?? user?.interview_retry_after ?? null
     const parsedMs = retryAfterIso ? Date.parse(retryAfterIso) : NaN
@@ -92,11 +91,6 @@ export function useInterviewCooldown(options: CooldownOptions = {}) {
               ? `${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`
               : `${pad2(minutes)}m ${pad2(seconds)}s`
 
-    const clockCountdown =
-        days > 0
-            ? `${pad2(days)}:${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`
-            : `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`
-
     const rawFailCount = options.overrideFailCount ?? user?.interview_fail_count ?? (isFailed ? 1 : 0)
     const failCount = Math.max(0, rawFailCount)
     const effectiveAttempt = Math.max(1, failCount)
@@ -108,25 +102,16 @@ export function useInterviewCooldown(options: CooldownOptions = {}) {
     return {
         user,
         isFailed,
-        canInteract,
         isLocked,
         hasActiveTimer,
-        retryAfterIso,
-        retryAfterDate: retryAfterMs !== null ? new Date(retryAfterMs) : null,
-        remainingMs,
-        totalSeconds,
         parts: {
             days,
-            hours,
-            minutes,
-            seconds,
             daysPadded: pad2(days),
             hoursPadded: pad2(hours),
             minutesPadded: pad2(minutes),
             secondsPadded: pad2(seconds),
         },
         compactCountdown,
-        clockCountdown,
         failCount: effectiveAttempt,
         currentCooldownHours,
         nextCooldownHours,

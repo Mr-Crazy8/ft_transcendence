@@ -7,7 +7,7 @@ from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from modules.auth.models import User
-from modules.posts.model import Post
+from modules.posts.model import Post, PostLike
 
 SearchType = Literal["all", "posts", "users"]
 SearchSort = Literal["relevance", "recent", "popular"]
@@ -55,7 +55,7 @@ def build_snippet(content: str, query: str, max_len: int = 180) -> str:
     return f"{prefix}{clean[start:end].strip()}{suffix}"
 
 
-def _serialize_post(post: Post, query: str) -> dict:
+def _serialize_post(post: Post, query: str, liked_by_me: bool = False) -> dict:
     return {
         "id": post.id,
         "content": post.content,
@@ -65,6 +65,7 @@ def _serialize_post(post: Post, query: str) -> dict:
         "author": post.author,
         "like_count": post.like_count or 0,
         "comment_count": post.comment_count or 0,
+        "liked_by_me": liked_by_me,
     }
 
 
@@ -178,6 +179,7 @@ class SearchService:
         has_comments: bool = False,
         page: int = 1,
         limit: int = 10,
+        viewer_id: int | None = None,
     ) -> dict:
         query = normalize_query(raw_query)
         if not query:
@@ -252,7 +254,17 @@ class SearchService:
                 .scalars()
                 .all()
             )
-            posts = [_serialize_post(post, query) for post in post_rows]
+            liked_ids: set[int] = set()
+            if viewer_id is not None and post_rows:
+                liked_ids = set(
+                    db.scalars(
+                        select(PostLike.post_id).where(
+                            PostLike.user_id == viewer_id,
+                            PostLike.post_id.in_([post.id for post in post_rows]),
+                        )
+                    ).all()
+                )
+            posts = [_serialize_post(post, query, post.id in liked_ids) for post in post_rows]
 
         users: list[User] = []
         if search_type == "users" and total_users > 0:

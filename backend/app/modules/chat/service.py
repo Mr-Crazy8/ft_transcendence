@@ -2,7 +2,7 @@ import logging
 import math
 from time_utils import utc_now
 from sqlalchemy import select, func, update, exists, literal, DateTime, Integer
-from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from socket_manager import sio
@@ -194,18 +194,9 @@ class MessageService:
             literal(now, DateTime(timezone=True)),
         ).where(*conditions)
 
-        dialect = db.get_bind().dialect.name
-        if dialect == "postgresql":
-            stmt = postgresql.insert(MessageRead).from_select(
-                ["message_id", "user_id", "read_at"], source
-            ).on_conflict_do_nothing()
-        elif dialect == "sqlite":
-            stmt = sqlite.insert(MessageRead).from_select(
-                ["message_id", "user_id", "read_at"], source
-            ).on_conflict_do_nothing()
-        else:  # pragma: no cover - only postgres (prod) and sqlite (tests) are used
-            from sqlalchemy import insert
-            stmt = insert(MessageRead).from_select(["message_id", "user_id", "read_at"], source)
+        stmt = postgresql.insert(MessageRead).from_select(
+            ["message_id", "user_id", "read_at"], source
+        ).on_conflict_do_nothing()
 
         result = db.execute(stmt)
         db.commit()

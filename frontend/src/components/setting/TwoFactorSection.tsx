@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, setAccessToken } from '../../api/api'
-import { apiError } from '../../api/functions'
-import { useI18n } from '../../i18n'
+import { apiError, resolveText, type TranslatableText } from '../../api/functions'
+import { translate, useI18n } from '../../i18n'
 import PasswordInput from '../ui/PasswordInput'
 
 type TwoFactorSectionProps = {
@@ -32,7 +32,7 @@ export default function TwoFactorSection({
   const [disableCode, setDisableCode] = useState('')
 
   const [busy, setBusy] = useState<null | 'setup' | 'verify' | 'disable'>(null)
-  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
 
   const startSetup = async () => {
     setMsg(null)
@@ -41,13 +41,13 @@ export default function TwoFactorSection({
       const res = await api('/auth/2fa/setup', { method: 'POST' })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setMsg({ type: 'err', text: apiError(body, t('Could not start 2FA setup.')) })
+        setMsg({ type: 'err', text: () => apiError(body, translate('Could not start 2FA setup.')) })
         return
       }
       setSetupData(body)
       setSetupCode('')
     } catch {
-      setMsg({ type: 'err', text: t('server down try later') })
+      setMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -58,7 +58,7 @@ export default function TwoFactorSection({
     setMsg(null)
     const cleaned = setupCode.replace(/\s+/g, '')
     if (!/^\d{6}$/.test(cleaned)) {
-      setMsg({ type: 'err', text: t('Enter the 6-digit code from your authenticator app.') })
+      setMsg({ type: 'err', text: () => translate('Enter the 6-digit code from your authenticator app.') })
       return
     }
     setBusy('verify')
@@ -70,7 +70,7 @@ export default function TwoFactorSection({
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setMsg({ type: 'err', text: apiError(body, t('Invalid verification code.')) })
+        setMsg({ type: 'err', text: () => apiError(body, translate('Invalid verification code.')) })
         return
       }
       // Enabling 2FA rotates the session: keep this tab signed in with the new token.
@@ -80,9 +80,9 @@ export default function TwoFactorSection({
       setSetupData(null)
       setSetupCode('')
       onStatusChange(true)
-      setMsg({ type: 'ok', text: t('Two-factor authentication is now enabled.') })
+      setMsg({ type: 'ok', text: () => translate('Two-factor authentication is now enabled.') })
     } catch {
-      setMsg({ type: 'err', text: t('server down try later') })
+      setMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -93,7 +93,7 @@ export default function TwoFactorSection({
     setMsg(null)
     const cleaned = disableCode.replace(/\s+/g, '')
     if (!/^\d{6}$/.test(cleaned)) {
-      setMsg({ type: 'err', text: t('Enter the 6-digit code from your authenticator app.') })
+      setMsg({ type: 'err', text: () => translate('Enter the 6-digit code from your authenticator app.') })
       return
     }
     setBusy('disable')
@@ -108,7 +108,7 @@ export default function TwoFactorSection({
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setMsg({ type: 'err', text: apiError(body, t('Could not disable 2FA.')) })
+        setMsg({ type: 'err', text: () => apiError(body, translate('Could not disable 2FA.')) })
         return
       }
       if (typeof body.access_token === 'string') {
@@ -118,9 +118,9 @@ export default function TwoFactorSection({
       setDisablePassword('')
       setDisableCode('')
       onStatusChange(false)
-      setMsg({ type: 'ok', text: t('Two-factor authentication has been disabled.') })
+      setMsg({ type: 'ok', text: () => translate('Two-factor authentication has been disabled.') })
     } catch {
-      setMsg({ type: 'err', text: t('server down try later') })
+      setMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -172,7 +172,7 @@ export default function TwoFactorSection({
               : 'text-red-400 bg-red-500/10 border-red-500/30'
           }`}
         >
-          {msg.text}
+          {resolveText(msg.text)}
         </div>
       )}
 

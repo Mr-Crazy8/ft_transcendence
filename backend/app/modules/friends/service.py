@@ -202,28 +202,11 @@ def remove_friend(db: Session, current_user_id: int, other_user_id: int) -> None
             raise HTTPException(status.HTTP_409_CONFLICT, "You are not friends")
         db.delete(row)
 
-def accepted_friend_ids(db: Session, user_id: int) -> set[int]:
-    """Return IDs of users with an accepted friendship with user_id (one query)."""
-    rows = db.scalars(
-        select(Friendships).where(
-            Friendships.status == "accepted",
-            or_(
-                Friendships.requester_id == user_id,
-                Friendships.receiver_id == user_id,
-            ),
-        )
-    ).all()
-    return {
-        row.receiver_id if row.requester_id == user_id else row.requester_id
-        for row in rows
-    }
-
-
 def _to_list_item(
     db: Session,
     friendship: Friendships,
     current_user_id: int,
-    caller_friend_ids: set[int] | None = None,
+    caller_friend_ids: set[int],
     ) -> FriendshipListItem:
     if friendship.requester_id == current_user_id:
         other_user_id = friendship.receiver_id
@@ -232,9 +215,7 @@ def _to_list_item(
     person = db.get(User, other_user_id)
     if person is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Related user not found",)
-    if caller_friend_ids is None:
-        caller_friend_ids = accepted_friend_ids(db, current_user_id)
-    other_friend_ids = accepted_friend_ids(db, other_user_id)
+    other_friend_ids = get_friend_ids(db, other_user_id)
     mutual_count = len((caller_friend_ids & other_friend_ids) - {current_user_id, other_user_id})
     return FriendshipListItem (id=friendship.id,
         requester_id=friendship.requester_id,
@@ -263,7 +244,7 @@ def list_incoming(db:Session, current_user_id: int) ->list[FriendshipListItem]:
         .order_by(Friendships.created_at.desc(), Friendships.id.desc())
     )
     friendships = db.scalars(statement).all()
-    caller_friend_ids = accepted_friend_ids(db, current_user_id)
+    caller_friend_ids = get_friend_ids(db, current_user_id)
     return [
         _to_list_item(db, friendship, current_user_id, caller_friend_ids)
         for friendship in friendships
@@ -279,7 +260,7 @@ def list_outgoing(db: Session, current_user_id: int) -> list[FriendshipListItem]
         .order_by(Friendships.created_at.desc(), Friendships.id.desc())
     )
     friendships = db.scalars(statement).all()
-    caller_friend_ids = accepted_friend_ids(db, current_user_id)
+    caller_friend_ids = get_friend_ids(db, current_user_id)
     return [
         _to_list_item(db, friendship, current_user_id, caller_friend_ids)
         for friendship in friendships
@@ -298,7 +279,7 @@ def list_friends(db: Session, current_user_id: int) -> list[FriendshipListItem]:
         .order_by(Friendships.created_at.desc(), Friendships.id.desc())
     )
     friendships = db.scalars(statement).all()
-    caller_friend_ids = accepted_friend_ids(db, current_user_id)
+    caller_friend_ids = get_friend_ids(db, current_user_id)
     return [
         _to_list_item(db, friendship, current_user_id, caller_friend_ids)
         for friendship in friendships

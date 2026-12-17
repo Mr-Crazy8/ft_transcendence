@@ -39,7 +39,6 @@ const ar: Record<string, string> = {
   'Check back soon for new writing from verified members.': 'عد قريبًا لقراءة مقالات جديدة من الأعضاء الموثّقين.',
   'Dismiss notification': 'إغلاق الإشعار',
   'Loading post': 'جارٍ تحميل المنشور',
-  'Last updated: {date}': 'آخر تحديث: {date}',
   'Knowledge deserves better.': 'المعرفة تستحق الأفضل.',
 
   // Home
@@ -84,8 +83,6 @@ const ar: Record<string, string> = {
   'Behavioral Science': 'العلوم السلوكية',
 
   // Language toggle
-  'Switch to Arabic': 'التبديل إلى العربية',
-  'Switch to English': 'التبديل إلى الإنجليزية',
 
   // Auth
   'Checking session...': 'جارٍ التحقق من الجلسة...',
@@ -178,47 +175,31 @@ const ar: Record<string, string> = {
   // Feed / explore / posts
   'Loading posts...': 'جارٍ تحميل المنشورات...',
   'No posts yet.': 'لا توجد منشورات بعد.',
-  'Create the first one!': 'أنشئ أول منشور!',
-  'No posts match "{q}".': 'لا توجد منشورات تطابق "{q}".',
   'Failed to load posts': 'تعذّر تحميل المنشورات',
-  '{n} articles': '{n} مقالات',
   'min read': 'دقيقة قراءة',
   'Loading post...': 'جارٍ تحميل المنشور...',
-  'Post not found.': 'المنشور غير موجود.',
   'Failed to load post': 'تعذّر تحميل المنشور',
   'Verified': 'موثّق',
-  'Verified via AI': 'موثّق عبر الذكاء الاصطناعي',
   'Follow': 'متابعة',
   'Discussion': 'النقاش',
-  '{n} comments': '{n} تعليقات',
   'Sort by:': 'ترتيب حسب:',
   'Most insightful': 'الأكثر إفادة',
   'Reply': 'رد',
-  'Write a comment...': 'اكتب تعليقاً...',
   'Contribute': 'ساهم',
   'Posting as {name}': 'تنشر باسم {name}',
-  'Post author': 'كاتب المنشور',
   'Like': 'إعجاب',
   'Unlike': 'إلغاء الإعجاب',
   'View comments': 'عرض التعليقات',
-  'Bookmark': 'حفظ',
-  'Remove bookmark': 'إزالة الحفظ',
 
   // User posts
   'edited': 'مُحرَّر',
   'Edit': 'تعديل',
   'Delete': 'حذف',
-  'Deleting…': 'جارٍ الحذف…',
   'Deleting...': 'جارٍ الحذف...',
-  'Search knowledge, people, topic...': 'ابحث عن معرفة أو أشخاص أو موضوع...',
   'e.g. maya_chen': 'مثال: maya_chen',
-  'Switch to French': 'التبديل إلى الفرنسية',
   'Language': 'اللغة',
   'Cancel': 'إلغاء',
   'Save': 'حفظ',
-  'Saving…': 'جارٍ الحفظ…',
-  'Are you sure , Delete this post': 'هل أنت متأكد من حذف هذا المنشور؟',
-  'Could not save your changes.': 'تعذّر حفظ التغييرات.',
   'Could not delete the post.': 'تعذّر حذف المنشور.',
   'Loading posts': 'جارٍ تحميل المنشورات',
   'Try again': 'حاول مجدداً',
@@ -226,11 +207,8 @@ const ar: Record<string, string> = {
   'Your perspective starts here. Write your first post above and it will appear on your profile.':
     'وجهة نظرك تبدأ هنا. اكتب أول منشور أعلاه وسيظهر في ملفك الشخصي.',
   'Be the first to share something worth reading.': 'كن أول من يشارك شيئاً يستحق القراءة.',
-  'What do you want to say': 'ماذا تريد أن تقول',
   'at least {n} characters': 'على الأقل {n} حرفاً',
-  'Publishing…': 'جارٍ النشر…',
   'Publish': 'نشر',
-  'Could not publish this post': 'تعذّر نشر هذا المنشور',
   'Could not load posts.': 'تعذّر تحميل المنشورات.',
 
   // Messages
@@ -247,24 +225,11 @@ const ar: Record<string, string> = {
 
   // Misc UI + demo content
   'General': 'عام',
-  'Member': 'عضو',
   'Untitled post': 'منشور بلا عنوان',
   'Engineering': 'الهندسة',
   'An error occurred': 'حدث خطأ',
   'Session Expired': 'انتهت الجلسة',
-  'Post wont load': 'تعذّر تحميل المنشور',
-  'Could not load the user posts': 'تعذّر تحميل منشورات المستخدم',
-  'COuld not save the change': 'تعذّر حفظ التغيير',
-  'Could not publish the post.': 'تعذّر نشر المنشور.',
-  'Could not delete this post.': 'تعذّر حذف هذا المنشور.',
-  'Building resilient distributed systems as scale': 'بناء أنظمة موزّعة قابلة للصمود عند التوسّع',
-  'Patterns for handling failure, latency, and partition tolerance.': 'أنماط للتعامل مع الأعطال وزمن الاستجابة وتحمّل انقسام الشبكة.',
-  'Type-safe API contracts with GraphQL and TypeScript': 'عقود API آمنة النوع مع GraphQL و TypeScript',
-  'End-to-end type safety from schema to client.': 'أمان الأنواع من البداية إلى النهاية، من المخطط إلى العميل.',
-  'Observability patterns for modern backends': 'أنماط المراقبة للأنظمة الخلفية الحديثة',
-  'Logs, metrics, traces - and how to correlate them.': 'السجلات والمقاييس والتتبّعات — وكيف تربط بينها.',
   '3h ago': 'قبل 3 س',
-  '1d ago': 'قبل يوم',
   '2d ago': 'قبل يومين',
 
   // Notifications
@@ -293,15 +258,9 @@ const ar: Record<string, string> = {
   // Profile
   'Loading profile...': 'جارٍ تحميل الملف...',
   'Your profile': 'ملفك الشخصي',
-  'YOUR PUBLIC PRESENCE': 'حضورك العام',
   'posts': 'منشورات',
   'connections': 'اتصالات',
-  'followers': 'متابعون',
-  'Verified Member': 'عضو موثّق',
-  'Joined October 2026': 'انضم في أكتوبر 2026',
   'Edit profile': 'تعديل الملف الشخصي',
-  'Building thoughtful software. Interested in reliable systems, clear abstractions, and the decisions behind good engineering.':
-    'أبني برمجيات مدروسة. مهتم بالأنظمة الموثوقة والتجريدات الواضحة والقرارات وراء الهندسة الجيدة.',
   'VERIFIED EXPERTISE': 'الخبرة الموثّقة',
   'Expertise': 'الخبرة',
   'AI interview passed': 'تم اجتياز مقابلة الذكاء الاصطناعي',
@@ -322,7 +281,6 @@ const ar: Record<string, string> = {
   'Password does not match': 'كلمة المرور غير متطابقة',
   'Password has beed updated': 'تم تحديث كلمة المرور',
   'Password Update failed.': 'فشل تحديث كلمة المرور.',
-  'Permanently delete your account? This cannot be undone.': 'حذف حسابك نهائياً؟ لا يمكن التراجع عن ذلك.',
   'Delete failed.': 'فشل الحذف.',
   'server down try later.': 'الخادم متوقف، حاول لاحقاً.',
   'Upload Failed.': 'فشل الرفع.',
@@ -340,13 +298,8 @@ const ar: Record<string, string> = {
   'Confirm new password': 'تأكيد كلمة المرور الجديدة',
   'Updating...': 'جارٍ التحديث...',
   'Change password': 'تغيير كلمة المرور',
-  'Delete account': 'حذف الحساب',
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'يزيل حسابك نهائياً وكل المنشورات وعمليات إعادة التعيين المعلقة. لا يمكن التراجع.',
-  'Confirm with your password': 'أكّد بكلمة المرور',
-  'Type "Delete Account" and then confirm': 'اكتب "Delete Account" ثم أكّد',
-  'Type "Delete Account" in the box below and then confirm to delete your account.':
-    'اكتب "Delete Account" في المربع أدناه ثم أكّد لحذف حسابك.',
   'Confirm Account Deletion': 'تأكيد حذف الحساب',
   'This action is permanent and cannot be undone.': 'هذا الإجراء نهائي ولا يمكن التراجع عنه.',
   'All of your profile data, posts, messages, and active sessions will be permanently erased immediately.':
@@ -365,27 +318,16 @@ const ar: Record<string, string> = {
 
   // Create post
   'Title': 'العنوان',
-  'Enter your post title': 'أدخل عنوان المنشور',
   'Topic': 'الموضوع',
   'Content': 'المحتوى',
-  '+ Paragraph': '+ فقرة',
-  '+ Heading': '+ عنوان',
-  '+ Quote': '+ اقتباس',
-  'Write your paragraph': 'اكتب فقرتك',
   'Heading': 'عنوان',
   'Quote text...': 'نص الاقتباس...',
   'Preview': 'معاينة',
-  'Back to Editor': 'العودة إلى المحرر',
   'Title is required.': 'العنوان مطلوب.',
-  'Write at least 10 characters.': 'اكتب 10 أحرف على الأقل.',
-  'Failed to publish post': 'تعذّر نشر المنشور',
   'Publishing...': 'جارٍ النشر...',
-  'Distributed Systems': 'الأنظمة الموزعة',
   'Software Engineering': 'هندسة البرمجيات',
-  'AI & ML': 'الذكاء الاصطناعي وتعلّم الآلة',
   'Backend': 'الواجهة الخلفية',
   'Frontend': 'الواجهة الأمامية',
-  'DevOps': 'ديف أوبس',
   'Security': 'الأمن',
 
   // OAuth Errors
@@ -454,13 +396,7 @@ const ar: Record<string, string> = {
   'Create Post': 'إنشاء منشور',
   'Interview Not Passed': 'لم يتم اجتياز المقابلة',
   'Verification Unsuccessful': 'فشل التوثيق',
-  'Your AI interview did not meet the verification threshold this time. Review the areas below and try again when you are ready.':
-    'لم تستوفِ مقابلة الذكاء الاصطناعي حدّ التوثيق هذه المرة. راجع الملاحظات أدناه وحاول مجدداً عندما تكون مستعداً.',
-  'Score: {score}%': 'النتيجة: {score}%',
-  'You can retake the interview after {date}.': 'يمكنك إعادة المقابلة بعد {date}.',
-  'Feedback Summary': 'ملخص الملاحظات',
   'Retake Interview': 'إعادة المقابلة',
-  'Back to Feed': 'العودة إلى الخلاصة',
 
   // 2FA
   'Two-Factor Authentication (2FA)': 'المصادقة الثنائية (2FA)',
@@ -505,7 +441,6 @@ const ar: Record<string, string> = {
     'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة لإتمام تسجيل الدخول.',
   'Verify & Log In': 'تحقق وسجّل الدخول',
   'VERIFICATION / INTERVIEW': 'التحقق / المقابلة',
-  'Assessment Score': 'نتيجة التقييم',
   'How to Prepare for Your Next Attempt': 'كيف تستعد للمحاولة القادمة',
   'Walk through your reasoning step by step instead of jumping straight to the final answer.':
     'اشرح خطوات تفكيرك بالتدريج بدلاً من الانتقال مباشرة إلى الإجابة النهائية.',
@@ -526,7 +461,6 @@ const ar: Record<string, string> = {
     'المحاولة رقم {count} · الانتظار الحالي: {current} ساعة (يتضاعف إلى {next} ساعة عند الإخفاق مجدداً).',
   'Locked ({time})': 'مقفل ({time})',
   'Browse Feed (Read-Only)': 'تصفح الخلاصة (قراءة فقط)',
-  'Retake locked ({time})': 'إعادة المقابلة مقفلة ({time})',
   'Retake': 'إعادة',
   'Read-Only Mode': 'وضع القراءة فقط',
   'Verification Ready': 'جاهز للتوثيق',
@@ -535,15 +469,10 @@ const ar: Record<string, string> = {
   'Read-only mode: pass the verification interview to publish posts, comment, or message.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق لنشر المنشورات أو التعليق أو المراسلة.',
   'View cooldown ({time})': 'عرض وقت الانتظار ({time})',
-  'Publishing is disabled while your account is in read-only mode.':
-    'النشر معطّل بينما حسابك في وضع القراءة فقط.',
-  'View Status': 'عرض الحالة',
   'Read-only mode: pass the verification interview to interact.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق للتفاعل.',
   'Read-only mode: pass the verification interview to post or interact.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق للنشر أو التفاعل.',
-  'Read-only mode: pass the verification interview to join the discussion.':
-    'وضع القراءة فقط: اجتز مقابلة التوثيق للمشاركة في النقاش.',
   'Read-only mode: pass the verification interview to send messages.':
     'وضع القراءة فقط: اجتز مقابلة التوثيق لإرسال الرسائل.',
   'Full Access Unlocked': 'تم فتح الوصول الكامل',
@@ -566,9 +495,6 @@ const ar: Record<string, string> = {
   'Review their request': 'مراجعة طلبهم',
   'Add friend': 'إضافة صديق',
   'Could not send request': 'تعذّر إرسال الطلب',
-  'Share profile link': 'مشاركة رابط الملف الشخصي',
-  'Share profile': 'مشاركة الملف الشخصي',
-  'Link copied': 'تم نسخ الرابط',
 
   // Connections / Friends Page
   'YOUR NETWORK': 'شبكتك',
@@ -604,7 +530,6 @@ const ar: Record<string, string> = {
   'Profile': 'الملف الشخصي',
   'Could not load sent requests, Refresh to try again.':
     'تعذّر تحميل الطلبات المرسلة، حدّث الصفحة للمحاولة مجدداً.',
-  'Could not load your account': 'تعذّر تحميل حسابك',
   'Could not accept the request. Please try again.':
     'تعذّر قبول الطلب. يرجى المحاولة مجدداً.',
   'Could not decline the request. Please try again.':
@@ -631,8 +556,6 @@ const ar: Record<string, string> = {
   'Go Back': 'العودة',
 
   // Missing UI, API Keys, Feed, Explore, Chat & Theme strings
-  'Open navigation menu': 'فتح قائمة التنقل',
-  'Close navigation menu': 'إغلاق قائمة التنقل',
   'Toggle navigation menu': 'تبديل قائمة التنقل',
   'Switch to dark mode': 'التبديل إلى الوضع الداكن',
   'Switch to light mode': 'التبديل إلى الوضع الفاتح',
@@ -641,7 +564,6 @@ const ar: Record<string, string> = {
   'Follow your curiosity.': 'اتبع فضولك.',
   'Ideas worth your attention': 'أفكار تستحق انتباهك',
   'Load more': 'تحميل المزيد',
-  'No posts yet. Create the first one!': 'لا توجد منشورات بعد. أنشئ أول منشور!',
   'Share an insight, question, or reflection...': 'شارك فكرة أو سؤالاً أو تأملاً...',
   "You're all caught up.": 'لقد اطّلعت على كل جديد.',
   'Connect': 'تواصل',
@@ -664,8 +586,6 @@ const ar: Record<string, string> = {
   'Delete Account': 'حذف الحساب',
   'Public API Keys': 'مفاتيح API العامة',
   'API Docs': 'وثائق API',
-  'Authenticate requests to /api/v1/posts using the X-API-Key header.':
-    'قم بمصادقة الطلبات إلى /api/v1/posts باستخدام ترويسة X-API-Key.',
   'Key name (e.g. CLI script)': 'اسم المفتاح (مثل: سكربت CLI)',
   '7 days': '7 أيام',
   '30 days': '30 يوماً',
@@ -692,7 +612,6 @@ const ar: Record<string, string> = {
   'Copy failed. Please copy the key manually.': 'فشل النسخ. يرجى نسخ المفتاح يدوياً.',
 
   // Post, Discussion, Interview & API Errors
-  'Invalid post ID.': 'معرّف المنشور غير صالح.',
   'Failed to save post': 'فشل حفظ المنشور',
   'Write at least {n} characters.': 'اكتب {n} حرفاً على الأقل.',
   'Post must be {n} characters or fewer.': 'يجب أن يكون المنشور {n} حرفاً أو أقل.',
@@ -701,11 +620,7 @@ const ar: Record<string, string> = {
   'Could not update the like.': 'تعذّر تحديث الإعجاب.',
   'Could not delete this comment.': 'تعذّر حذف هذا التعليق.',
   'Failed to start interview': 'فشل بدء المقابلة',
-  'Failed to save answer': 'فشل حفظ الإجابة',
   'Request failed': 'فشل الطلب',
-  'Could not load the user posts.': 'تعذّر تحميل منشورات المستخدم.',
-  'Could not save the changes.': 'تعذّر حفظ التغييرات.',
-  'Failed to fetch current user ({status})': 'فشل جلب المستخدم الحالي ({status})',
   'Failed to fetch connections ({status})': 'فشل جلب جهات الاتصال ({status})',
   'Failed to fetch incoming requests ({status})': 'فشل جلب الطلبات الواردة ({status})',
   'Could not accept friend request ({status})': 'تعذّر قبول طلب الصداقة ({status})',
@@ -714,7 +629,6 @@ const ar: Record<string, string> = {
   'Could not remove friend ({status})': 'تعذّر إزالة الصديق ({status})',
   'Could not load sent requests ({status})': 'تعذّر تحميل الطلبات المرسلة ({status})',
   'Could not cancel friend request ({status})': 'تعذّر إلغاء طلب الصداقة ({status})',
-  'Could not load that profile ({status})': 'تعذّر تحميل ذلك الملف الشخصي ({status})',
 
   // Backend Auth & Account Errors
   'Not authenticated': 'غير مصادق عليه',
@@ -727,9 +641,6 @@ const ar: Record<string, string> = {
   'Password too long': 'كلمة المرور طويلة جداً',
   'Password is too long': 'كلمة المرور طويلة جداً',
   'Invalid email or password': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
-  'No refresh token': 'لا يوجد رمز تحديث',
-  'Invalid refresh token': 'رمز التحديث غير صالح',
-  'Email or username Already in Use.': 'البريد الإلكتروني أو اسم المستخدم مستخدم بالفعل.',
   'Two-factor authentication is enabled. Use your 6-digit authenticator code instead.':
     'المصادقة الثنائية مفعّلة. استخدم رمز تطبيق المصادقة المكوّن من 6 أرقام بدلاً من ذلك.',
   'Please wait before requesting another verification code.':
@@ -817,22 +728,18 @@ const ar: Record<string, string> = {
   'You will be asked 3 tailored questions based on your area of expertise. Answer each question to continue.':
     'ستُطرح عليك 3 أسئلة مخصصة بناءً على مجال خبرتك. أجب عن كل سؤال للمتابعة.',
   'Your answer': 'إجابتك',
-  'Type your answer here': 'اكتب إجابتك هنا',
   'Start Interview': 'بدء المقابلة',
   'Generating question...': 'جارٍ توليد السؤال...',
   'Retry question': 'إعادة المحاولة',
   'Submit Answer': 'إرسال الإجابة',
   'Finish Interview': 'إنهاء المقابلة',
-  'Submit Interview': 'إرسال المقابلة',
   'Interview complete.': 'اكتملت المقابلة.',
-  'Practice complete': 'اكتمل التدريب',
   'AI evaluation: passed.': 'تقييم الذكاء الاصطناعي: ناجح.',
   'AI evaluation: not passed.': 'تقييم الذكاء الاصطناعي: لم ينجح.',
   'Your answers are saved. The AI grade is unavailable.': 'تم حفظ إجاباتك. تقييم الذكاء الاصطناعي غير متاح حالياً.',
   'Could not refresh your account. Please try again.': 'تعذّر تحديث حسابك. يرجى المحاولة مرة أخرى.',
   'Opening feed...': 'جارٍ فتح الخلاصة...',
   'Continue to feed': 'المتابعة إلى الخلاصة',
-  'Interview - Question {current} of {total}': 'المقابلة - السؤال {current} من {total}',
   'Too many requests. Please try again shortly.': 'طلبات كثيرة جداً. يرجى المحاولة مجدداً بعد قليل.',
   'Could not save your answer.': 'تعذّر حفظ إجابتك.',
   // Comments & Post Editor
@@ -886,7 +793,6 @@ const ar: Record<string, string> = {
   'Last updated: 15 December 2026': 'آخر تحديث: 15 ديسمبر 2026',
   '1. Data we collect': '1. البيانات التي نجمعها',
   '2. How we use your data': '2. كيف نستخدم بياناتك',
-  '3. Cookies and local storage': '3. ملفات تعريف الارتباط والتخزين المحلي',
   '3. Cookies and browser storage': '3. ملفات تعريف الارتباط وتخزين المتصفح',
   '4. Third-party services': '4. خدمات الطرف الثالث',
   '5. Retention and deletion': '5. الاحتفاظ بالبيانات وحذفها',
@@ -912,14 +818,11 @@ const ar: Record<string, string> = {
   'Save changes': 'حفظ التغييرات',
   'Newest': 'الأحدث',
   'Oldest': 'الأقدم',
-  'Author first': 'الكاتب أولاً',
   'Avatar for {name}': 'صورة {name}',
   'Back': 'رجوع',
   'Guest': 'زائر',
   'Pagination': 'ترقيم الصفحات',
   'Notifications pagination': 'ترقيم صفحات الإشعارات',
-  'Footer navigation': 'تنقل التذييل',
-  'Main navigation': 'التنقل الرئيسي',
   'Verified author': 'كاتب موثّق',
   'bold text': 'نص عريض',
   'italic text': 'نص مائل',
@@ -928,10 +831,6 @@ const ar: Record<string, string> = {
   'comment': 'التعليق',
   'Like comment by {name} ({count} likes)': 'الإعجاب بتعليق {name} ({count} إعجابات)',
   'Unlike comment by {name} ({count} likes)': 'إلغاء الإعجاب بتعليق {name} ({count} إعجابات)',
-  'Interview Submitted': 'تم إرسال المقابلة',
-  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
-    'شكراً لإكمال المقابلة. سنراجع إجاباتك ونعود إليك خلال 3 إلى 5 أيام عمل.',
-  'Go back to homepage': 'العودة إلى الصفحة الرئيسية',
   'Could not prepare the interview.': 'تعذّر تجهيز المقابلة.',
   'Expected a question stream from the server': 'كان يُتوقع تدفّق أسئلة من الخادم',
   'Invalid question stream event.': 'حدث غير صالح في تدفّق الأسئلة.',
@@ -1044,11 +943,9 @@ const ar: Record<string, string> = {
   'API key not found': 'لم يتم العثور على مفتاح API',
   'API key owner not found': 'لم يتم العثور على مالك مفتاح API',
   'An interview ID is required for question 2 or 3.': 'مطلوب معرّف المقابلة للسؤال 2 أو 3.',
-  'Answer evaluation is not configured.': 'تقييم الإجابات غير مُعدّ.',
   'Answer evaluation is unavailable, please try again.': 'تقييم الإجابات غير متاح حالياً، يرجى المحاولة مرة أخرى.',
   'Comment not found': 'التعليق غير موجود',
   'Conversation not found': 'المحادثة غير موجودة',
-  'Email not found.': 'البريد الإلكتروني غير موجود.',
   'Expected question 2 or 3.': 'المتوقع هو السؤال 2 أو 3.',
   'Interview is already closed.': 'المقابلة مغلقة بالفعل.',
   'Interview not found.': 'المقابلة غير موجودة.',
@@ -1059,12 +956,10 @@ const ar: Record<string, string> = {
   'Notification not found or does not belong to you': 'الإشعار غير موجود أو لا يخصك',
   'Parent comment not found': 'التعليق الأصلي غير موجود',
   'Question does not belong to this interview': 'السؤال لا ينتمي إلى هذه المقابلة',
-  'Question generation is not configured.': 'توليد الأسئلة غير مُعدّ.',
   'Read-only mode: pass the verification interview to update your bio.': 'وضع القراءة فقط: اجتز مقابلة التحقق لتحديث نبذتك التعريفية.',
   'Search parameters must not contain NUL bytes': 'يجب ألا تحتوي معاملات البحث على بايتات NUL',
   'Search query cannot be blank': 'لا يمكن أن يكون استعلام البحث فارغاً',
   'Search query must not contain NUL bytes': 'يجب ألا يحتوي استعلام البحث على بايتات NUL',
-  'Send one previous question for each earlier interview step.': 'أرسل سؤالاً سابقاً واحداً لكل خطوة مقابلة سابقة.',
   'Submit the previous answer first.': 'قدّم الإجابة السابقة أولاً.',
   'The AI provider returned an invalid evaluation.': 'أعاد مزوّد الذكاء الاصطناعي تقييماً غير صالح.',
   'The generated question repeats an earlier question.': 'السؤال المُولَّد يكرر سؤالاً سابقاً.',
@@ -1072,6 +967,14 @@ const ar: Record<string, string> = {
   'You cannot start a conversation with yourself': 'لا يمكنك بدء محادثة مع نفسك',
   'Your answers did not meet the interview’s passing criteria.': 'لم تستوفِ إجاباتك معايير النجاح في المقابلة.',
   'Database error': 'خطأ في قاعدة البيانات',
+  'Maximum number of API keys ({n}) reached. Revoke an existing key first.': 'تم الوصول إلى الحد الأقصى لعدد مفاتيح API ({n}). قم بإلغاء مفتاح حالي أولاً.',
+  'Invalid authorization header': 'ترويسة التفويض غير صالحة',
+  "You can't delete this comment": 'لا يمكنك حذف هذا التعليق',
+  "You can't delete this post": 'لا يمكنك حذف هذا المنشور',
+  "You can't edit this comment": 'لا يمكنك تعديل هذا التعليق',
+  "You can't edit this post (isn't yours)": 'لا يمكنك تعديل هذا المنشور (ليس لك)',
+  'You have already passed the interview.': 'لقد اجتزت المقابلة بالفعل.',
+  'Password changes are not available for Google accounts': 'تغيير كلمة المرور غير متاح لحسابات Google',
 }
 
 const fr: Record<string, string> = {
@@ -1103,7 +1006,6 @@ const fr: Record<string, string> = {
   'Check back soon for new writing from verified members.': 'Revenez bientôt pour découvrir de nouveaux articles de membres vérifiés.',
   'Dismiss notification': 'Fermer la notification',
   'Loading post': 'Chargement de la publication',
-  'Last updated: {date}': 'Dernière mise à jour : {date}',
   'Knowledge deserves better.': 'Le savoir mérite mieux.',
 
   // Home
@@ -1148,9 +1050,6 @@ const fr: Record<string, string> = {
   'Behavioral Science': 'Sciences du comportement',
 
   // Language switcher
-  'Switch to Arabic': 'Passer à l’arabe',
-  'Switch to English': 'Passer à l’anglais',
-  'Switch to French': 'Passer au français',
   'Language': 'Langue',
 
   // Auth
@@ -1245,43 +1144,29 @@ const fr: Record<string, string> = {
   // Feed / explore / posts
   'Loading posts...': 'Chargement des publications...',
   'No posts yet.': 'Aucune publication pour l’instant.',
-  'Create the first one!': 'Créez la première !',
-  'No posts match "{q}".': 'Aucune publication ne correspond à « {q} ».',
   'Failed to load posts': 'Impossible de charger les publications',
-  '{n} articles': '{n} articles',
   'min read': 'min de lecture',
   'Loading post...': 'Chargement de la publication...',
-  'Post not found.': 'Publication introuvable.',
   'Failed to load post': 'Impossible de charger la publication',
   'Verified': 'Vérifié',
-  'Verified via AI': 'Vérifié par IA',
   'Follow': 'Suivre',
   'Discussion': 'Discussion',
-  '{n} comments': '{n} commentaires',
   'Sort by:': 'Trier par :',
   'Most insightful': 'Les plus instructifs',
   'Reply': 'Répondre',
-  'Write a comment...': 'Écrire un commentaire...',
   'Contribute': 'Contribuer',
   'Posting as {name}': 'Publication en tant que {name}',
-  'Post author': 'Auteur de la publication',
   'Like': 'J’aime',
   'Unlike': 'Je n’aime plus',
   'View comments': 'Voir les commentaires',
-  'Bookmark': 'Enregistrer',
-  'Remove bookmark': 'Retirer des enregistrements',
 
   // User posts
   'edited': 'modifié',
   'Edit': 'Modifier',
   'Delete': 'Supprimer',
-  'Deleting…': 'Suppression…',
   'Deleting...': 'Suppression...',
   'Cancel': 'Annuler',
   'Save': 'Enregistrer',
-  'Saving…': 'Enregistrement…',
-  'Are you sure , Delete this post': 'Voulez-vous vraiment supprimer cette publication ?',
-  'Could not save your changes.': 'Impossible d’enregistrer vos modifications.',
   'Could not delete the post.': 'Impossible de supprimer la publication.',
   'Loading posts': 'Chargement des publications',
   'Try again': 'Réessayer',
@@ -1289,11 +1174,8 @@ const fr: Record<string, string> = {
   'Your perspective starts here. Write your first post above and it will appear on your profile.':
     'Votre point de vue commence ici. Rédigez votre première publication ci-dessus et elle apparaîtra sur votre profil.',
   'Be the first to share something worth reading.': 'Soyez le premier à partager quelque chose qui mérite d’être lu.',
-  'What do you want to say': 'Que voulez-vous dire',
   'at least {n} characters': 'au moins {n} caractères',
-  'Publishing…': 'Publication…',
   'Publish': 'Publier',
-  'Could not publish this post': 'Impossible de publier cette publication',
   'Could not load posts.': 'Impossible de charger les publications.',
 
   // Messages
@@ -1310,24 +1192,11 @@ const fr: Record<string, string> = {
 
   // Misc UI + demo content
   'General': 'Général',
-  'Member': 'Membre',
   'Untitled post': 'Publication sans titre',
   'Engineering': 'Ingénierie',
   'An error occurred': 'Une erreur est survenue',
   'Session Expired': 'Session expirée',
-  'Post wont load': 'Impossible de charger la publication',
-  'Could not load the user posts': 'Impossible de charger les publications de l’utilisateur',
-  'COuld not save the change': 'Impossible d’enregistrer la modification',
-  'Could not publish the post.': 'Impossible de publier la publication.',
-  'Could not delete this post.': 'Impossible de supprimer cette publication.',
-  'Building resilient distributed systems as scale': 'Construire des systèmes distribués résilients à l’échelle',
-  'Patterns for handling failure, latency, and partition tolerance.': 'Des patrons pour gérer les pannes, la latence et les partitions réseau.',
-  'Type-safe API contracts with GraphQL and TypeScript': 'Des contrats d’API typés avec GraphQL et TypeScript',
-  'End-to-end type safety from schema to client.': 'Une sécurité de types de bout en bout, du schéma au client.',
-  'Observability patterns for modern backends': 'Des patrons d’observabilité pour les backends modernes',
-  'Logs, metrics, traces - and how to correlate them.': 'Journaux, métriques, traces — et comment les corréler.',
   '3h ago': 'il y a 3 h',
-  '1d ago': 'il y a 1 j',
   '2d ago': 'il y a 2 j',
 
   // Notifications
@@ -1356,15 +1225,9 @@ const fr: Record<string, string> = {
   // Profile
   'Loading profile...': 'Chargement du profil...',
   'Your profile': 'Votre profil',
-  'YOUR PUBLIC PRESENCE': 'VOTRE PRÉSENCE PUBLIQUE',
   'posts': 'publications',
   'connections': 'relations',
-  'followers': 'abonnés',
-  'Verified Member': 'Membre vérifié',
-  'Joined October 2026': 'Inscrit en octobre 2026',
   'Edit profile': 'Modifier le profil',
-  'Building thoughtful software. Interested in reliable systems, clear abstractions, and the decisions behind good engineering.':
-    'Je construis des logiciels réfléchis. Intéressé par les systèmes fiables, les abstractions claires et les décisions derrière une bonne ingénierie.',
   'VERIFIED EXPERTISE': 'EXPERTISE VÉRIFIÉE',
   'Expertise': 'Expertise',
   'AI interview passed': 'Entretien IA réussi',
@@ -1385,8 +1248,6 @@ const fr: Record<string, string> = {
   'Password does not match': 'Le mot de passe ne correspond pas',
   'Password has beed updated': 'Le mot de passe a été mis à jour',
   'Password Update failed.': 'La mise à jour du mot de passe a échoué.',
-  'Permanently delete your account? This cannot be undone.':
-    'Supprimer définitivement votre compte ? Cette action est irréversible.',
   'Delete failed.': 'La suppression a échoué.',
   'server down try later.': 'serveur indisponible, réessayez plus tard.',
   'Upload Failed.': 'L’envoi a échoué.',
@@ -1405,13 +1266,8 @@ const fr: Record<string, string> = {
   'Confirm new password': 'Confirmer le nouveau mot de passe',
   'Updating...': 'Mise à jour...',
   'Change password': 'Changer le mot de passe',
-  'Delete account': 'Supprimer le compte',
   'Permanently removes your account, all posts, and pending resets. This cannot be undone.':
     'Supprime définitivement votre compte, toutes vos publications et les réinitialisations en attente. Action irréversible.',
-  'Confirm with your password': 'Confirmez avec votre mot de passe',
-  'Type "Delete Account" and then confirm': 'Tapez « Delete Account » puis confirmez',
-  'Type "Delete Account" in the box below and then confirm to delete your account.':
-    'Tapez « Delete Account » dans le champ ci-dessous puis confirmez pour supprimer votre compte.',
   'Confirm Account Deletion': 'Confirmer la suppression du compte',
   'This action is permanent and cannot be undone.': 'Cette action est définitive et irréversible.',
   'All of your profile data, posts, messages, and active sessions will be permanently erased immediately.':
@@ -1430,31 +1286,19 @@ const fr: Record<string, string> = {
 
   // Create post
   'Title': 'Titre',
-  'Enter your post title': 'Saisissez le titre de votre publication',
   'Topic': 'Sujet',
   'Content': 'Contenu',
-  '+ Paragraph': '+ Paragraphe',
-  '+ Heading': '+ Titre',
-  '+ Quote': '+ Citation',
-  'Write your paragraph': 'Écrivez votre paragraphe',
   'Heading': 'Titre',
   'Quote text...': 'Texte de la citation...',
   'Preview': 'Aperçu',
-  'Back to Editor': 'Retour à l’éditeur',
   'Title is required.': 'Le titre est obligatoire.',
-  'Write at least 10 characters.': 'Écrivez au moins 10 caractères.',
-  'Failed to publish post': 'Impossible de publier la publication',
   'Publishing...': 'Publication...',
-  'Distributed Systems': 'Systèmes distribués',
   'Software Engineering': 'Génie logiciel',
-  'AI & ML': 'IA et ML',
   'Backend': 'Backend',
   'Frontend': 'Frontend',
-  'DevOps': 'DevOps',
   'Security': 'Sécurité',
 
   // Search
-  'Search knowledge, people, topic...': 'Rechercher un savoir, une personne, un sujet...',
   'e.g. maya_chen': 'ex. maya_chen',
 
   // OAuth Errors
@@ -1523,13 +1367,7 @@ const fr: Record<string, string> = {
   'Create Post': 'Créer une publication',
   'Interview Not Passed': 'Entretien non validé',
   'Verification Unsuccessful': 'Vérification échouée',
-  'Your AI interview did not meet the verification threshold this time. Review the areas below and try again when you are ready.':
-    'Votre entretien IA n’a pas atteint le seuil de vérification cette fois-ci. Consultez les points ci-dessous et réessayez lorsque vous serez prêt.',
-  'Score: {score}%': 'Score : {score}%',
-  'You can retake the interview after {date}.': 'Vous pourrez repasser l’entretien après le {date}.',
-  'Feedback Summary': 'Résumé des retours',
   'Retake Interview': 'Repasser l’entretien',
-  'Back to Feed': 'Retour au fil',
 
   // 2FA
   'Two-Factor Authentication (2FA)': 'Authentification à deux facteurs (2FA)',
@@ -1574,7 +1412,6 @@ const fr: Record<string, string> = {
     'Saisissez le code à 6 chiffres de votre application pour terminer la connexion.',
   'Verify & Log In': 'Vérifier et se connecter',
   'VERIFICATION / INTERVIEW': 'VÉRIFICATION / ENTRETIEN',
-  'Assessment Score': 'Score de l’évaluation',
   'How to Prepare for Your Next Attempt': 'Comment préparer votre prochaine tentative',
   'Walk through your reasoning step by step instead of jumping straight to the final answer.':
     'Expliquez votre raisonnement étape par étape au lieu d’aller directement à la réponse finale.',
@@ -1595,7 +1432,6 @@ const fr: Record<string, string> = {
     'Tentative n°{count} · Attente actuelle : {current}h (doublée à {next}h en cas de nouvel échec).',
   'Locked ({time})': 'Verrouillé ({time})',
   'Browse Feed (Read-Only)': 'Parcourir le fil (lecture seule)',
-  'Retake locked ({time})': 'Nouvelle tentative verrouillée ({time})',
   'Retake': 'Repasser',
   'Read-Only Mode': 'Mode lecture seule',
   'Verification Ready': 'Prêt pour vérification',
@@ -1604,15 +1440,10 @@ const fr: Record<string, string> = {
   'Read-only mode: pass the verification interview to publish posts, comment, or message.':
     'Mode lecture seule : réussissez l’entretien de vérification pour publier, commenter ou envoyer des messages.',
   'View cooldown ({time})': 'Voir le délai ({time})',
-  'Publishing is disabled while your account is in read-only mode.':
-    'La publication est désactivée tant que votre compte est en mode lecture seule.',
-  'View Status': 'Voir le statut',
   'Read-only mode: pass the verification interview to interact.':
     'Mode lecture seule : réussissez l’entretien de vérification pour interagir.',
   'Read-only mode: pass the verification interview to post or interact.':
     'Mode lecture seule : réussissez l’entretien de vérification pour publier ou interagir.',
-  'Read-only mode: pass the verification interview to join the discussion.':
-    'Mode lecture seule : réussissez l’entretien de vérification pour participer à la discussion.',
   'Read-only mode: pass the verification interview to send messages.':
     'Mode lecture seule : réussissez l’entretien de vérification pour envoyer des messages.',
   'Full Access Unlocked': 'Accès complet débloqué',
@@ -1635,9 +1466,6 @@ const fr: Record<string, string> = {
   'Review their request': 'Examiner leur demande',
   'Add friend': 'Ajouter un ami',
   'Could not send request': 'Impossible d’envoyer la demande',
-  'Share profile link': 'Partager le lien du profil',
-  'Share profile': 'Partager le profil',
-  'Link copied': 'Lien copié',
 
   // Connections / Friends Page
   'YOUR NETWORK': 'VOTRE RÉSEAU',
@@ -1673,7 +1501,6 @@ const fr: Record<string, string> = {
   'Profile': 'Profil',
   'Could not load sent requests, Refresh to try again.':
     'Impossible de charger les demandes envoyées, actualisez pour réessayer.',
-  'Could not load your account': 'Impossible de charger votre compte',
   'Could not accept the request. Please try again.':
     'Impossible d’accepter la demande. Veuillez réessayer.',
   'Could not decline the request. Please try again.':
@@ -1700,8 +1527,6 @@ const fr: Record<string, string> = {
   'Go Back': 'Retour',
 
   // Missing UI, API Keys, Feed, Explore, Chat & Theme strings
-  'Open navigation menu': 'Ouvrir le menu de navigation',
-  'Close navigation menu': 'Fermer le menu de navigation',
   'Toggle navigation menu': 'Basculer le menu de navigation',
   'Switch to dark mode': 'Passer en mode sombre',
   'Switch to light mode': 'Passer en mode clair',
@@ -1710,7 +1535,6 @@ const fr: Record<string, string> = {
   'Follow your curiosity.': 'Suivez votre curiosité.',
   'Ideas worth your attention': 'Des idées qui méritent votre attention',
   'Load more': 'Charger plus',
-  'No posts yet. Create the first one!': 'Aucune publication pour le moment. Créez la première !',
   'Share an insight, question, or reflection...': 'Partagez une idée, une question ou une réflexion...',
   "You're all caught up.": 'Vous êtes à jour.',
   'Connect': 'Se connecter',
@@ -1733,8 +1557,6 @@ const fr: Record<string, string> = {
   'Delete Account': 'Supprimer le compte',
   'Public API Keys': 'Clés API publiques',
   'API Docs': 'Documentation API',
-  'Authenticate requests to /api/v1/posts using the X-API-Key header.':
-    'Authentifiez les requêtes vers /api/v1/posts à l’aide de l’en-tête X-API-Key.',
   'Key name (e.g. CLI script)': 'Nom de la clé (ex. script CLI)',
   '7 days': '7 jours',
   '30 days': '30 jours',
@@ -1761,7 +1583,6 @@ const fr: Record<string, string> = {
   'Copy failed. Please copy the key manually.': 'Échec de la copie. Veuillez copier la clé manuellement.',
 
   // Post, Discussion, Interview & API Errors
-  'Invalid post ID.': 'Identifiant de publication invalide.',
   'Failed to save post': 'Échec de l’enregistrement de la publication',
   'Write at least {n} characters.': 'Écrivez au moins {n} caractères.',
   'Post must be {n} characters or fewer.': 'La publication doit contenir au maximum {n} caractères.',
@@ -1770,11 +1591,7 @@ const fr: Record<string, string> = {
   'Could not update the like.': 'Impossible de mettre à jour la mention J’aime.',
   'Could not delete this comment.': 'Impossible de supprimer ce commentaire.',
   'Failed to start interview': 'Échec du démarrage de l’entretien',
-  'Failed to save answer': 'Échec de l’enregistrement de la réponse',
   'Request failed': 'Échec de la requête',
-  'Could not load the user posts.': 'Impossible de charger les publications de l’utilisateur.',
-  'Could not save the changes.': 'Impossible d’enregistrer les modifications.',
-  'Failed to fetch current user ({status})': 'Échec du chargement de l’utilisateur actuel ({status})',
   'Failed to fetch connections ({status})': 'Échec du chargement des connexions ({status})',
   'Failed to fetch incoming requests ({status})': 'Échec du chargement des demandes reçues ({status})',
   'Could not accept friend request ({status})': 'Impossible d’accepter la demande d’ami ({status})',
@@ -1783,7 +1600,6 @@ const fr: Record<string, string> = {
   'Could not remove friend ({status})': 'Impossible de retirer cet ami ({status})',
   'Could not load sent requests ({status})': 'Impossible de charger les demandes envoyées ({status})',
   'Could not cancel friend request ({status})': 'Impossible d’annuler la demande d’ami ({status})',
-  'Could not load that profile ({status})': 'Impossible de charger ce profil ({status})',
 
   // Backend Auth & Account Errors
   'Not authenticated': 'Non authentifié',
@@ -1796,9 +1612,6 @@ const fr: Record<string, string> = {
   'Password too long': 'Mot de passe trop long',
   'Password is too long': 'Mot de passe trop long',
   'Invalid email or password': 'E-mail ou mot de passe invalide',
-  'No refresh token': 'Aucun jeton de rafraîchissement',
-  'Invalid refresh token': 'Jeton de rafraîchissement invalide',
-  'Email or username Already in Use.': 'E-mail ou nom d’utilisateur déjà utilisé.',
   'Two-factor authentication is enabled. Use your 6-digit authenticator code instead.':
     'L’authentification à deux facteurs est activée. Utilisez plutôt votre code à 6 chiffres.',
   'Please wait before requesting another verification code.':
@@ -1886,22 +1699,18 @@ const fr: Record<string, string> = {
   'You will be asked 3 tailored questions based on your area of expertise. Answer each question to continue.':
     '3 questions personnalisées vous seront posées selon votre domaine d’expertise. Répondez à chaque question pour continuer.',
   'Your answer': 'Votre réponse',
-  'Type your answer here': 'Saisissez votre réponse ici',
   'Start Interview': 'Démarrer l’entretien',
   'Generating question...': 'Génération de la question...',
   'Retry question': 'Réessayer la question',
   'Submit Answer': 'Envoyer la réponse',
   'Finish Interview': 'Terminer l’entretien',
-  'Submit Interview': 'Soumettre l’entretien',
   'Interview complete.': 'Entretien terminé.',
-  'Practice complete': 'Entraînement terminé',
   'AI evaluation: passed.': 'Évaluation IA : réussie.',
   'AI evaluation: not passed.': 'Évaluation IA : non réussie.',
   'Your answers are saved. The AI grade is unavailable.': 'Vos réponses sont enregistrées. La note de l’IA est indisponible.',
   'Could not refresh your account. Please try again.': 'Impossible d’actualiser votre compte. Veuillez réessayer.',
   'Opening feed...': 'Ouverture du fil...',
   'Continue to feed': 'Continuer vers le fil',
-  'Interview - Question {current} of {total}': 'Entretien - Question {current} sur {total}',
   'Too many requests. Please try again shortly.': 'Trop de requêtes. Veuillez réessayer dans un instant.',
   'Could not save your answer.': 'Impossible d’enregistrer votre réponse.',
   // Comments & Post Editor
@@ -1956,7 +1765,6 @@ const fr: Record<string, string> = {
   'Last updated: 15 December 2026': 'Dernière mise à jour : 15 décembre 2026',
   '1. Data we collect': '1. Données que nous collectons',
   '2. How we use your data': '2. Utilisation de vos données',
-  '3. Cookies and local storage': '3. Cookies et stockage local',
   '3. Cookies and browser storage': '3. Cookies et stockage du navigateur',
   '4. Third-party services': '4. Services tiers',
   '5. Retention and deletion': '5. Conservation et suppression',
@@ -1982,14 +1790,11 @@ const fr: Record<string, string> = {
   'Save changes': 'Enregistrer les modifications',
   'Newest': 'Plus récents',
   'Oldest': 'Plus anciens',
-  'Author first': "Auteur d'abord",
   'Avatar for {name}': 'Avatar de {name}',
   'Back': 'Retour',
   'Guest': 'Invité',
   'Pagination': 'Pagination',
   'Notifications pagination': 'Pagination des notifications',
-  'Footer navigation': 'Navigation du pied de page',
-  'Main navigation': 'Navigation principale',
   'Verified author': 'Auteur vérifié',
   'bold text': 'texte en gras',
   'italic text': 'texte en italique',
@@ -1998,10 +1803,6 @@ const fr: Record<string, string> = {
   'comment': 'commentaire',
   'Like comment by {name} ({count} likes)': 'Aimer le commentaire de {name} ({count} mentions J’aime)',
   'Unlike comment by {name} ({count} likes)': 'Retirer le J’aime du commentaire de {name} ({count} mentions J’aime)',
-  'Interview Submitted': 'Entretien envoyé',
-  "Thank you for completing the interview. We'll review your answers and get back to you within 3-5 business days.":
-    'Merci d’avoir terminé l’entretien. Nous examinerons vos réponses et reviendrons vers vous sous 3 à 5 jours ouvrés.',
-  'Go back to homepage': 'Retourner à l’accueil',
   'Could not prepare the interview.': 'Impossible de préparer l’entretien.',
   'Expected a question stream from the server': 'Un flux de questions était attendu depuis le serveur',
   'Invalid question stream event.': 'Événement invalide dans le flux de questions.',
@@ -2114,11 +1915,9 @@ const fr: Record<string, string> = {
   'API key not found': 'Clé API introuvable',
   'API key owner not found': 'Propriétaire de la clé API introuvable',
   'An interview ID is required for question 2 or 3.': 'Un identifiant d’entretien est requis pour la question 2 ou 3.',
-  'Answer evaluation is not configured.': 'L’évaluation des réponses n’est pas configurée.',
   'Answer evaluation is unavailable, please try again.': 'L’évaluation des réponses est indisponible, veuillez réessayer.',
   'Comment not found': 'Commentaire introuvable',
   'Conversation not found': 'Conversation introuvable',
-  'Email not found.': 'Adresse e-mail introuvable.',
   'Expected question 2 or 3.': 'Question 2 ou 3 attendue.',
   'Interview is already closed.': 'L’entretien est déjà fermé.',
   'Interview not found.': 'Entretien introuvable.',
@@ -2129,12 +1928,10 @@ const fr: Record<string, string> = {
   'Notification not found or does not belong to you': 'Notification introuvable ou ne vous appartenant pas',
   'Parent comment not found': 'Commentaire parent introuvable',
   'Question does not belong to this interview': 'La question n’appartient pas à cet entretien',
-  'Question generation is not configured.': 'La génération de questions n’est pas configurée.',
   'Read-only mode: pass the verification interview to update your bio.': 'Mode lecture seule : réussissez l’entretien de vérification pour mettre à jour votre bio.',
   'Search parameters must not contain NUL bytes': 'Les paramètres de recherche ne doivent pas contenir d’octets NUL',
   'Search query cannot be blank': 'La requête de recherche ne peut pas être vide',
   'Search query must not contain NUL bytes': 'La requête de recherche ne doit pas contenir d’octets NUL',
-  'Send one previous question for each earlier interview step.': 'Envoyez une question précédente pour chaque étape antérieure de l’entretien.',
   'Submit the previous answer first.': 'Veuillez d’abord soumettre la réponse précédente.',
   'The AI provider returned an invalid evaluation.': 'Le fournisseur d’IA a renvoyé une évaluation invalide.',
   'The generated question repeats an earlier question.': 'La question générée répète une question précédente.',
@@ -2142,6 +1939,14 @@ const fr: Record<string, string> = {
   'You cannot start a conversation with yourself': 'Vous ne pouvez pas démarrer une conversation avec vous-même',
   'Your answers did not meet the interview’s passing criteria.': 'Vos réponses n’ont pas satisfait aux critères de réussite de l’entretien.',
   'Database error': 'Erreur de base de données',
+  'Maximum number of API keys ({n}) reached. Revoke an existing key first.': 'Nombre maximal de clés API ({n}) atteint. Révoquez d’abord une clé existante.',
+  'Invalid authorization header': 'En-tête d’autorisation invalide',
+  "You can't delete this comment": 'Vous ne pouvez pas supprimer ce commentaire',
+  "You can't delete this post": 'Vous ne pouvez pas supprimer cette publication',
+  "You can't edit this comment": 'Vous ne pouvez pas modifier ce commentaire',
+  "You can't edit this post (isn't yours)": 'Vous ne pouvez pas modifier cette publication (elle ne vous appartient pas)',
+  'You have already passed the interview.': 'Vous avez déjà réussi l’entretien.',
+  'Password changes are not available for Google accounts': 'La modification du mot de passe n’est pas disponible pour les comptes Google',
 }
 
 const dictionaries: Record<Lang, Record<string, string>> = { en: {}, ar, fr }
@@ -2182,7 +1987,6 @@ export function translate(text: string, vars?: Record<string, string | number>) 
 
 export type I18n = {
   lang: Lang
-  dir: 'ltr' | 'rtl'
   t: (text: string, vars?: Record<string, string | number>) => string
   setLang: (lang: Lang) => void
 }

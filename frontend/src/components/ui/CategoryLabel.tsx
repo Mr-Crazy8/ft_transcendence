@@ -2,16 +2,12 @@ import type { ReactNode } from 'react'
 
 type CategoryLabelProps = {
     children: ReactNode
-    tone?: 'primary' | 'muted'
 }
 
-export default function CategoryLabel({
-    children,
-    tone = 'primary',
-}: CategoryLabelProps) {
+export default function CategoryLabel({ children }: CategoryLabelProps) {
     return (
         <span
-            className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${tone === 'primary' ? 'text-brand' : 'text-text-muted'}`}>
+            className={`text-[11px] font-semibold uppercase tracking-[0.08em] text-brand`}>
             {children}
         </span>
     )

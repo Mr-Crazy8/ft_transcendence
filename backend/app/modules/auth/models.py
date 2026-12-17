@@ -95,7 +95,6 @@ class AccountDeletionCode(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"))
 
-# class R
 
 class UserSession(Base):
     __tablename__ = "User_Sessions"

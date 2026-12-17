@@ -20,8 +20,6 @@ def _validate_question(raw: str) -> str:
     return question
 
 def evaluate_answers(field: str, qa_pairs: list[tuple[str, str]]) -> bool:
-    if not ACCOUNT_ID or not TOKEN:
-        raise HTTPException(status_code=503, detail="Answer evaluation is not configured.")
     model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/{model}"
     system_prompt = (
@@ -113,9 +111,6 @@ async def stream_question_text(
     question_number: int = 1,
     previous_questions: list[str] | None = None,
 ) -> AsyncIterator[str]:
-    if not ACCOUNT_ID or not TOKEN:
-        raise RuntimeError("AI question is not configured.")
-
     url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1/chat/completions"
     payload = {
         "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

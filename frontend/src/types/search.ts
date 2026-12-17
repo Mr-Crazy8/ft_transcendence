@@ -27,6 +27,7 @@ export interface SearchPostItem {
     author: SearchAuthorItem
     like_count: number
     comment_count: number
+    liked_by_me?: boolean
 }
 
 export interface SearchSuggestResponse {

@@ -7,16 +7,16 @@ import { apiPostToPost, postApi } from "../../api/postApi";
 import type { Post } from "../../types/posts";
 import { useI18n } from "../../i18n";
 
-type Props = { currentUserId: number; username?: string; refreshKey?: number; onCountChange?: (count: number) => void}
+type Props = { currentUserId: number; username?: string; onCountChange?: (count: number) => void}
 
-export default function PostsFeed({currentUserId, username, refreshKey  = 0, onCountChange}: Props){
+export default function PostsFeed({currentUserId, username, onCountChange}: Props){
     const { t } = useI18n()
     const navigate = useNavigate()
     const [posts, setPosts] = useState<Post[]>([])
     const [loadedKey, setLoadedKey] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [reloadKey, setReloadKey] = useState(0)
-    const requestKey = `${username ?? ''}:${refreshKey}:${reloadKey}`
+    const requestKey = `${username ?? ''}:${reloadKey}`
     const loading = loadedKey !== requestKey
 
     useEffect(() => {
@@ -44,7 +44,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
     return () => {
       alive = false
     }
-  }, [username, refreshKey, reloadKey, onCountChange, requestKey, t])
+  }, [username, reloadKey, onCountChange, requestKey, t])
 
   function handleDeleted(id: number){
     setPosts((prev) => {
@@ -79,7 +79,7 @@ export default function PostsFeed({currentUserId, username, refreshKey  = 0, onC
   {
     return (
         <div className="bg-bg-surface border border-border-subtle rounded-xl p-10 flex flex-col items-center justify-center text-center min-h-[240px]">
-            <h3 className="text-2xl font-['Newsreader', Georgia, serif] text-text-primary tracking-tight font-medium">
+            <h3 className="text-2xl font-['Newsreader',Georgia,serif] text-text-primary tracking-tight font-medium">
                {username ? t('Nothing published yet.') : t('No posts yet.')}
             </h3>
             <p className="mt-2 text-[13px] text-text-secondary leading-relaxed max-w-sm">

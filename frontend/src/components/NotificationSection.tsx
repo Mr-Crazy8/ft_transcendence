@@ -360,6 +360,7 @@ export default function NotificationSection() {
             <NotificationItem
                 key={n.id}
                 actorName={t(actorName)}
+                avatarSrc={actorName === 'You' ? user?.avatar_url : undefined}
                 actionText={t(actionText)}
                 context={t(context)}
                 time={timeAgo(n.created_at)}

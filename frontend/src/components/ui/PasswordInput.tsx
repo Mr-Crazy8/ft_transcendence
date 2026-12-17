@@ -2,7 +2,6 @@ import { useState, type InputHTMLAttributes } from 'react'
 import { useI18n } from '../../i18n'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
-  wrapperClassName?: string
   visible?: boolean
   onToggleVisibility?: () => void
 }
@@ -10,7 +9,6 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
 /** Password input with an inline visibility toggle button. */
 export default function PasswordInput({
   className = '',
-  wrapperClassName = '',
   visible: controlledVisible,
   onToggleVisibility,
   ...props
@@ -22,7 +20,7 @@ export default function PasswordInput({
   const handleToggle = onToggleVisibility ?? (() => setInternalVisible((prev) => !prev))
 
   return (
-    <div className={`relative ${wrapperClassName}`.trim()}>
+    <div className="relative">
       <input
         {...props}
         type={visible ? 'text' : 'password'}

@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { useIsOnline } from "../../api/presence";
 import Avatar from "../../components/Avatar";
 
-export type PersonInfoProps = {
+type PersonInfoProps = {
     person: Person;
     showOnlineStatus?: boolean;
 };
@@ -12,7 +12,7 @@ export type PersonInfoProps = {
 export function PersonInfo({ person, showOnlineStatus = false }: PersonInfoProps) {
   const { t } = useI18n();
   const isOnline = useIsOnline(showOnlineStatus ? person.id : undefined);
-  const subtitle = [person.role, person.organization].filter(Boolean).join(" · ") || (person.expertise ? t(expertiseLabel(person.expertise)) : "");
+  const subtitle = person.expertise ? t(expertiseLabel(person.expertise)) : "";
 
   return (
     <div className="flex items-center gap-3.5 min-w-0">

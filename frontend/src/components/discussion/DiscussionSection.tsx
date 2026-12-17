@@ -19,7 +19,6 @@ export type DiscussionSectionProps = {
     onDelete: (commentId: number) => Promise<void>
     /** e.g. failed-interview users: can read, cannot post/like/reply */
     readOnly?: boolean
-    maxDepth?: number
 }
 
 const SORT_ORDER: CommentSort[] = ['insightful', 'newest', 'oldest']
@@ -110,7 +109,6 @@ export default function DiscussionSection({
     onEdit,
     onDelete,
     readOnly = false,
-    maxDepth = 3,
 }: DiscussionSectionProps) {
     const { t } = useI18n()
     // Only one reply composer open in the whole discussion.
@@ -156,7 +154,6 @@ export default function DiscussionSection({
                             key={comment.id}
                             comment={comment}
                             depth={0}
-                            maxDepth={maxDepth}
                             currentUser={currentUser}
                             postAuthorId={postAuthorId}
                             readOnly={readOnly}

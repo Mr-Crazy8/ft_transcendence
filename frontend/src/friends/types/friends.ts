@@ -1,10 +1,6 @@
-
-
 export type Person = {
     id: number;
     username: string;
-    role?: string;
-    organization?: string;
     expertise?: string | null;
     avatar_url?: string | null;
     verified?: boolean;

@@ -14,16 +14,14 @@ type SidebarLinkProps = {
     icon: ReactNode
     badge?: number
     end?: boolean
-    onNavigate?: () => void
 }
 
-function SidebarLink({ to, label, icon, badge, end, onNavigate }: SidebarLinkProps) {
+function SidebarLink({ to, label, icon, badge, end }: SidebarLinkProps) {
     const { t } = useI18n()
     return (
         <NavLink
             to={to}
             end={end}
-            onClick={onNavigate}
             aria-label={t(label)}
             title={t(label)}
             className={({ isActive }) => `shrink-0 md:w-full text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${

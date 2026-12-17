@@ -2,10 +2,9 @@ import type { ReactNode } from 'react'
 
 type ButtonProps = {
     children: ReactNode
-    variant?: 'primary' | 'ghost' | 'subtle'
+    variant?: 'primary' | 'ghost'
     size?: 'sm' | 'md'
     type?: 'button' | 'submit'
-    fullWidth?: boolean
     disabled?: boolean
     onClick?: () => void
 }
@@ -16,7 +15,6 @@ export default function Button({
     variant = 'primary',
     size = 'md',
     type = 'button',
-    fullWidth = false,
     disabled = false,
     onClick,
 }: ButtonProps ) {
@@ -29,9 +27,7 @@ export default function Button({
             cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:opacity-50 disabled:cursor-not-allowed
             ${size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}
             ${variant === 'primary' ? 'bg-brand text-white hover:bg-brand-hover active:bg-brand-active border border-transparent' 
-            : variant === 'ghost' ? 'bg-transparent text-text-primary border border-border-subtle hover:bg-bg-elevated hover:border-border-strong'
-            : 'bg-bg-elevated text-text-primary border border-border-subtle hover:bg-border-subtle'}
-            ${fullWidth ? 'w-full' : ''}
+            : 'bg-transparent text-text-primary border border-border-subtle hover:bg-bg-elevated hover:border-border-strong'}
             `}>
             {children}
             </button>

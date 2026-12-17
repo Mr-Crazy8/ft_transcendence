@@ -402,8 +402,7 @@ async def typing_stop(sid: str, data: dict | None = None):
 
 
 # ---------------------------------------------------------------------------
-# message:read — persists MessageRead rows, then tells the reader's tabs and
-# the other participants.
+# message:read — persists MessageRead rows, then updates the reader's tabs.
 #
 # Client:  emit("message:read", {conversation_id, last_message_id?})
 # Ack:     {"ok": true, "unread_count": 0, "marked": <n>}
@@ -438,12 +437,4 @@ async def message_read(sid: str, data: dict | None = None):
     update = {"conversation_id": conversation_id, "user_id": user_id, "unread_count": unread}
     # Reader's own tabs + sidebar badge.
     await sio.emit("unread:update", update, room=f"user_{user_id}")
-    # Read receipt for the other participants who have the conversation open.
-    if marked:
-        await sio.emit(
-            "conversation:read",
-            {"conversation_id": conversation_id, "user_id": user_id, "last_message_id": last_message_id},
-            room=f"conversation_{conversation_id}",
-            skip_sid=sid,
-        )
     return {"ok": True, "unread_count": unread, "marked": marked}

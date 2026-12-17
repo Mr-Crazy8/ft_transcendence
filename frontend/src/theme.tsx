@@ -6,7 +6,6 @@ export const STORAGE_KEY = 'verity_theme'
 
 export type ThemeContextValue = {
   theme: Theme
-  setTheme: (theme: Theme) => void
   toggleTheme: () => void
 }
 

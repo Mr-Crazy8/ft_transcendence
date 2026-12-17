@@ -4,10 +4,9 @@ import { PageHeading } from "./components/PageHeading";
 import { ConnectionsTabs } from "./components/ConnectionsTabs";
 import { ListToolbar } from "./components/ListToolbar";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { getCurrentUser, getConnections, getIncomingrequests,
+import { getConnections, getIncomingrequests,
 removeFriend,  respondToFriendrequests,
 getOutgoingRequests, cancelFriendRequest} from "./api";
-import type { Person } from "./types/friends";
 import type { FriendshipListItem } from "./types/friends";
 import type { NotificationResponse } from "../types/api";
 import { useSearchParams } from "react-router-dom";
@@ -26,7 +25,6 @@ export function FriendsPage()
     const [searchParams, setSearchParams] = useSearchParams();
     const activeView = searchParams.get("tab") === "requests" ? "requests" : "connections";
     const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-    const [, setCurrentUser] = useState<Person | null>(null);
     const [userError, setUserError] = useState("");
     const mountedRef = useRef(true);
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,9 +43,6 @@ export function FriendsPage()
 
     useEffect(() => {
         mountedRef.current = true;
-        getCurrentUser()
-            .then((data) => { if (mountedRef.current) setCurrentUser(data); })
-            .catch(() => { if (mountedRef.current) setUserError(t("Could not load your account")); });
         refreshLists();
         return () => {
             mountedRef.current = false;
@@ -56,7 +51,7 @@ export function FriendsPage()
                 refreshTimerRef.current = null;
             }
         };
-    }, [refreshLists, t]);
+    }, [refreshLists]);
 
     useEffect(() => {
         const scheduleRefresh = () => {
@@ -83,10 +78,7 @@ export function FriendsPage()
         };
     }, [refreshLists]);
     const receivedRequests = useMemo(() => {
-        const pending = friendships.filter(
-            (friendship) => friendship.status === "pending"
-        );
-        return [...pending].sort((a, b) => {
+        return [...friendships].sort((a, b) => {
             const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
             return sortOrder === "newest" ? diff : -diff;
         });

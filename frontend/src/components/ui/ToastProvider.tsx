@@ -19,7 +19,6 @@ export const toast = {
     },
     success: (message: string) => toast.show(message, 'success'),
     error: (message: string) => toast.show(message, 'error'),
-    info: (message: string) => toast.show(message, 'info'),
 }
 
 let nextId = 1

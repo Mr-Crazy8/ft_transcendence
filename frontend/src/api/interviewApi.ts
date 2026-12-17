@@ -8,27 +8,11 @@ export type AnswerOut = {
     submitted_at: string
 }
 
-export type QuestionOut = {
-    id: number
-    question_text: string
-    order: number
-    answer: AnswerOut | null
-}
-
-export type SessionOut = {
-    id: number
-    user_id: number
-    field: string
-    // EDIT: added 'failed'
-    status: 'in_progress' | 'passed' | 'failed' | 'completed'
-    started_at: string
-    finished_at: string | null
-    questions: QuestionOut[]
-}
+export type SessionStatus = 'in_progress' | 'passed' | 'failed' | 'completed' | 'abandoned'
 
 export type SessionResultOut = {
     message: string
-    session_status: SessionOut['status']
+    session_status: SessionStatus
     answer: AnswerOut
     passed: boolean | null
 }
@@ -99,7 +83,7 @@ export const interviewApi = {
     startSessionStream: async (
         field: string,
         signal: AbortSignal,
-        previousQuestions: string[] = [],
+        questionNumber = 1,
         sessionId?: number,
     ) : Promise<Response> => {
         const res = await api('/interview/sessions/stream', {
@@ -110,8 +94,7 @@ export const interviewApi = {
             },
             body: JSON.stringify({
                 field,
-                question_number: previousQuestions.length + 1,
-                previous_questions:previousQuestions,
+                question_number: questionNumber,
                 session_id: sessionId,
             }),
             signal,
@@ -122,10 +105,6 @@ export const interviewApi = {
             throw new Error(translate('Expected a question stream from the server'))
         return res
     },
-
-
-    getSession: async (sessionId: number) =>
-        jsonOrThrow<SessionOut>(await api(`/interview/sessions/${sessionId}`)),
 
     submitAnswer: async (sessionId: number, question_id: number, answer_text: string) =>
         jsonOrThrow<SessionResultOut>(

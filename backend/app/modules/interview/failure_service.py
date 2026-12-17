@@ -14,7 +14,6 @@ MAX_DOUBLING_EXPONENT = 10  # Caps single wait calculation against integer/timed
 FIELD_TO_EXPERTISE: dict[str, str] = {
     "engineering": "engineering",
     "engineering & technology": "engineering",
-    "software engineering": "engineering",
     "product": "product",
     "product & design": "product",
     "datascience": "datascience",
@@ -50,8 +49,6 @@ def record_failure(
     db: Session,
     user_id: int,
     *,
-    score: int | None = None,
-    feedback: list[str] | None = None,
     reason: str | None = None,
     now: datetime | None = None,
 ) -> User:
@@ -69,15 +66,12 @@ def record_failure(
         current_now = ensure_utc(now) or utc_now()
         next_fail_count = max(0, int(db_user.interview_fail_count or 0)) + 1
         cooldown_hours = compute_cooldown_hours(next_fail_count)
-        cleaned_feedback = normalize_feedback_list(feedback)
 
         db_user.interview_status = InterviewStatus.FAILED.value
         db_user.interview_fail_count = next_fail_count
         db_user.interview_retry_after = current_now + timedelta(hours=cooldown_hours)
-        db_user.interview_last_score = (
-            max(0, min(100, int(score))) if score is not None else None
-        )
-        db_user.interview_last_feedback = cleaned_feedback or None
+        db_user.interview_last_score = None
+        db_user.interview_last_feedback = None
         db_user.interview_last_reason = (
             reason.strip() if isinstance(reason, str) and reason.strip() else None
         )
@@ -120,25 +114,24 @@ def record_pass(db: Session, user_id: int, *, expertise: str | None = None) -> U
         raise
 
 
-def get_remaining_cooldown_seconds(current_user: User, *, now: datetime | None = None) -> int:
+def get_remaining_cooldown_seconds(current_user: User) -> int:
     if current_user.interview_status != InterviewStatus.FAILED.value:
         return 0
     retry_after = ensure_utc(current_user.interview_retry_after)
     if retry_after is None:
         return 0
-    current_now = ensure_utc(now) or utc_now()
-    delta = (retry_after - current_now).total_seconds()
+    delta = (retry_after - utc_now()).total_seconds()
     return max(0, math.ceil(delta))
 
 
-def assert_can_retake(current_user: User, *, now: datetime | None = None) -> None:
+def assert_can_retake(current_user: User) -> None:
     """Raise RFC-compliant 429 with Retry-After header if still inside cooldown window."""
     if is_user_verified(current_user):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,   
             detail="You have already passed the interview."
         )
-    remaining = get_remaining_cooldown_seconds(current_user, now=now)
+    remaining = get_remaining_cooldown_seconds(current_user)
     if remaining > 0:
         retry_after = ensure_utc(current_user.interview_retry_after)
         raise HTTPException(
@@ -166,23 +159,3 @@ def serialize_user_interview_fields(current_user: User) -> dict:
         "interview_last_reason": current_user.interview_last_reason,
     }
 
-
-def get_interview_status(current_user: User, *, now: datetime | None = None) -> dict:
-    fail_count = int(current_user.interview_fail_count or 0)
-    retry_after = ensure_utc(current_user.interview_retry_after)
-    remaining_seconds = get_remaining_cooldown_seconds(current_user, now=now)
-    is_failed = current_user.interview_status == InterviewStatus.FAILED.value
-
-    return {
-        "status": current_user.interview_status or InterviewStatus.PASSED.value,
-        "fail_count": fail_count,
-        "retry_after": retry_after.isoformat() if retry_after else None,
-        "remaining_seconds": remaining_seconds,
-        "can_retake": not (is_failed and remaining_seconds > 0),
-        "can_interact": is_user_verified(current_user),
-        "current_cooldown_hours": compute_cooldown_hours(fail_count) if fail_count > 0 else 0,
-        "next_cooldown_hours": compute_cooldown_hours(fail_count + 1),
-        "score": current_user.interview_last_score,
-        "feedback": normalize_feedback_list(current_user.interview_last_feedback),
-        "reason": current_user.interview_last_reason,
-    }

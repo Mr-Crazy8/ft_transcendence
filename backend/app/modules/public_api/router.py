@@ -9,7 +9,7 @@ from rate_limit import limiter
 from modules.auth.models import User
 from modules.auth.session import get_current_user, require_not_failed
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
-from modules.friends.service import accepted_friend_ids
+from modules.friends.service import get_friend_ids
 from modules.posts.model import Post
 from modules.public_api.dependencies import (
     MAX_API_KEYS_PER_USER,
@@ -139,7 +139,7 @@ def _get_post_or_404(db: Session, post_id: int) -> Post:
 def _notify_post_change(db: Session, background: BackgroundTasks, author: User, friends_text: str, self_text: str) -> None:
     """Same notifications as the REST /posts routes: the author's friends get `friends_text`,
     the author gets `self_text`. Saved now, pushed after the response."""
-    payloads = create_notifications(db, accepted_friend_ids(db, author.id), friends_text)
+    payloads = create_notifications(db, get_friend_ids(db, author.id), friends_text)
     payloads += create_notifications(db, [author.id], self_text)
     background.add_task(push_notifications, payloads)
 

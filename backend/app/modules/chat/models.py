@@ -26,10 +26,6 @@ class Conversation(Base):
     participants: Mapped[list["ConversationParticipant"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
     messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan", order_by="Message.id")
 
-    @property
-    def last_message(self) -> str | None :
-        return self.messages[-1].content if self.messages else None
-
     
 
 

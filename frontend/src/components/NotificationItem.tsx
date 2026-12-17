@@ -3,6 +3,7 @@ import UnreadDot from "./ui/UnreadDot"
 
 type NotificationItemProps = {
     actorName:  string
+    avatarSrc?: string | null
     actionText: string
     context:    string
     time:       string
@@ -12,7 +13,7 @@ type NotificationItemProps = {
 }
 
 
-export default function NotificationItem({actorName, actionText, context, time, unread, quote, onClick} : NotificationItemProps)
+export default function NotificationItem({actorName, avatarSrc, actionText, context, time, unread, quote, onClick} : NotificationItemProps)
 {
     return (
         <div
@@ -33,7 +34,7 @@ export default function NotificationItem({actorName, actionText, context, time, 
                     : 'bg-bg-surface hover:bg-bg-elevated border-s-transparent'
             }`}
         >
-            <Avatar name={actorName} size="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+            <Avatar name={actorName} src={avatarSrc} size="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
 
             <div className="flex-1 min-w-0">
                 <p className={`text-sm leading-relaxed break-words ${unread ? 'text-text-primary' : 'text-text-secondary'}`}>

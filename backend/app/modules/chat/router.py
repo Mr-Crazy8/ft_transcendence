@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from rate_limit import limiter
 from sqlalchemy.orm import Session
 from databases import get_db
@@ -142,7 +142,7 @@ def mark_notification_as_read(request: Request, notification_id: PositiveId, db:
 
 @router.post("/conversations", response_model=ConversationResponse)
 @limiter.limit("20/minute")
-async def create_conversation(request: Request, payload: ConversationCreate, background: BackgroundTasks, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
+async def create_conversation(request: Request, payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
     # Validate before touching the conversations table: without these checks a self-chat
     # raised ValueError and an unknown id raised a foreign-key IntegrityError, both 500s.
     if payload.recipient_id == current_user.id:

@@ -5,15 +5,13 @@ from modules.auth.session import get_current_user
 from databases import get_db
 from modules.auth.models import User
 from modules.interview.schemas import (
-   InterviewStatusOut,
-   SessionOut,
    StartSessionRequest,
    SubmitAnswerRequest,
    SessionResultOut,
 )
 from modules.interview import service
 from modules.chat.service import notify_in_background
-from modules.interview.failure_service import get_interview_status, assert_can_retake
+from modules.interview.failure_service import assert_can_retake
 import asyncio
 import json
 from contextlib import aclosing
@@ -21,7 +19,6 @@ from starlette.concurrency import run_in_threadpool
 from modules.interview.ai_service import stream_question_text, _validate_question
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
-from l_env import ACCOUNT_ID, TOKEN
 from validation import PositiveId
 
 
@@ -57,11 +54,7 @@ async def question_events(
          saved_session_id = saved.id
          saved_question_id = saved.questions[0].id
       else:
-         if session_id is None:
-            raise HTTPException(
-               status_code=422,
-               detail="An interview ID is required for question 2 or 3.",
-            )
+         assert session_id is not None
          saved_question = await run_in_threadpool(
             service.save_next_streamed_question,
             user_id,
@@ -83,11 +76,6 @@ async def question_events(
    yield f"event: completed\ndata: {json.dumps(result)}\n\n"
 
 
-@router.get("/status", response_model=InterviewStatusOut)
-def read_interview_status(current_user: User = Depends(get_current_user)):
-   return get_interview_status(current_user)
-
-
 @router.post("/sessions/stream", response_class=StreamingResponse)
 @limiter.limit("5/minute", key_func=interview_user_key)
 def create_session_stream(
@@ -97,8 +85,6 @@ def create_session_stream(
    current_user: User = Depends(get_current_user),
 ):
    assert_can_retake(current_user)
-   if not ACCOUNT_ID or not TOKEN:
-      raise HTTPException(status_code=503, detail="Question generation is not configured.")
    if payload.question_number == 1:
       field = payload.field
       previous_questions = []
@@ -122,13 +108,6 @@ def create_session_stream(
       media_type="text/event-stream",
       headers={"Cache-control": "no-store", "X-Accel-Buffering": "no"},
    )
-@router.get("/sessions/{session_id}", response_model=SessionOut)
-def read_session(
-   session_id: PositiveId,
-   db: Session = Depends(get_db),
-   current_user: User = Depends(get_current_user),
-):
-   return service.get_session(db, current_user.id, session_id)
 
 @router.post("/sessions/{session_id}/answers", response_model=SessionResultOut)
 @limiter.limit("10/minute")

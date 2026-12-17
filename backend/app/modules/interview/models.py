@@ -16,7 +16,6 @@ class  InterviewSession(Base):
             "user_id",
             unique=True,
             postgresql_where=text("status = 'in_progress'"),
-            sqlite_where=text("status = 'in_progress'"),
         ),
     )
     id: Mapped[int] = mapped_column(primary_key=True)

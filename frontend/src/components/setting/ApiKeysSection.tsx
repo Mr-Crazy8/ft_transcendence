@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../../api/api'
-import { apiError } from '../../api/functions'
+import { apiError, resolveText, type TranslatableText } from '../../api/functions'
 import { getLocale } from '../../api/datetime'
-import { useI18n } from '../../i18n'
+import { translate, useI18n } from '../../i18n'
 
 type ApiKeyItem = {
   id: number
@@ -30,10 +30,6 @@ const formatDate = (iso: string | null) =>
 
 export default function ApiKeysSection() {
   const { t } = useI18n()
-  const tRef = useRef(t)
-  useEffect(() => {
-    tRef.current = t
-  }, [t])
   const [keys, setKeys] = useState<ApiKeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -41,7 +37,7 @@ export default function ApiKeysSection() {
   const [createdKey, setCreatedKey] = useState<CreatedApiKey | null>(null)
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState<null | 'create' | number>(null)
-  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
 
   useEffect(() => {
     let active = true
@@ -51,12 +47,12 @@ export default function ApiKeysSection() {
         const body = await res.json().catch(() => [])
         if (!active) return
         if (!res.ok) {
-          setMsg({ type: 'err', text: apiError(body, tRef.current('Failed to load API keys.')) })
+          setMsg({ type: 'err', text: () => apiError(body, translate('Failed to load API keys.')) })
           return
         }
         setKeys(Array.isArray(body) ? body : [])
       } catch {
-        if (active) setMsg({ type: 'err', text: tRef.current('server down try later') })
+        if (active) setMsg({ type: 'err', text: () => translate('server down try later') })
       } finally {
         if (active) setLoading(false)
       }
@@ -72,7 +68,7 @@ export default function ApiKeysSection() {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) {
-      setMsg({ type: 'err', text: t('API key name cannot be blank.') })
+      setMsg({ type: 'err', text: () => translate('API key name cannot be blank.') })
       return
     }
     setMsg(null)
@@ -90,7 +86,7 @@ export default function ApiKeysSection() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setMsg({ type: 'err', text: apiError(body, t('Could not create API key.')) })
+        setMsg({ type: 'err', text: () => apiError(body, translate('Could not create API key.')) })
         return
       }
       setCreatedKey(body)
@@ -108,7 +104,7 @@ export default function ApiKeysSection() {
       setName('')
       setExpiresInDays('')
     } catch {
-      setMsg({ type: 'err', text: t('server down try later') })
+      setMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -122,14 +118,14 @@ export default function ApiKeysSection() {
       const res = await api(`/api-keys/${keyItem.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        setMsg({ type: 'err', text: apiError(body, t('Could not revoke API key.')) })
+        setMsg({ type: 'err', text: () => apiError(body, translate('Could not revoke API key.')) })
         return
       }
       setKeys((prev) => prev.filter((k) => k.id !== keyItem.id))
       if (createdKey?.id === keyItem.id) setCreatedKey(null)
-      setMsg({ type: 'ok', text: t('API key revoked.') })
+      setMsg({ type: 'ok', text: () => translate('API key revoked.') })
     } catch {
-      setMsg({ type: 'err', text: t('server down try later') })
+      setMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -141,7 +137,7 @@ export default function ApiKeysSection() {
       await navigator.clipboard.writeText(createdKey.api_key)
       setCopied(true)
     } catch {
-      setMsg({ type: 'err', text: t('Copy failed. Please copy the key manually.') })
+      setMsg({ type: 'err', text: () => translate('Copy failed. Please copy the key manually.') })
     }
   }
 
@@ -231,7 +227,7 @@ export default function ApiKeysSection() {
 
       {msg && (
         <p className={`text-xs ${msg.type === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-          {msg.text}
+          {resolveText(msg.text)}
         </p>
       )}
 

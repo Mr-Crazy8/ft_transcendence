@@ -9,8 +9,6 @@
   --color-brand-hover: #4338CA;
   --color-brand-active: #3730A3;
   --color-brand-light: #6366F1;
-  --color-accent: #0284C7;
-  --color-accent-hover: #0369A1;
 
   /* Light mode surface & border palette (crisp, high-contrast) */
   --color-bg-base: #FAFAFC;
@@ -27,12 +25,6 @@
 
   /* Semantic palette */
   --color-danger: #DC2626;
-  --color-success: #059669;
-}
-
-:root {
-  --gradient-brand: linear-gradient(135deg, var(--color-brand-start) 0%, var(--color-brand-end) 100%);
-  --gradient-brand-hover: linear-gradient(135deg, var(--color-brand-hover) 0%, var(--color-accent-hover) 100%);
 }
 
 html.dark {
@@ -40,8 +32,6 @@ html.dark {
   --color-brand-hover: #4F46E5;
   --color-brand-active: #4338CA;
   --color-brand-light: #818CF8;
-  --color-accent: #38bdf8;
-  --color-accent-hover: #0ea5e9;
 
   --color-bg-base: #0E0F13;
   --color-bg-surface: #14151C;
@@ -55,7 +45,6 @@ html.dark {
   --color-text-light: #C4C9D5;
 
   --color-danger: #EA5A65;
-  --color-success: #38E8A0;
 }
 
 html,

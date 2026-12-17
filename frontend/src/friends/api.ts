@@ -1,14 +1,6 @@
-import type { FriendshipListItem, Person } from  "./types/friends";
+import type { FriendshipListItem } from "./types/friends";
 import { api } from "../api/api";
 import { translate } from "../i18n";
-
-export async function getCurrentUser(): Promise<Person> {
-    const response = await api("/auth/me");
-    if(!response.ok)
-        throw new Error(translate('Failed to fetch current user ({status})', { status: response.status }));
-    const user: Person = await response.json();
-    return user;
-}
 
 export async function getConnections(): Promise<FriendshipListItem[]> {
     const response = await api("/friends");

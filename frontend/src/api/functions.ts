@@ -34,6 +34,13 @@ function translateApiMessage(raw: string): string
     return direct
 }
 
+export type TranslatableText = string | (() => string)
+
+export function resolveText(text: TranslatableText): string
+{
+    return typeof text === 'function' ? text() : text
+}
+
 export function apiError(body: {detail?: unknown}, fallback: string): string
 {
     const d = body.detail

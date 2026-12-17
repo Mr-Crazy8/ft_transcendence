@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { resolveText, type TranslatableText } from '../../api/functions'
 import { useI18n } from '../../i18n'
 
 const dangerInputBase =
@@ -9,11 +10,11 @@ type Props = {
   totpEnabled: boolean
   deleteConf: string
   deleteCode: string
-  deleteMsg: { type: 'ok' | 'err'; text: string } | null
+  deleteMsg: { type: 'ok' | 'err'; text: TranslatableText } | null
   busy: null | 'username' | 'password' | 'delete' | 'delete-code' | 'avatar' | 'bio'
   setDeleteConf: (value: string) => void
   setDeleteCode: (value: string) => void
-  setDeleteMsg: (value: { type: 'ok' | 'err'; text: string } | null) => void
+  setDeleteMsg: (value: { type: 'ok' | 'err'; text: TranslatableText } | null) => void
   sendDeleteCode: () => Promise<boolean>
   deleteAccount: (e: FormEvent) => Promise<void>
 }
@@ -303,7 +304,7 @@ export default function DangerZone({
                         : 'text-[#ea5a65] bg-[#ea5a65]/10 border-[#ea5a65]/30'
                     }`}
                   >
-                    {deleteMsg.text}
+                    {resolveText(deleteMsg.text)}
                   </div>
                 )}
 

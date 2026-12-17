@@ -9,7 +9,7 @@ from modules.interview.failure_service import (
     record_failure,
     record_pass,
 )
-from modules.interview.ai_service import evaluate_answers, _validate_question
+from modules.interview.ai_service import evaluate_answers
 from databases import session as open_db_session
 from modules.interview.schemas import SessionOut, AnswerOut, QuestionOut
 
@@ -28,9 +28,8 @@ def _locked_user(db: Session, user_id: int) -> User:
 
 
 def save_session_questions(
-    db: Session, db_user: User, field: str, question_texts: list[str]
+    db: Session, user_id: int, field: str, question_text: str
 ) -> InterviewSession:
-    user_id = db_user.id
     try:
         # One start at a time per user, and the rules are checked again under the lock.
         assert_can_retake(_locked_user(db, user_id))
@@ -50,14 +49,13 @@ def save_session_questions(
         interview = InterviewSession(user_id=user_id, field=field, status="in_progress")
         db.add(interview)
         db.flush()
-        # save those three questions
-        for position, text in enumerate(question_texts, start=1):
-            question = Question(
+        db.add(
+            Question(
                 session_id=interview.id,
-                question_text=text,
-                order=position,
+                question_text=question_text,
+                order=1,
             )
-            db.add(question)
+        )
         db.commit()
     except (SQLAlchemyError, HTTPException):
         db.rollback()
@@ -65,16 +63,9 @@ def save_session_questions(
     db.refresh(interview)
     return interview
 
-def save_first_streamed_questions(user_id: int, field: str, full_text: str) ->SessionOut:
-    question = _validate_question(full_text)
-
+def save_first_streamed_questions(user_id: int, field: str, full_text: str) -> SessionOut:
     with open_db_session() as db:
-        db_user = db.get(User, user_id)
-        if db_user is None:
-            raise HTTPException(status_code=404, detail="User not found")
-        assert_can_retake(db_user)
-
-        interview = save_session_questions(db, db_user, field, [question])
+        interview = save_session_questions(db, user_id, field, full_text)
         return SessionOut.model_validate(interview)
 def save_next_streamed_question(
     user_id: int,
@@ -107,9 +98,8 @@ def save_next_streamed_question(
         existing = questions.get(question_number)
         if existing is not None:
             return QuestionOut.model_validate(existing)
-        text = _validate_question(full_text)
         if any(
-            q.question_text.casefold() == text.casefold()
+            q.question_text.casefold() == full_text.casefold()
             for q in questions.values()):
                 raise HTTPException(
                     status_code=422,
@@ -118,7 +108,7 @@ def save_next_streamed_question(
         question = Question(
             session_id=interview.id,
             order=question_number,
-            question_text=text,
+            question_text=full_text,
         )
         db.add(question)
         db.flush()

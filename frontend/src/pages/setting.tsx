@@ -1,8 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { apiError } from '../api/functions'
+import { apiError, type TranslatableText } from '../api/functions'
 import { api, setAccessToken, setCurrentUser, type AuthUser } from '../api/api'
-import { useI18n } from '../i18n'
+import { translate, useI18n } from '../i18n'
 import AccountSection from '../components/setting/AccountSection'
 import TwoFactorSection from '../components/setting/TwoFactorSection'
 import ApiKeysSection from '../components/setting/ApiKeysSection'
@@ -35,13 +35,13 @@ export default function Setting() {
   const [passwords, setPasswords] = useState<ChangePasswordForm>({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [deletion, setDeletion] = useState<DeleteAccountForm>({ confirm: '', code: '' })
 
-  const [usernameMsg, setUsernameMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [bioMsg, setBioMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [deleteMsg, setDeleteMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [usernameMsg, setUsernameMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
+  const [bioMsg, setBioMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
+  const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
+  const [deleteMsg, setDeleteMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
   const [busy, setBusy] = useState<null | 'username' | 'bio' | 'password' | 'delete' | 'delete-code' | 'avatar'>(null)
 
-  const [avatarMsg, setAvatarMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [avatarMsg, setAvatarMsg] = useState<{ type: 'ok' | 'err'; text: TranslatableText } | null>(null)
 
   useEffect(() => {
     api('/auth/me')
@@ -75,15 +75,15 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setUsernameMsg({ type: 'err', text: apiError(body, t('Update failed.')) })
+        setUsernameMsg({ type: 'err', text: () => apiError(body, translate('Update failed.')) })
         return
       }
       setUser(body)
       setCurrentUser(body)
       setProfile((prev) => ({ ...prev, username: body.username }))
-      setUsernameMsg({ type: 'ok', text: t('Username updated.') })
+      setUsernameMsg({ type: 'ok', text: () => translate('Username updated.') })
     } catch {
-      setUsernameMsg({ type: 'err', text: t('server down try later') })
+      setUsernameMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -101,15 +101,15 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setBioMsg({ type: 'err', text: apiError(body, t('Update failed.')) })
+        setBioMsg({ type: 'err', text: () => apiError(body, translate('Update failed.')) })
         return
       }
       setUser(body)
       setCurrentUser(body)
       setProfile((prev) => ({ ...prev, bio: body.bio ?? '' }))
-      setBioMsg({ type: 'ok', text: t('Bio updated.') })
+      setBioMsg({ type: 'ok', text: () => translate('Bio updated.') })
     } catch {
-      setBioMsg({ type: 'err', text: t('server down try later') })
+      setBioMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -119,7 +119,7 @@ export default function Setting() {
     e.preventDefault()
     setPasswordMsg(null)
     if (passwords.newPassword !== passwords.confirmPassword) {
-      setPasswordMsg({ type: 'err', text: t('Password does not match') })
+      setPasswordMsg({ type: 'err', text: () => translate('Password does not match') })
       return
     }
     setBusy('password')
@@ -131,14 +131,14 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setPasswordMsg({ type: 'err', text: apiError(body, t('Password Update failed.')) })
+        setPasswordMsg({ type: 'err', text: () => apiError(body, translate('Password Update failed.')) })
         return
       }
       setAccessToken(body.access_token)
-      setPasswordMsg({ type: 'ok', text: t('Password has beed updated') })
+      setPasswordMsg({ type: 'ok', text: () => translate('Password has beed updated') })
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' })
     } catch {
-      setPasswordMsg({ type: 'err', text: t('server down try later') })
+      setPasswordMsg({ type: 'err', text: () => translate('server down try later') })
     } finally {
       setBusy(null)
     }
@@ -153,13 +153,13 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setDeleteMsg({ type: 'err', text: apiError(body, t('Could not send verification code.')) })
+        setDeleteMsg({ type: 'err', text: () => apiError(body, translate('Could not send verification code.')) })
         return false
       }
-      setDeleteMsg({ type: 'ok', text: t('Verification code sent to your email.') })
+      setDeleteMsg({ type: 'ok', text: () => translate('Verification code sent to your email.') })
       return true
     } catch {
-      setDeleteMsg({ type: 'err', text: t('server down try later.') })
+      setDeleteMsg({ type: 'err', text: () => translate('server down try later.') })
       return false
     } finally {
       setBusy(null)
@@ -178,14 +178,14 @@ export default function Setting() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setDeleteMsg({ type: 'err', text: apiError(body, t('Delete failed.')) })
+        setDeleteMsg({ type: 'err', text: () => apiError(body, translate('Delete failed.')) })
         return
       }
       setAccessToken(null)
       setCurrentUser(null)
       navigate('/login')
     } catch {
-      setDeleteMsg({ type: 'err', text: t('server down try later.') })
+      setDeleteMsg({ type: 'err', text: () => translate('server down try later.') })
     } finally {
       setBusy(null)
     }
@@ -197,15 +197,15 @@ export default function Setting() {
     const validExt = ALLOWED_AVATAR_EXT.test(file.name)
     const validMime = !file.type || ALLOWED_AVATAR_TYPES.has(file.type)
     if (!validExt || !validMime) {
-      setAvatarMsg({ type: 'err', text: t('Only PNG and JPEG images are allowed.') })
+      setAvatarMsg({ type: 'err', text: () => translate('Only PNG and JPEG images are allowed.') })
       return
     }
     if (file.size === 0) {
-      setAvatarMsg({ type: 'err', text: t('Selected image file is empty.') })
+      setAvatarMsg({ type: 'err', text: () => translate('Selected image file is empty.') })
       return
     }
     if (file.size > MAX_AVATAR_SIZE) {
-      setAvatarMsg({ type: 'err', text: t('Image must be 5 MB or smaller.') })
+      setAvatarMsg({ type: 'err', text: () => translate('Image must be 5 MB or smaller.') })
       return
     }
 
@@ -218,14 +218,14 @@ export default function Setting() {
       const res = await api('/auth/avatar', { method: 'POST', body: formData })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setAvatarMsg({ type: 'err', text: apiError(body, t('Upload Failed.')) })
+        setAvatarMsg({ type: 'err', text: () => apiError(body, translate('Upload Failed.')) })
         return
       }
       setUser((prev) => (prev ? { ...prev, avatar_url: body.avatar_url } : prev))
       setCurrentUser({ ...user!, avatar_url: body.avatar_url, expertise: user!.expertise } as AuthUser)
-      setAvatarMsg({ type: 'ok', text: t('Avatar Updated.') })
+      setAvatarMsg({ type: 'ok', text: () => translate('Avatar Updated.') })
     } catch {
-      setAvatarMsg({ type: 'err', text: t('Server down.') })
+      setAvatarMsg({ type: 'err', text: () => translate('Server down.') })
     } finally {
       setBusy(null)
     }

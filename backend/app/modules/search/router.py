@@ -42,7 +42,7 @@ def search_all(
     has_comments: bool = Query(False),
     page: int = Query(1, ge=1, le=MAX_PAGE),
     limit: int = Query(10, ge=1, le=50),
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if "\x00" in q or (expertise is not None and "\x00" in expertise):
@@ -61,4 +61,5 @@ def search_all(
         has_comments=has_comments,
         page=page,
         limit=limit,
+        viewer_id=current_user.id,
     )

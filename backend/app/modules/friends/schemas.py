@@ -22,9 +22,6 @@ class FriendshipRead(BaseModel):
 
 
 
-# - FriendPersonRead describes the two person fields a card needs. 
-# from_attributes=True lets Pydantic read id and username directly 
-# from a database user object
 class FriendPersonRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

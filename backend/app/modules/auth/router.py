@@ -166,7 +166,7 @@ def logout(response: Response, background: BackgroundTasks, refresh: str | None 
 
 
 @router.get("/me", status_code=200)
-def me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def me(current_user: User = Depends(get_current_user)):
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -550,6 +550,8 @@ def update_my_bio(request: Request, data: UpdateBio, background: BackgroundTasks
 @router.post("/change-password", status_code=200)
 @limiter.limit("5/minute")
 def chenge_pass(request: Request, data: ChangePassword, response: Response, background: BackgroundTasks, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.google_id is not None:
+        raise HTTPException(status_code=403, detail="Password changes are not available for Google accounts")
     token_version = current_user.token
     if not check_pass(data.c_password, current_user.password):
         raise HTTPException(status_code=400, detail="Invalid Password")
@@ -648,7 +650,6 @@ def get_public_profile(
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    from sqlalchemy import func
     from modules.posts.model import Post
     from modules.chat.socket_handlers import is_user_online
     from modules.friends.service import are_friends

@@ -158,7 +158,7 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['user_id'], ['USERS.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_index('uq_interview_sessions_one_open', 'interview_sessions', ['user_id'], unique=True, postgresql_where=sa.text("status = 'in_progress'"), sqlite_where=sa.text("status = 'in_progress'"))
+    op.create_index('uq_interview_sessions_one_open', 'interview_sessions', ['user_id'], unique=True, postgresql_where=sa.text("status = 'in_progress'"))
     op.create_table('notifications',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -286,7 +286,7 @@ def downgrade() -> None:
     op.drop_table('COMMENTS')
     op.drop_index(op.f('ix_notifications_user_id'), table_name='notifications')
     op.drop_table('notifications')
-    op.drop_index('uq_interview_sessions_one_open', table_name='interview_sessions', postgresql_where=sa.text("status = 'in_progress'"), sqlite_where=sa.text("status = 'in_progress'"))
+    op.drop_index('uq_interview_sessions_one_open', table_name='interview_sessions', postgresql_where=sa.text("status = 'in_progress'"))
     op.drop_table('interview_sessions')
     op.drop_index('uq_friendships_user_pair', table_name='friendships')
     op.drop_index(op.f('ix_friendships_requester_id'), table_name='friendships')

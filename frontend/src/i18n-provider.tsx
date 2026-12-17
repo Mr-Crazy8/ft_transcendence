@@ -16,8 +16,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     [current],
   )
 
+  const setLang = useCallback((next: Lang) => {
+    setActiveLang(next)
+    setCurrent(next)
+  }, [])
+
   return (
-    <LanguageContext.Provider value={{ lang: current, dir: current === 'ar' ? 'rtl' : 'ltr', t, setLang: setCurrent }}>
+    <LanguageContext.Provider value={{ lang: current, t, setLang }}>
       {children}
     </LanguageContext.Provider>
   )

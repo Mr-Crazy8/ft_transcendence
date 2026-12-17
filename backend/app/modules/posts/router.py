@@ -11,21 +11,20 @@ from modules.posts.schemas import (
 from modules.auth.session import get_current_user, get_optional_user, require_not_failed
 from databases import get_db
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from modules.posts.model import Post, PostLike, Comment, CommentLike
 from modules.auth.models import User
-from modules.chat.models import Notification
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from modules.chat.service import create_notifications, notify_in_background, push_notifications
-from modules.friends.service import accepted_friend_ids
+from modules.friends.service import get_friend_ids
 from modules.interview.verification import is_user_verified
 from validation import MAX_OFFSET, PositiveId
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
-def serialize_post(db: Session, post: Post, liked_by_me: bool = False) -> PostResponse:
+def serialize_post(post: Post, liked_by_me: bool = False) -> PostResponse:
     response = PostResponse.model_validate(post)
     response.author.verified = is_user_verified(post.author)
     response.liked_by_me = liked_by_me
@@ -43,7 +42,7 @@ def _liked_post_ids(db: Session, post_ids: list[int], current_user: User | None)
     ).scalars().all()
     return set(rows)
 
-def serialize_comment(db: Session, comment: Comment) -> CommentResponse:
+def serialize_comment(comment: Comment) -> CommentResponse:
     response = CommentResponse.model_validate(comment)
     response.author.verified = is_user_verified(comment.author)
     return response
@@ -90,14 +89,13 @@ def _notify_comment_change(db: Session, background: BackgroundTasks, actor: User
 @router.post("", response_model=PostResponse, status_code=201)
 @limiter.limit("10/minute")
 def create_post(request: Request, background: BackgroundTasks, payload: PostContent, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
-    # pass
     post = Post(content=payload.content.strip(), author_id=current_user.id)
     db.add(post)
     db.commit()
     db.refresh(post, attribute_names=["author"])
-    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} created a new post")
+    notify_in_background(db, background, list(get_friend_ids(db, current_user.id)), f"{current_user.username} created a new post")
     notify_in_background(db, background, current_user.id, "You published a post")
-    return serialize_post(db, post)
+    return serialize_post(post)
 
 @router.get("", response_model=list[PostResponse])
 def list_posts(
@@ -108,9 +106,7 @@ def list_posts(
 ):
     posts = db.execute(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
     liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
-    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
-    # pass
-    # return(db.execute(select(Post).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    return [serialize_post(p, liked_by_me=(p.id in liked_ids)) for p in posts]
 
 @router.get("/{post_id}", response_model=PostResponse)
 def get_post(
@@ -122,7 +118,7 @@ def get_post(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
     liked_ids = _liked_post_ids(db, [post.id], current_user)
-    return serialize_post(db, post, liked_by_me=(post.id in liked_ids))
+    return serialize_post(post, liked_by_me=(post.id in liked_ids))
 
 @router.get("/user/{username}", response_model=list[PostResponse])
 def list_own_posts(
@@ -137,13 +133,11 @@ def list_own_posts(
         raise HTTPException(status_code=404, detail="User not found")
     posts = db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author)).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all()
     liked_ids = _liked_post_ids(db, [p.id for p in posts], current_user)
-    return [serialize_post(db, p, liked_by_me=(p.id in liked_ids)) for p in posts]
-    # return(db.execute(select(Post).where(Post.author_id == author.id).options(joinedload(Post.author), selectinload(Post.likes), selectinload(Post.comment))).order_by(Post.created_at.desc()).offset(offset).limit(limit)).scalars().all())
+    return [serialize_post(p, liked_by_me=(p.id in liked_ids)) for p in posts]
 
 @router.delete("/{post_id}", status_code=204)
 @limiter.limit("20/minute")
 def delete_posts(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
-    # pass
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -151,7 +145,7 @@ def delete_posts(request: Request, background: BackgroundTasks, post_id: Positiv
         raise HTTPException(status_code=403, detail="You can't delete this post")
     db.delete(post)
     db.commit()
-    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} deleted a post")
+    notify_in_background(db, background, list(get_friend_ids(db, current_user.id)), f"{current_user.username} deleted a post")
     notify_in_background(db, background, current_user.id, "You deleted your post")
 
 @router.patch("/{post_id}", response_model=PostResponse)
@@ -167,19 +161,19 @@ def edit_post(request: Request, background: BackgroundTasks, payload: PostConten
     new_content = payload.content.strip()
     if new_content == post.content:
         db.refresh(post, attribute_names=["author", "edited_at"])
-        return serialize_post(db, post)
+        return serialize_post(post)
 
     post.content = new_content
     post.edited_at = datetime.now(timezone.utc)
     # Response built before the commit: the post can be deleted right after it.
     try:
         db.flush()
-        response = serialize_post(db, post)
+        response = serialize_post(post)
         db.commit()
     except StaleDataError as err:  # deleted since it was loaded
         db.rollback()
         raise HTTPException(status_code=404, detail="Post not found") from err
-    notify_in_background(db, background, list(accepted_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
+    notify_in_background(db, background, list(get_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
     notify_in_background(db, background, current_user.id, "You edited your post")
     return response
 
@@ -192,23 +186,6 @@ def like_status(post_id: PositiveId, current_user: User = Depends(get_current_us
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": like is not None, "like_count": count}
 
-LIKE_NOTIFICATION_COOLDOWN_MINUTES = 10
-
-
-def _should_notify_like(db: Session, recipient_id: int, content: str) -> bool:
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
-        minutes=LIKE_NOTIFICATION_COOLDOWN_MINUTES
-    )
-    existing = db.execute(
-        select(Notification.id).where(
-            Notification.user_id == recipient_id,
-            Notification.content == content,
-            or_(Notification.is_read.is_(False), Notification.created_at >= cutoff),
-        )
-    ).first()
-    return existing is None
-
-
 @router.post("/{post_id}/like", response_model=LikeResponse)
 @limiter.limit("60/minute")
 def toggle_like(request: Request, background: BackgroundTasks, post_id: PositiveId, current_user: User = Depends(require_not_failed), db: Session = Depends(get_db)):
@@ -217,6 +194,7 @@ def toggle_like(request: Request, background: BackgroundTasks, post_id: Positive
         raise HTTPException(status_code=404, detail="Post not found")
     like = db.execute(select(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id)).scalar_one_or_none()
     inserted = False
+    deleted = False
     if like is None:
         db.add(PostLike(post_id=post_id, user_id=current_user.id))
         liked = True
@@ -227,13 +205,14 @@ def toggle_like(request: Request, background: BackgroundTasks, post_id: Positive
             db.rollback()
             liked = True
     else:
-        db.execute(delete(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id))
+        result = db.execute(delete(PostLike).where(PostLike.post_id == post_id, PostLike.user_id == current_user.id))
         db.commit()
         liked = False
+        deleted = (result.rowcount or 0) > 0
     if inserted and post.author_id != current_user.id:
-        notif_text = f"{current_user.username} liked your post"
-        if _should_notify_like(db, post.author_id, notif_text):
-            notify_in_background(db, background, post.author_id, notif_text)
+        notify_in_background(db, background, post.author_id, f"{current_user.username} liked your post")
+    elif deleted and post.author_id != current_user.id:
+        notify_in_background(db, background, post.author_id, f"{current_user.username} unliked your post")
     count = db.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id)) or 0
     return {"liked": liked, "like_count": count}
 
@@ -261,7 +240,7 @@ def list_comm(post_id: PositiveId, current_user: User | None = Depends(get_optio
         ).all())
     for c in comments:
         c.liked_by_me = c.id in liked_ids  # plain attribute read by CommentResponse
-    return [serialize_comment(db, c) for c in comments]
+    return [serialize_comment(c) for c in comments]
 
 
 @router.post("/{post_id}/comments", response_model=CommentResponse, status_code=201)
@@ -285,7 +264,7 @@ def creat_comm(request: Request, background: BackgroundTasks, payload: CommentCr
     # Response and audience built before the commit: the post can be deleted right after it.
     try:
         db.flush()
-        response = serialize_comment(db, comment)
+        response = serialize_comment(comment)
         # Each person gets one notification: the parent comment's author, then the post's
         # owner (only if they are someone else), then the author themselves.
         direct, post_owner, is_reply = _comment_audience(db, comment, current_user.id)
@@ -320,7 +299,7 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
         comment.liked_by_me = db.execute(
             select(CommentLike.id).where(CommentLike.comment_id == comment.id, CommentLike.user_id == current_user.id)
         ).first() is not None
-        response = serialize_comment(db, comment)
+        response = serialize_comment(comment)
         audience = _comment_audience(db, comment, current_user.id)
         db.commit()
     except StaleDataError as err:  # deleted since it was loaded
@@ -354,6 +333,7 @@ def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: 
         raise HTTPException(status_code=404, detail="Comment not found")
     like = db.execute(select(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id)).scalar_one_or_none()
     inserted = False
+    deleted = False
     if like is None:
         db.add(CommentLike(comment_id=comment_id, user_id=current_user.id))
         liked = True
@@ -364,13 +344,14 @@ def toggle_comment_like(request: Request, background: BackgroundTasks, post_id: 
             db.rollback()
             liked = True
     else:
-        db.execute(delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id))
+        result = db.execute(delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == current_user.id))
         db.commit()
         liked = False
+        deleted = (result.rowcount or 0) > 0
     count = db.scalar(select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)) or 0
 
-    if inserted and comment.author_id != current_user.id:
-        notif_text = f"{current_user.username} liked your comment"
-        if _should_notify_like(db, comment.author_id, notif_text):
-            notify_in_background(db, background, comment.author_id, notif_text)
+    if inserted:
+        notify_in_background(db, background, comment.author_id, f"{current_user.username} liked your comment")
+    elif deleted:
+        notify_in_background(db, background, comment.author_id, f"{current_user.username} unliked your comment")
     return {"liked": liked, "like_count": count}

@@ -16,7 +16,6 @@ type CommentComposerProps = {
     replyToName?: string
     initialValue?: string
     autoFocus?: boolean
-    disabled?: boolean
 }
 
 const PRIMARY_BTN =
@@ -39,7 +38,6 @@ export default function CommentComposer({
     replyToName,
     initialValue = '',
     autoFocus = false,
-    disabled = false,
 }: CommentComposerProps) {
     const { t } = useI18n()
     const [text, setText] = useState(initialValue)
@@ -49,7 +47,7 @@ export default function CommentComposer({
     const errorId = useId()
 
     const isRoot = variant === 'root'
-    const canSubmit = text.trim().length > 0 && text.trim().length <= 2000 && !submitting && !disabled
+    const canSubmit = text.trim().length > 0 && text.trim().length <= 2000 && !submitting
 
     useEffect(() => {
         if (!autoFocus) return
@@ -62,7 +60,7 @@ export default function CommentComposer({
 
     const handleSubmit = async () => {
         const trimmed = text.trim()
-        if (!trimmed || submitting || disabled) return
+        if (!trimmed || submitting) return
         setSubmitting(true)
         setError(null)
         try {
@@ -116,7 +114,6 @@ export default function CommentComposer({
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
                     maxLength={2000}
-                    disabled={disabled}
                     className={`w-full resize-none border-0 bg-transparent p-1 text-text-primary placeholder-[#596274] outline-none focus:outline-none focus:ring-0 ${
                         isRoot ? 'text-[14px]' : 'text-[13.5px]'
                     }`}

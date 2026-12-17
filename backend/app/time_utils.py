@@ -11,8 +11,8 @@ def ensure_utc(dt: datetime) -> datetime: ...
 @overload
 def ensure_utc(dt: None) -> None: ...
 def ensure_utc(dt: datetime | None) -> datetime | None:
-    """Return dt as an aware UTC datetime. Naive values are taken to be UTC already
-    (SQLite gives them back without a timezone); aware values are converted."""
+    """Return dt as an aware UTC datetime. Naive values are taken to be UTC already;
+    aware values are converted."""
     if dt is None:
         return None
     if dt.tzinfo is None:

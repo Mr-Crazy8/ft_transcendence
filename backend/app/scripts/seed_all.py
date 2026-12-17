@@ -3,6 +3,7 @@
 
 Populates:
   - USERS (diverse profiles across engineering, product, datascience, business)
+  - friendships (accepted connections and pending requests)
   - POSTS, COMMENTS, POST_LIKES
   - conversations, conversation_participants, messages
   - notifications (mix of read and unread)
@@ -36,6 +37,7 @@ from sqlalchemy import func, or_, select  # noqa: E402
 from databases import session as SessionDB  # noqa: E402
 from modules.auth.functions import hash_pass  # noqa: E402
 from modules.auth.models import User  # noqa: E402
+from modules.friends.models import Friendships  # noqa: E402
 from modules.chat.models import (  # noqa: E402
     Conversation,
     ConversationParticipant,
@@ -64,21 +66,29 @@ def parse_int(value: str | None, default: int) -> int:
 
 def seed_users(db, default_password: str) -> dict[str, User]:
     specs = [
-        ("alice", "alice@test.com", "engineering", 18),
-        ("bob", "bob@test.com", "product", 16),
-        ("claire", "claire@verity.dev", "datascience", 15),
-        ("david", "david@verity.dev", "engineering", 14),
-        ("elena", "elena@verity.dev", "business", 12),
-        ("farid", "farid@verity.dev", "engineering", 10),
-        ("grace", "grace@verity.dev", "product", 8),
-        ("hassan", "hassan@verity.dev", "datascience", 6),
+        ("alice", "alice@test.com", "engineering", 18, "Staff backend engineer focused on distributed systems, Postgres internals, and high-throughput APIs."),
+        ("bob", "bob@test.com", "product", 16, "Product manager building B2B developer tools and onboarding workflows."),
+        ("claire", "claire@verity.dev", "datascience", 15, "Applied ML scientist working on ranking, experimentation, and model calibration."),
+        ("david", "david@verity.dev", "engineering", 14, "Database and infrastructure engineer obsessed with query plans and zero-downtime migrations."),
+        ("elena", "elena@verity.dev", "business", 12, "Strategy & operations lead helping technical teams align roadmaps with measurable business outcomes."),
+        ("farid", "farid@verity.dev", "engineering", 10, "Backend & systems engineer writing Python, Go, and resilient async services."),
+        ("grace", "grace@verity.dev", "product", 8, "Product lead specializing in user discovery, activation, and low-latency UX."),
+        ("hassan", "hassan@verity.dev", "datascience", 6, "Data scientist focused on causal inference, A/B testing, and time-series forecasting."),
+        ("ines", "ines@verity.dev", "engineering", 11, "Frontend architect building accessible design systems and real-time collaborative apps."),
+        ("julian", "julian@verity.dev", "product", 9, "Growth PM experimenting with pricing, retention loops, and self-serve enterprise funnels."),
+        ("karim", "karim@verity.dev", "datascience", 7, "MLOps engineer automating feature stores, evaluation pipelines, and LLM observability."),
+        ("leila", "leila@verity.dev", "business", 13, "Finance & GTM strategist partnering with engineering and product on unit economics."),
+        ("marcus", "marcus@verity.dev", "engineering", 5, "Security engineer focused on authentication, OAuth flows, and threat modeling."),
+        ("nadia", "nadia@verity.dev", "datascience", 4, "NLP researcher working on retrieval-augmented generation and structured evaluation."),
+        ("omar", "omar@verity.dev", "product", 3, "Platform PM bridging internal developer experience with customer-facing APIs."),
+        ("sofia", "sofia@verity.dev", "business", 2, "Customer success & partnerships lead translating enterprise feedback into product priorities."),
     ]
 
     users_by_name: dict[str, User] = {}
     newly_created: set[str] = set()
     created = 0
 
-    for username, email, expertise, days_old in specs:
+    for username, email, expertise, days_old, bio in specs:
         existing = db.scalars(
             select(User).where(or_(User.email == email, User.username == username))
         ).first()
@@ -90,6 +100,8 @@ def seed_users(db, default_password: str) -> dict[str, User]:
                 continue
             if not existing.expertise:
                 existing.expertise = expertise
+            if not existing.bio:
+                existing.bio = bio
             users_by_name[username] = existing
             continue
 
@@ -98,6 +110,7 @@ def seed_users(db, default_password: str) -> dict[str, User]:
             email=email,
             password=hash_pass(default_password),
             expertise=expertise,
+            bio=bio,
             created_at=ago_utc(days=days_old),
         )
         db.add(new_user)
@@ -106,7 +119,7 @@ def seed_users(db, default_password: str) -> dict[str, User]:
         newly_created.add(username)
         created += 1
 
-    for username, email, expertise, _ in specs:
+    for username, email, expertise, _, _ in specs:
         person = users_by_name.get(username)
         if person is None:
             continue
@@ -251,6 +264,22 @@ def seed_posts(db, users: dict[str, User]) -> None:
         ("david", 16, "Connection pooling with PgBouncer or SQLAlchemy's QueuePool—know your limits before scaling workers.", ["farid"], []),
         ("elena", 12, "Peer feedback tip: be specific about what worked and give one concrete suggestion for what to try next.", ["bob", "alice"], []),
         ("grace", 4, "Happy to review PM portfolios or case decks this weekend—drop me a message if you want a second pair of eyes!", ["bob", "elena", "alice"], []),
+        ("ines", 150, "Accessibility isn't a polish pass at the end. Keyboard navigation and focus management are much easier when baked into components from day one.", ["alice", "grace", "omar"], [("grace", 145, "Plus semantic HTML solves half of screen-reader issues for free.")]),
+        ("julian", 140, "When testing pricing tiers, watch upgrade friction more closely than initial conversion—bad packaging shows up in churn 60 days later.", ["bob", "elena", "leila"], [("leila", 134, "Net dollar retention tells the real story.")]),
+        ("karim", 130, "Tracking prompt versions alongside model weights and eval datasets finally made our RAG debugging reproducible.", ["claire", "nadia", "alice"], [("nadia", 125, "Eval drift without dataset versioning is impossible to diagnose.")]),
+        ("leila", 118, "Gross margin conversations with engineering work best when framed around unit cost per active workflow, not raw cloud bills.", ["elena", "alice", "omar"], []),
+        ("marcus", 108, "Never trust client-side state for authorization—every sensitive mutation needs an explicit ownership or role check on the server.", ["alice", "david", "farid"], [("david", 102, "And pair it with database constraints where uniqueness matters.")]),
+        ("nadia", 92, "Chunking strategy matters more than people think in RAG. Preserving section headings cut our retrieval misses by a third.", ["claire", "karim", "hassan"], [("karim", 86, "Parent-document retrieval with small child chunks is a great pattern too.")]),
+        ("omar", 76, "Great internal developer platforms treat error messages as UI: tell the caller what failed, why, and how to fix it.", ["alice", "ines", "bob"], [("alice", 72, "Actionable 4xx responses save so much back-and-forth.")]),
+        ("sofia", 64, "Listening to 5 churned customer calls teaches you more about product-market fit gaps than 50 survey responses.", ["bob", "grace", "elena", "julian"], [("bob", 59, "100%—the follow-up 'why' is where the real insight lives.")]),
+        ("ines", 52, "Optimistic UI updates feel snappy, but always design the rollback state before shipping.", ["alice", "farid", "omar"], []),
+        ("karim", 44, "Shadow-deploying a new ranking model for 48 hours catches latency spikes and schema mismatches before users ever see it.", ["claire", "hassan", "david"], [("hassan", 40, "Shadow traffic + automated distribution checks are gold.")]),
+        ("marcus", 36, "Short-lived access tokens + rotating refresh tokens with reuse detection is still one of the cleanest session architectures.", ["alice", "farid", "ines"], []),
+        ("nadia", 26, "Human-in-the-loop grading rubrics should define failure modes explicitly; vague 1-5 scales create noisy labels.", ["claire", "karim", "elena"], []),
+        ("julian", 18, "Self-serve onboarding works best when the empty state is already populated with a realistic example.", ["grace", "bob", "sofia"], [("sofia", 14, "Customers immediately see the value instead of staring at a blank screen.")]),
+        ("leila", 10, "Forecasting hiring capacity alongside product milestones prevents 'surprise' bottlenecks in Q3.", ["elena", "omar", "bob"], []),
+        ("omar", 6, "API versioning tip: additive changes are cheap; breaking changes are expensive. Design payloads with room to grow.", ["alice", "david", "marcus"], [("marcus", 3, "And deprecate with clear Sunset headers and migration guides.")]),
+        ("sofia", 2, "Hosting a virtual roundtable next week on transitioning from IC to team lead—let me know if you'd like to join!", ["elena", "grace", "alice", "bob"], []),
     ]
 
     for author, hours_ago, content, likes, comments in extra_posts:
@@ -421,6 +450,61 @@ def seed_chats(db, users: dict[str, User]) -> None:
                 ("claire", 110, True, "Yes! The A/B testing questions were surprisingly realistic."),
             ],
         ),
+        (
+            "alice",
+            "ines",
+            [
+                ("ines", 210, True, "Hey Alice, we're refactoring the notification drawer to support RTL cleanly."),
+                ("alice", 195, True, "Nice! Using logical properties like ms-/me- and text-start makes a huge difference."),
+                ("ines", 180, True, "Definitely, and keeping error strings centralized in i18n."),
+                ("alice", 30, False, "Ping me when the PR is up and I'll test it in Arabic and French."),
+            ],
+        ),
+        (
+            "bob",
+            "julian",
+            [
+                ("julian", 150, True, "Bob, how did you measure activation after trimming the onboarding form?"),
+                ("bob", 140, True, "Tracked time-to-first-post within 24h of signup—jumped from 41% to 55%."),
+                ("julian", 20, False, "That's a huge lift. Mind if I borrow that metric definition?"),
+            ],
+        ),
+        (
+            "claire",
+            "nadia",
+            [
+                ("nadia", 260, True, "Have you benchmarked hybrid BM25 + dense retrieval on technical docs?"),
+                ("claire", 245, True, "Yes! Reciprocal rank fusion beat pure embeddings on exact API symbol queries."),
+                ("nadia", 50, False, "Makes total sense—exact keyword matching still matters for identifiers."),
+            ],
+        ),
+        (
+            "david",
+            "marcus",
+            [
+                ("marcus", 310, True, "Quick question on your Postgres setup—are you enforcing row-level checks in the app or DB?"),
+                ("david", 295, True, "In the service layer with explicit user_id scoping, plus unique partial indexes for invariants."),
+                ("marcus", 280, True, "Clean and easy to audit."),
+            ],
+        ),
+        (
+            "farid",
+            "omar",
+            [
+                ("omar", 95, True, "Farid, we're designing rate-limit headers for the public API."),
+                ("farid", 85, True, "Definitely return Retry-After on 429s and document the burst window clearly."),
+                ("omar", 10, False, "Added to the spec—thanks!"),
+            ],
+        ),
+        (
+            "elena",
+            "sofia",
+            [
+                ("sofia", 160, True, "Elena, loved your post on quantifying impact for internal tools."),
+                ("elena", 145, True, "Thanks Sofia! Enterprise teams ask about that all the time."),
+                ("sofia", 12, False, "Would love to co-host a short Q&A on it next week."),
+            ],
+        ),
     ]
 
     convs_touched = 0
@@ -476,6 +560,69 @@ def seed_chats(db, users: dict[str, User]) -> None:
 
     db.commit()
     print(f"[chat] conversations={convs_touched} messages_created={msgs_created}")
+
+
+def seed_friendships(db, users: dict[str, User]) -> None:
+    specs = [
+        ("alice", "bob", "accepted", 14),
+        ("alice", "claire", "accepted", 12),
+        ("alice", "david", "accepted", 11),
+        ("alice", "ines", "accepted", 9),
+        ("alice", "marcus", "accepted", 7),
+        ("farid", "alice", "pending", 2),
+        ("grace", "alice", "pending", 1),
+        ("bob", "elena", "accepted", 10),
+        ("bob", "grace", "accepted", 8),
+        ("bob", "julian", "accepted", 6),
+        ("hassan", "bob", "pending", 2),
+        ("claire", "hassan", "accepted", 9),
+        ("claire", "karim", "accepted", 7),
+        ("claire", "nadia", "accepted", 5),
+        ("david", "farid", "accepted", 8),
+        ("david", "marcus", "accepted", 6),
+        ("elena", "leila", "accepted", 9),
+        ("elena", "sofia", "accepted", 4),
+        ("ines", "omar", "accepted", 5),
+        ("karim", "nadia", "accepted", 3),
+        ("julian", "sofia", "pending", 1),
+        ("omar", "farid", "accepted", 4),
+    ]
+
+    verified_user_ids = {u.id for u in users.values() if is_user_verified(u)}
+    created = 0
+
+    for req_name, rec_name, status, days_ago in specs:
+        req = users.get(req_name)
+        rec = users.get(rec_name)
+        if req is None or rec is None:
+            continue
+        if req.id not in verified_user_ids or rec.id not in verified_user_ids:
+            continue
+
+        low_id, high_id = sorted((req.id, rec.id))
+        existing = db.scalars(
+            select(Friendships).where(
+                func.least(Friendships.requester_id, Friendships.receiver_id) == low_id,
+                func.greatest(Friendships.requester_id, Friendships.receiver_id) == high_id,
+            )
+        ).first()
+        if existing is not None:
+            continue
+
+        ts = ago_utc(days=days_ago)
+        db.add(
+            Friendships(
+                requester_id=req.id,
+                receiver_id=rec.id,
+                status=status,
+                created_at=ts,
+                updated_at=ts,
+            )
+        )
+        created += 1
+
+    db.commit()
+    print(f"[friendships] created={created}")
 
 
 def seed_notifications(db, users: dict[str, User], notifs_per_user: int) -> None:
@@ -592,6 +739,7 @@ def main() -> int:
     db = SessionDB()
     try:
         users = seed_users(db, password)
+        seed_friendships(db, users)
         seed_posts(db, users)
         seed_chats(db, users)
         seed_notifications(db, users, notifs_per_user)

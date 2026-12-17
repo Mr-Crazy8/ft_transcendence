@@ -16,7 +16,7 @@ export default function ArticlBlocks({ block }: ArticlBlocksProps) {
 
     if (block.type === 'heading') {
         return (
-            <h2 className="font-[Newsreader, Georgia, serif] pt-4 text-xl sm:text-[26px] font-normal tracking-tight text-text-primary break-words [overflow-wrap:anywhere]">
+            <h2 className="font-[Newsreader,Georgia,serif] pt-4 text-xl sm:text-[26px] font-normal tracking-tight text-text-primary break-words [overflow-wrap:anywhere]">
                 {renderInlineMarkdown(block.text)}
             </h2>
         )
