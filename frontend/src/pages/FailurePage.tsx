@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useAuthReady } from '../api/api'
 import Footer from '../components/footer'
 import LanguageToggle from '../components/ui/LanguageToggle'
 import { useInterviewCooldown } from '../hooks/useInterviewCooldown'
@@ -14,10 +15,12 @@ export default function FailurePage() {
     const { t } = useI18n()
     const navigate = useNavigate()
     const location = useLocation()
+    const ready = useAuthReady()
     const state = (location.state ?? {}) as FailureState
 
     const {
         user,
+        isFailed,
         isLocked,
         hasActiveTimer,
         parts,
@@ -29,6 +32,11 @@ export default function FailurePage() {
         overrideRetryAfter: state.retryAfter,
         overrideFailCount: state.failCount,
     })
+
+    if (!ready) return null
+    if (!user) return <Navigate to="/login" replace />
+    if (user.interview_passed) return <Navigate to="/feed" replace />
+    if (!isFailed) return <Navigate to="/interview" replace />
 
     const defaultTips = [
         t('Walk through your reasoning step by step instead of jumping straight to the final answer.'),

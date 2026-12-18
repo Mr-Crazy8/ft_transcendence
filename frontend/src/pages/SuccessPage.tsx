@@ -1,12 +1,24 @@
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../api/api'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAuth, useAuthReady } from '../api/api'
 import { expertiseLabel } from '../api/functions'
 import { useI18n } from '../i18n'
 
 export default function SuccessPage() {
     const { t } = useI18n()
     const navigate = useNavigate()
+    const ready = useAuthReady()
     const user = useAuth()
+
+    if (!ready) return null
+    if (!user) return <Navigate to="/login" replace />
+    if (!user.interview_passed) {
+        return (
+            <Navigate
+                to={user.interview_status === 'failed' ? '/interview/failed' : '/interview'}
+                replace
+            />
+        )
+    }
 
     const unlockedPerks = [
         t('Publish posts, share insights, and contribute to discussions in your field.'),
@@ -58,9 +70,9 @@ export default function SuccessPage() {
                         <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-brand/10 text-brand border border-brand/25">
                             {t('Full Access Unlocked')}
                         </span>
-                        {user?.expertise && (
+                        {user.expertise && (
                             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-bg-elevated text-text-light border border-border-subtle">
-                                {expertiseLabel(user.expertise)}
+                                {t(expertiseLabel(user.expertise))}
                             </span>
                         )}
                     </div>
