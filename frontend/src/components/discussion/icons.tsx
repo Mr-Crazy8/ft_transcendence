@@ -1,4 +1,3 @@
-// Inline SVG icons copied from the code.html design reference.
 
 type IconProps = { className?: string }
 

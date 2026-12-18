@@ -34,7 +34,6 @@ export default function CreatePostEditor({
 
   return (
     <div>
-      {/* Title Canvas */}
       <div className="mb-2">
         <label htmlFor="post-title" className="sr-only">
           {t("Post title")}
@@ -62,10 +61,8 @@ export default function CreatePostEditor({
         />
       </div>
 
-      {/* Inline Toolbar */}
       {toolbar}
 
-      {/* Body Canvas */}
       <div
         onClick={(e) => {
           if (e.target === e.currentTarget) {

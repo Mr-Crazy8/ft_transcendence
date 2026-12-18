@@ -1,4 +1,3 @@
-// Types + pure helpers for the nested discussion components.
 import { formatDate } from '../../api/datetime'
 import { translate } from '../../i18n'
 
@@ -14,15 +13,14 @@ export type Author = {
 export type CommentNode = {
     id: number
     content: string
-    created_at: string // ISO date
+    created_at: string 
     edited_at?: string | null
     author: Author
     like_count: number
     liked_by_me: boolean
-    replies: CommentNode[] // recursive
+    replies: CommentNode[] 
 }
 
-/** A comment as it comes from GET /posts/{id}/comments (flat, with parent_id). */
 export type FlatComment = Omit<CommentNode, 'replies'> & { parent_id: number | null }
 
 export type CommentSort = 'insightful' | 'newest' | 'oldest'
@@ -33,18 +31,15 @@ export const SORT_LABELS: Record<CommentSort, string> = {
     oldest: 'Oldest',
 }
 
-/** Shared keyboard-focus ring for every interactive element. */
 export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
 
-// ─── time ────────────────────────────────────────────────────────────────────
 
-/** FastAPI can send datetimes without a timezone; treat those as UTC. */
+
 function parseIso(iso: string): Date {
     const hasTimezone = /Z$|[+-]\d{2}:?\d{2}$/.test(iso)
     return new Date(hasTimezone ? iso : `${iso}Z`)
 }
 
-/** "just now", "45m ago", "3h ago", "2d ago", then "Dec 5". */
 export function timeAgo(iso: string, now: number = Date.now()): string {
     const date = parseIso(iso)
     const seconds = Math.max(0, Math.floor((now - date.getTime()) / 1000))
@@ -58,7 +53,6 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
     return formatDate(iso)
 }
 
-// ─── authors ─────────────────────────────────────────────────────────────────
 
 export function initialsOf(author: Pick<Author, 'username' | 'initials'>): string {
     if (author.initials) return author.initials
@@ -67,13 +61,7 @@ export function initialsOf(author: Pick<Author, 'username' | 'initials'>): strin
     return author.username.slice(0, 2).toUpperCase() || '?'
 }
 
-// ─── tree building ───────────────────────────────────────────────────────────
 
-/**
- * Turns a flat list with parent_id into a CommentNode[] tree.
- * Orphans (parent missing or deleted) become top-level comments.
- * Replies keep the order of the input list (the API sends oldest first).
- */
 export function buildTree(flat: FlatComment[]): CommentNode[] {
     const byId = new Map<number, CommentNode>()
     const roots: CommentNode[] = []
@@ -94,7 +82,6 @@ export function buildTree(flat: FlatComment[]): CommentNode[] {
     return roots
 }
 
-/** Sorts top-level comments only; replies stay in conversation (oldest-first) order. */
 export function sortComments(comments: CommentNode[], sort: CommentSort): CommentNode[] {
     const time = (c: CommentNode) => parseIso(c.created_at).getTime()
     const copy = [...comments]
@@ -113,7 +100,6 @@ export function sortComments(comments: CommentNode[], sort: CommentSort): Commen
     }
 }
 
-// ─── immutable tree updates (for the page that owns the state) ───────────────
 
 export function countComments(comments: CommentNode[]): number {
     return comments.reduce((sum, c) => sum + 1 + countComments(c.replies), 0)
@@ -132,13 +118,11 @@ export function updateComment(
     })
 }
 
-/** Adds a comment at the top level (parentId null) or under its parent. */
 export function insertComment(comments: CommentNode[], parentId: number | null, node: CommentNode): CommentNode[] {
     if (parentId === null) return [...comments, node]
     return updateComment(comments, parentId, (p) => ({ ...p, replies: [...p.replies, node] }))
 }
 
-/** Removes a comment and its whole subtree (the backend cascades the same way). */
 export function removeComment(comments: CommentNode[], id: number): CommentNode[] {
     return comments
         .filter((c) => c.id !== id)

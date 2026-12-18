@@ -2,9 +2,6 @@ import type { MessageResponse } from "../../types/api"
 import { formatTime } from "../../api/datetime"
 import { useI18n } from "../../i18n"
 
-
-// A message as the chat page keeps it: server messages have no status;
-// optimistic ones (sent by this tab, not yet confirmed) carry one.
 export type ChatMessage = MessageResponse & {
     client_id?: string | null
     status?: 'sending' | 'failed'

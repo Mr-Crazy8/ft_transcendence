@@ -7,15 +7,10 @@ import { toast } from '../ui/ToastProvider'
 
 type PostOwnerControlsProps = {
     postId: number
-    /** Called after the server confirmed the delete. */
     onDeleted?: (postId: number) => void
     size?: 'sm' | 'md'
 }
 
-// Edit / Delete for the post's author. Rendered by PostCard (feed, explore,
-// profile, search) and by the post detail page, so every surface has the
-// same controls. Hidden in read-only mode (failed interview), matching the
-// backend's require_not_failed on PATCH/DELETE /posts/{id}.
 export default function PostOwnerControls({ postId, onDeleted, size = 'sm' }: PostOwnerControlsProps) {
     const { t } = useI18n()
     const location = useLocation()

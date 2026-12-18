@@ -47,13 +47,6 @@ class SessionOut(BaseModel):
     questions: list[QuestionOut] = Field(default_factory=list)
     model_config = ConfigDict(from_attributes=True)
 
-    # Interview ID
-    # Owner’s user ID
-    # Selected field, such as "Python"
-    # "in_progress" or "passed"
-    # When the interview started
-    # Defaults to None while the interview is open
-    # Questions in display order
 class SessionResultOut(BaseModel):
     message: str
     session_status: str

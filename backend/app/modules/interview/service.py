@@ -31,9 +31,8 @@ def save_session_questions(
     db: Session, user_id: int, field: str, question_text: str
 ) -> InterviewSession:
     try:
-        # One start at a time per user, and the rules are checked again under the lock.
+        
         assert_can_retake(_locked_user(db, user_id))
-        # close any previously open sessions so a user only has one active interview at a time
         (
             db.query(InterviewSession)
             .filter(
@@ -45,7 +44,6 @@ def save_session_questions(
                 synchronize_session=False,
             )
         )
-        # create the interview
         interview = InterviewSession(user_id=user_id, field=field, status="in_progress")
         db.add(interview)
         db.flush()
@@ -162,7 +160,7 @@ def submit_answer(
         if interview.status != "in_progress":
             raise HTTPException(status_code=400, detail="Interview session is already closed")
 
-        # An interview opened before a failure must not be a way around the cooldown.
+
         db_user = db.get(User, user_id, populate_existing=True)
         if db_user is not None:
             assert_can_retake(db_user)
@@ -209,7 +207,6 @@ def submit_answer(
         except HTTPException:
             message = "Your answers are saved. The AI grade is unavailable."
     if passed is True:
-        # Another interview may have failed while this one was being graded.
         try:
             assert_can_retake(_locked_user(db, user_id))
         except HTTPException:

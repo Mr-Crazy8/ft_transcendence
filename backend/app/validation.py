@@ -1,9 +1,9 @@
 from typing import Annotated
 from fastapi import Path
 
-# PostgreSQL 32-bit signed INTEGER upper bound (primary keys / foreign keys)
+
 MAX_INT32 = 2_147_483_647
-# Upper bounds for SQL OFFSET / page queries to prevent BIGINT overflow & huge scans
+
 MAX_OFFSET = 1_000_000
 MAX_PAGE = 100_000
 

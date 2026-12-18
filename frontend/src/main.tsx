@@ -7,8 +7,7 @@ import { ThemeProvider } from './theme-provider'
 import { ToastProvider } from './components/ui/ToastProvider'
 import {bootstrapAuth} from './api/api'
 
-// Fire the session restore, but do not block the first paint on it: a slow or
-// stalled /auth/refresh used to freeze the app on a blank screen.
+
 void bootstrapAuth()
 
 createRoot(document.getElementById('root')!).render(

@@ -10,15 +10,11 @@ from modules.auth.models import User
 
 class Conversation(Base):
     __tablename__ = "conversations"
-    # One conversation per pair of users, enforced by the database: the pair is stored
-    # as (smaller id, larger id) so (a, b) and (b, a) hit the same unique key.
     __table_args__ = (
         UniqueConstraint("user_low_id", "user_high_id", name="uq_conversations_user_pair"),
         CheckConstraint("user_low_id < user_high_id", name="ck_conversations_user_pair_order"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    # NULL only for legacy rows whose pair could not be backfilled (e.g. a participant was
-    # deleted); SET NULL keeps the other user's history when an account is deleted.
     user_low_id: Mapped[int | None] = mapped_column(ForeignKey("USERS.id", ondelete="SET NULL"), nullable=True)
     user_high_id: Mapped[int | None] = mapped_column(ForeignKey("USERS.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -53,9 +49,6 @@ class Message(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
     sender_id: Mapped[int] = mapped_column(ForeignKey("USERS.id", ondelete="CASCADE"))
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    # LEGACY: one boolean cannot say *who* read the message. Read state now
-    # lives in MessageRead (one row per reader). The column is kept only so old
-    # rows / the seed script keep working; nothing reads it any more.
     is_read: Mapped[bool] = mapped_column(Boolean,  default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")

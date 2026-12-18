@@ -2,8 +2,6 @@ from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 from validation import MAX_INT32, reject_nul_bytes
 
-# Same bound is enforced by the REST schema and by the socket handler
-# (socket_handlers.send_message validates through MessageCreate).
 MESSAGE_MAX_LENGTH = 4000
 
 

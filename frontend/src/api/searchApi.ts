@@ -9,7 +9,6 @@ import type {
 export const MAX_SEARCH_QUERY_LENGTH = 100
 
 export function sanitizeSearchQuery(raw: string): string {
-    // eslint-disable-next-line no-control-regex
     return raw.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 

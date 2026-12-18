@@ -16,7 +16,6 @@ export default function Signin()
                 </div>
 
                 <a
-                //   href="http://localhost:8000/auth/google/login"
                   href="/auth/google/login"
 
                   className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-gray-800 font-medium text-sm py-3 px-4 rounded-lg transition-colors"

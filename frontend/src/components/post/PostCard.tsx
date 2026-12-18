@@ -8,15 +8,6 @@ import { renderInlineMarkdown } from './renderInlineMarkdown'
 import { useI18n } from '../../i18n'
 import VerifiedBadge from '../ui/VerifiedBadge'
 
-// The ONE post card. Used by the feed, explore, search and profile pages.
-// (components/posts/PostCard.tsx is gone.)
-//
-//  - variant 'feed'    : header + title + excerpt + like/comment bar
-//  - variant 'explore' : compact editorial row
-//  - variant 'profile' : like 'feed' but shows the full body instead of the excerpt
-//
-// Pass isOwner when the signed-in user wrote the post: Edit / Delete then show
-// on every variant. onDeleted lets the page drop the card from its list.
 type PostCardProps = {
     post: Post
     variant: 'feed' | 'explore' | 'profile'

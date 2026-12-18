@@ -76,8 +76,7 @@ class User(Base):
     )
 
 
-# In SQLAlchemy, CASCADE means that when a record in one table is deleted, the related records in another table are automatically deleted too.
-# ondelete="CASCADE" — deleting a user removes their pending reset; otherwise the FK blocks the delete.
+
 class ResetPassword(Base):
     __tablename__ = "Reset_Pass"
     id: Mapped[int] = mapped_column(primary_key=True)

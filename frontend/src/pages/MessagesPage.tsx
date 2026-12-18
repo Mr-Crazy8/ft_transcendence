@@ -15,14 +15,12 @@ import { useAuth } from '../api/api'
 import { useI18n } from '../i18n'
 import { devError } from '../utils/devLog'
 
-// What the server pushes on `message:new` and returns in the send ack.
 type ServerMessage = MessageResponse & { client_id?: string | null; sender_username?: string | null }
 
 type SendAck =
     | { ok: true; message: ServerMessage }
     | { ok: false; code?: string; detail?: string }
 
-// Inbox page size (the server allows up to 100 per request).
 const CONVERSATIONS_PAGE_SIZE = 30
 const MAX_CONVERSATIONS_PAGE = 100
 
@@ -30,7 +28,6 @@ function byRecentActivity(a: ConversationResponse, b: ConversationResponse): num
     return Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id
 }
 
-// Insert or replace one conversation, keeping the server's order (newest activity first).
 function upsertConversation(prev: ConversationResponse[], conv: ConversationResponse): ConversationResponse[] {
     return [conv, ...prev.filter((c) => c.id !== conv.id)].sort(byRecentActivity)
 }
@@ -43,8 +40,7 @@ function newClientId(): string {
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-// Put a server-confirmed message into the list: replace the optimistic copy
-// (matched by client_id) or append it, never duplicate it.
+
 function upsertServerMessage(prev: ChatMessage[], msg: ServerMessage): ChatMessage[] {
     const confirmed: ChatMessage = { ...msg, status: undefined, error: undefined }
     if (msg.client_id) {
@@ -60,8 +56,7 @@ function upsertServerMessage(prev: ChatMessage[], msg: ServerMessage): ChatMessa
     return [...prev, confirmed]
 }
 
-// Put loaded history into the list without losing what it does not know about yet:
-// unsent / failed bubbles, and messages that arrived live while it was loading.
+
 function mergeHistory(prev: ChatMessage[], history: MessageResponse[], conversationId: number): ChatMessage[] {
     const known = new Set(history.map((m) => m.id))
     const newest = Math.max(0, ...known)
@@ -94,22 +89,16 @@ export default function MessagesPage() {
     const conversationsRef = useRef<ConversationResponse[]>([])
     const [hasMoreConversations, setHasMoreConversations] = useState(false)
     const [loadingMoreConversations, setLoadingMoreConversations] = useState(false)
-    // How many times the inbox has loaded: 0 = not yet. Each load re-checks the open conversation.
     const [inboxLoads, setInboxLoads] = useState(0)
-    // Inbox loads can overlap: number them so an older reply never replaces a newer one.
     const inboxRequest = useRef(0)
     const inboxApplied = useRef(0)
-    // Current selection, for callbacks that finish after it may have changed.
     const selectionRef = useRef({ url: urlConversationId, selected: selectedConversationId })
-    // Conversation ids already fetched one by one (or being fetched), so a 403/404 is not retried in a loop.
     const requestedConversationIds = useRef<Set<number>>(new Set())
     const isFailed = user?.interview_status === 'failed'
-    // Typing indicator: what we send, and who else is typing in the open conversation.
     const typingEmitter = useTypingEmitter(isFailed ? null : selectedConversationId)
     const typingUserIds = useTypingUsers(selectedConversationId, currentUserId)
 
-    // (Re)load the top of the inbox. Keeps as many rows as are already shown (up to the
-    // server's max page) so a refresh does not collapse pages the user has loaded.
+
     const loadConversations = useCallback(() => {
         const wanted = Math.min(
             MAX_CONVERSATIONS_PAGE,
@@ -121,7 +110,6 @@ export default function MessagesPage() {
             .then((page) => {
                 if (request < inboxApplied.current) return
                 inboxApplied.current = request
-                // Keep the open conversation even if it is older than this page.
                 setConversations((prev) => {
                     const open = prev.find((c) => c.id === joinedConversationId.current)
                     return open && !page.some((c) => c.id === open.id) ? [...page, open] : page
@@ -147,8 +135,7 @@ export default function MessagesPage() {
             .finally(() => setLoadingMoreConversations(false))
     }, [])
 
-    // Fetch one conversation that is not in the loaded pages (new chat, old chat
-    // opened by URL) instead of reloading the whole inbox.
+
     const ensureConversation = useCallback((conversationId: number) => {
         if (conversationsRef.current.some((c) => c.id === conversationId)) return
         if (requestedConversationIds.current.has(conversationId)) return
@@ -157,8 +144,6 @@ export default function MessagesPage() {
             .fetchConversation(conversationId)
             .then((conv) => setConversations((prev) => upsertConversation(prev, conv)))
             .catch((err) => {
-                // Unknown conversation, or not ours: go back to "Select a conversation",
-                // but only if it is the open one (socket events also look up others).
                 const { url, selected } = selectionRef.current
                 const missing = err instanceof ApiError && (err.status === 403 || err.status === 404)
                 if (missing && selected === conversationId) {
@@ -182,8 +167,6 @@ export default function MessagesPage() {
         loadConversations()
     }, [currentUserId, loadConversations])
 
-    // Live updates. message:new is delivered to every participant (not only to
-    // the open conversation), so the matching row is patched in place here.
     useEffect(() => {
         if (currentUserId === null) return
         socketManager.connect()
@@ -196,7 +179,6 @@ export default function MessagesPage() {
             if (isOpen) {
                 setMessages((prev) => upsertServerMessage(prev, msg))
                 if (!fromMe) {
-                    // Persist the read receipt so it survives a reload.
                     socketManager.emit('message:read', {
                         conversation_id: msg.conversation_id,
                         last_message_id: msg.id,
@@ -205,8 +187,6 @@ export default function MessagesPage() {
             }
 
             if (!conversationsRef.current.some((c) => c.id === msg.conversation_id)) {
-                // A conversation that is not on the loaded pages: fetch just that one
-                // (its last message and unread count already include this message).
                 ensureConversation(msg.conversation_id)
                 return
             }
@@ -220,7 +200,6 @@ export default function MessagesPage() {
                     updated_at: msg.created_at ?? current.updated_at,
                     unread_count: isOpen || fromMe ? current.unread_count : current.unread_count + 1,
                 }
-                // Most recent conversation first, like the server orders them.
                 return [updated, ...prev.slice(0, index), ...prev.slice(index + 1)]
             })
         }
@@ -239,13 +218,10 @@ export default function MessagesPage() {
 
         const handleConnect = () => {
             setConnected(true)
-            // Also when no chat is joined: the first inbox load may have failed.
             loadConversations()
             const openId = joinedConversationId.current
             if (openId === null) return
             socketManager.emit('conversation:join', { conversation_id: openId })
-            // Catch up on anything that arrived while the connection was down,
-            // keeping our own unsent / failed bubbles.
             chatApi
                 .fetchMessages(openId)
                 .then((history) => {
@@ -260,7 +236,6 @@ export default function MessagesPage() {
         const handleMessageError = (payload: MessageErrorPayload) => {
             const detail = payload?.detail || t('Message could not be sent.')
             if (payload?.client_id) {
-                // The ack handler marks that bubble as failed; nothing else to do.
                 return
             }
             setSendError(detail)
@@ -282,13 +257,11 @@ export default function MessagesPage() {
         }
     }, [currentUserId, t, loadConversations, ensureConversation])
 
-    // A conversation selected by URL (?conversation=ID) may be older than the loaded pages.
     useEffect(() => {
         if (inboxLoads === 0 || selectedConversationId === null) return
         ensureConversation(selectedConversationId)
     }, [inboxLoads, selectedConversationId, ensureConversation])
 
-    // Wait until the conversation is known to be ours before joining it and loading messages.
     const isKnownConversation = conversations.some((c) => c.id === selectedConversationId)
 
     useEffect(() => {
@@ -299,9 +272,7 @@ export default function MessagesPage() {
         chatApi
             .fetchMessages(selectedConversationId)
             .then((history) => {
-                // Another conversation was opened meanwhile: this reply is not for it.
                 if (cancelled) return
-                // GET .../messages also writes the read receipts server-side.
                 setMessages((prev) => mergeHistory(prev, history, selectedConversationId))
                 setConversations((prev) =>
                     prev.map((c) => (c.id === selectedConversationId ? { ...c, unread_count: 0 } : c))
@@ -323,9 +294,6 @@ export default function MessagesPage() {
         if (el) el.scrollTop = el.scrollHeight
     }, [messages.length, selectedConversationId])
 
-    // Optimistic send with a server ack. The bubble shows "Sending..." until the
-    // server confirms; on no ack / offline / rejection it turns into a failed
-    // bubble with Retry and Delete, so nothing is ever lost silently.
     const deliver = useCallback(
         async (conversationId: number, content: string, clientId: string) => {
             const markFailed = (error: string) =>
@@ -381,8 +349,6 @@ export default function MessagesPage() {
         setMessages((prev) =>
             prev.map((m) => (m.client_id === msg.client_id ? { ...m, status: 'sending', error: undefined } : m))
         )
-        // Same client_id: if the first attempt actually reached the server, it
-        // answers with that message instead of storing a duplicate.
         void deliver(msg.conversation_id, msg.content, msg.client_id)
     }
 

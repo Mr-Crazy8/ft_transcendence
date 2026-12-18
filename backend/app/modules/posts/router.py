@@ -165,12 +165,11 @@ def edit_post(request: Request, background: BackgroundTasks, payload: PostConten
 
     post.content = new_content
     post.edited_at = datetime.now(timezone.utc)
-    # Response built before the commit: the post can be deleted right after it.
     try:
         db.flush()
         response = serialize_post(post)
         db.commit()
-    except StaleDataError as err:  # deleted since it was loaded
+    except StaleDataError as err: 
         db.rollback()
         raise HTTPException(status_code=404, detail="Post not found") from err
     notify_in_background(db, background, list(get_friend_ids(db, current_user.id)), f"{current_user.username} updated a post")
@@ -239,7 +238,7 @@ def list_comm(post_id: PositiveId, current_user: User | None = Depends(get_optio
             )
         ).all())
     for c in comments:
-        c.liked_by_me = c.id in liked_ids  # plain attribute read by CommentResponse
+        c.liked_by_me = c.id in liked_ids
     return [serialize_comment(c) for c in comments]
 
 
@@ -261,15 +260,12 @@ def creat_comm(request: Request, background: BackgroundTasks, payload: CommentCr
         content=payload.content,
     )
     db.add(comment)
-    # Response and audience built before the commit: the post can be deleted right after it.
     try:
         db.flush()
         response = serialize_comment(comment)
-        # Each person gets one notification: the parent comment's author, then the post's
-        # owner (only if they are someone else), then the author themselves.
         direct, post_owner, is_reply = _comment_audience(db, comment, current_user.id)
         db.commit()
-    except IntegrityError as err:  # the post or parent comment was deleted since it was loaded
+    except IntegrityError as err:
         db.rollback()
         raise HTTPException(status_code=404, detail="Post not found") from err
     if is_reply:
@@ -293,7 +289,6 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
     changed = payload.content != comment.content
     comment.content = payload.content
     comment.edited_at = datetime.now(timezone.utc)
-    # Response and audience built before the commit: the comment can be deleted right after it.
     try:
         db.flush()
         comment.liked_by_me = db.execute(
@@ -302,7 +297,7 @@ def edit_comm(request: Request, background: BackgroundTasks, post_id: PositiveId
         response = serialize_comment(comment)
         audience = _comment_audience(db, comment, current_user.id)
         db.commit()
-    except StaleDataError as err:  # deleted since it was loaded
+    except StaleDataError as err:
         db.rollback()
         raise HTTPException(status_code=404, detail="Comment not found") from err
     if changed:
@@ -318,7 +313,6 @@ def del_comm(request: Request, background: BackgroundTasks, post_id: PositiveId,
         raise HTTPException(status_code=404, detail="Comment not found")
     if comment.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can't delete this comment")
-    # Work out who to tell before the row is gone, save after the delete is committed.
     audience = _comment_audience(db, comment, current_user.id)
     db.delete(comment)
     db.commit()

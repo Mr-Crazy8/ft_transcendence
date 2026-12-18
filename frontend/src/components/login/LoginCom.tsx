@@ -19,7 +19,6 @@ export default function LoginCom() {
   const [twoFaCode, setTwoFaCode] = useState('')
   const navigate = useNavigate()
 
-  // Strip ?2fa=1 from the address bar after entering 2FA mode
   useEffect(() => {
     if (searchParams.has('2fa')) {
       const next = new URLSearchParams(searchParams)
@@ -40,7 +39,7 @@ export default function LoginCom() {
           ? '/feed'
           : '/interview'
       }
-    } catch { /* session still works; profile will fetch it */ }
+    } catch {  }
     navigate(nextPath)
   }
 

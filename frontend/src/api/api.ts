@@ -3,7 +3,7 @@ import { translate } from '../i18n'
 
 type RefreshResult = 'ok' | 'unauthorized' | 'retry_later'
 
-const REFRESH_LEAD_MS = 60_000 // refresh 1 minute before access token expires
+const REFRESH_LEAD_MS = 60_000
 
 let accessToken: string | null = null
 let accessTokenExpMs: number | null = null
@@ -124,8 +124,7 @@ export type AuthUser = {
 }
 const skipRefPaths = new Set<string>(['/auth/login', '/auth/2fa/login', '/auth/register', '/auth/refresh'])
 
-// The session lives in a module variable, so React needs a store to re-render
-// when it appears/disappears (otherwise pages never learn a user is logged in).
+
 let currentUser: AuthUser | null = null
 const authListeners = new Set<() => void>()
 
@@ -277,7 +276,7 @@ export async function logout(): Promise<void>
 		await api('/auth/logout', {method: 'POST'})
 	}	
 	catch {
-		// ignore logout network errors
+
 	}
 	setAccessToken(null)
 	setCurrentUser(null)

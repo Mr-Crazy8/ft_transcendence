@@ -59,7 +59,6 @@ export default function PostActions({ postId, likes, initialLiked, comments, onC
             })
             return
         }
-        // One toggle at a time: overlapping ones could finish in the wrong order.
         if (savingLike.current) return
         savingLike.current = true
         try {
@@ -67,7 +66,6 @@ export default function PostActions({ postId, likes, initialLiked, comments, onC
             setLiked(Boolean(res.liked))
             setLikeCount(Number(res.like_count))
         } catch {
-            // ignore network error
         } finally {
             savingLike.current = false
         }

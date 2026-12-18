@@ -8,7 +8,7 @@ import bcrypt
 MAX_PASSWORD_BYTES = 72
 RESET_CODE_MAX_ATTEMPTS = 10
 
-# this is a checker for codes
+
 def Checker(db: Session, email: str, code: str):
     bad = HTTPException(status_code=400, detail="Invalid")
     found = db.execute(select(User).where(User.email == email)).scalar_one_or_none()

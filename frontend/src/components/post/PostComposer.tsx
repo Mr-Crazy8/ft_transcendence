@@ -101,7 +101,6 @@ export default function PostComposer({
     return words === 0 ? 0 : Math.max(1, Math.round(words / 200));
   }, [currentSerialized]);
 
-  // Auto-save draft to localStorage
   useEffect(() => {
     if (!draftKey) return;
     if (!title.trim() && blocks.every((b) => !b.text.trim())) {
@@ -115,12 +114,11 @@ export default function PostComposer({
       try {
         localStorage.setItem(draftKey, JSON.stringify({ title, blocks }));
         setDraftStatus("saved");
-      } catch { /* ignore quota errors */ }
+      } catch {  }
     }, 400);
     return () => window.clearTimeout(timer);
   }, [draftKey, title, blocks]);
 
-  // Warn before closing/reloading tab with unsaved changes
   useEffect(() => {
     if (!isDirty || submitting) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {

@@ -18,8 +18,6 @@ from time_utils import ensure_utc, utc_now
 MAX_API_KEYS_PER_USER = 5
 LAST_USED_UPDATE_INTERVAL = timedelta(minutes=1)
 
-# Declared as a security scheme so /docs shows an "Authorize" button: the key is entered once
-# and sent with every request. auto_error=False keeps our own 401 for a missing key.
 api_key_header = APIKeyHeader(
     name="X-API-Key",
     scheme_name="ApiKey",
@@ -100,7 +98,7 @@ def get_api_key_user(
     ):
         api_key_row.last_used_at = now
         db.commit()
-    request.state.api_key_user_id = owner.id  # read by rate_limit_by_api_key()
+    request.state.api_key_user_id = owner.id 
     return owner
 
 

@@ -8,11 +8,6 @@ export interface ParsedPostForEdit {
     blocks: PostBlock[];
 }
 
-/**
- * Serializes a post title and structured blocks into the stored markdown-like
- * content string. Multiline quotes prefix every line with `> ` so they
- * round-trip cleanly.
- */
 export function serializePostContent(title: string, blocks: PostBlock[]): string {
     const cleanTitle = title.replace(/\r\n/g, "\n").trim();
 
@@ -37,10 +32,7 @@ export function serializePostContent(title: string, blocks: PostBlock[]): string
     return [cleanTitle, body].filter(Boolean).join("\n\n");
 }
 
-/**
- * Parses a post body (without the title line) into structured blocks.
- * Preserves intentional single line breaks inside paragraphs and multiline quotes.
- */
+
 export function parseBlocksFromBody(bodyContent: string): PostBlock[] {
     const normalized = bodyContent.replace(/\r\n/g, "\n");
     const blocks: PostBlock[] = [];
@@ -88,11 +80,7 @@ export function parseBlocksFromBody(bodyContent: string): PostBlock[] {
     return blocks;
 }
 
-/**
- * Parses a raw stored post content string into editable title + blocks.
- * - Does not truncate the title.
- * - Does not duplicate single-line legacy posts into the body.
- */
+
 export function parsePostContentForEdit(rawContent: string): ParsedPostForEdit {
     const normalized = rawContent.replace(/\r\n/g, "\n").trim();
     if (!normalized) {

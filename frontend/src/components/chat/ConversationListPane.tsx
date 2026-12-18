@@ -12,7 +12,6 @@ type ConversationListPaneProps = {
     currentUserId: number | null
     selectedConversationId: number | null
     onSelectConversation: (id: number) => void
-    // Paging: the inbox is loaded one page at a time.
     hasMore?: boolean
     loadingMore?: boolean
     onLoadMore?: () => void

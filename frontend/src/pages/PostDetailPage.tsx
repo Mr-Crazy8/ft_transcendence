@@ -80,7 +80,6 @@ export default function PostDetailPage() {
         }
         let cancelled = false;
 
-        // Comments only after the post: a missing post would otherwise fail twice.
         const load = async () => {
             const apiPost = await postApi.get(validPostId);
             if (cancelled) return;
@@ -121,9 +120,6 @@ export default function PostDetailPage() {
             textarea.focus({ preventScroll: true });
         }
     }, [loading, post, hash]);
-
-    // Each handler resolves only after local state reflects the server, and
-    // re-throws on failure so the component can show its inline error / roll back.
 
     const handleCreate = async (content: string, parentId: number | null) => {
         if (!post) return;

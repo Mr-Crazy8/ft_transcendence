@@ -9,11 +9,10 @@ import { useInterviewCooldown } from "../hooks/useInterviewCooldown";
 import { useI18n } from "../i18n";
 import type { Post } from "../types/posts";
 
-// Backend: GET /posts?limit=&offset= (limit max 100), newest first.
+
 const PAGE_SIZE = 20;
 
-// Append a page, skipping ids we already show (a post published between two
-// page loads shifts the offsets by one; this keeps the list duplicate-free).
+
 function appendUnique(prev: Post[], next: Post[]): Post[] {
     const seen = new Set(prev.map((p) => p.id));
     return [...prev, ...next.filter((p) => !seen.has(p.id))];
@@ -76,7 +75,6 @@ export default function FeedPage() {
 
     const handleDeleted = (postId: number) => {
         setPosts((prev) => prev.filter((p) => p.id !== postId));
-        // One row fewer on the server: keep the next page from skipping a post.
         setOffset((o) => Math.max(0, o - 1));
     };
 

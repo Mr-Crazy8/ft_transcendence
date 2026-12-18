@@ -47,11 +47,9 @@ export function useTypingEmitter(conversationId: number | null) {
 
     useEffect(() => {
         conversationRef.current = conversationId
-        // Cleanup runs before the next effect, so stop() still sees the old id.
         return () => stop()
     }, [conversationId, stop])
 
-    // Hiding the tab counts as stopping (the input may keep focus).
     useEffect(() => {
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') stop()
@@ -63,12 +61,7 @@ export function useTypingEmitter(conversationId: number | null) {
     return { ping, stop }
 }
 
-/**
- * Returns the ids of the other users currently typing in `conversationId`.
- * Ignores the current user (their other tabs are in the same room).
- * An indicator is cleared by typing:stop, by a message from that user,
- * by a socket disconnect, or after TYPING_EXPIRE_MS with no news.
- */
+
 export function useTypingUsers(conversationId: number | null, currentUserId: number | null): number[] {
     const [state, setState] = useState<{ conversationId: number | null; userIds: number[] }>({
         conversationId: null,

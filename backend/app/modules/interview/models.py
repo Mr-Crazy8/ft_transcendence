@@ -4,12 +4,8 @@ from sqlalchemy import ForeignKey, DateTime, Index, Text, text
 from datetime import datetime
 from time_utils import utc_now
 
-# - Mapped[int] gives user_id the Python type int.
-# - ForeignKey("USERS.id") points to the id column of the existing USERS table. Use uppercase USERS exactly as declared in your project.
-# - nullable=False makes an owner mandatory for every saved interview.
 class  InterviewSession(Base):
     __tablename__ = "interview_sessions"
-    # A user has at most one open interview.
     __table_args__ = (
         Index(
             "uq_interview_sessions_one_open",

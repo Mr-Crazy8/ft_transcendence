@@ -178,8 +178,6 @@ async def stream_question_text(
                         raise RuntimeError(
                             "Cloudflare returned an invalid streaming event."
                         )
-                    # Some valid stream events contain no choices or no text,
-                    # such as a role-only chunk. Keep reading those events.
                     if not choices:
                         continue
 

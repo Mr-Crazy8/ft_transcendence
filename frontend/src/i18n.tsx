@@ -8,8 +8,7 @@ export const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'ar', label: 'العربية' },
 ]
 
-// Translations are keyed by the English source text: a missing key falls back to
-// English, so new strings never crash the UI.
+
 const ar: Record<string, string> = {
   // Shell
   'Feed': 'الرئيسية',

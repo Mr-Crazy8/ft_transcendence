@@ -20,9 +20,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     try {
         res = await api(`/api${endpoint}`, { ...options, headers })
     } catch (err) {
-        // Cancelled requests keep their AbortError: callers check for it.
         if (err instanceof DOMException && err.name === 'AbortError') throw err
-        // fetch() rejects with untranslated, browser-specific text when the server is unreachable.
         throw new ApiError(0, translate('Cannot reach the server. Please try again in a moment.'))
     }
     if (res.status === 204) return null as T

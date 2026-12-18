@@ -13,7 +13,6 @@ SearchType = Literal["all", "posts", "users"]
 SearchSort = Literal["relevance", "recent", "popular"]
 DateRange = Literal["all", "24h", "7d", "30d"]
 
-# Minimum pg_trgm similarity for a fuzzy username match (Postgres default is 0.3).
 USERNAME_SIMILARITY_THRESHOLD = 0.25
 
 DATE_RANGE_DELTAS: dict[str, timedelta] = {
@@ -112,8 +111,6 @@ class SearchService:
             or_(
                 User.username.ilike(f"%{escaped}%", escape="\\"),
                 User.expertise.ilike(f"%{escaped}%", escape="\\"),
-                # `%` (unlike `similarity() > x`) can use the trigram index on username.
-                # Its threshold is set per transaction by _set_similarity_threshold().
                 User.username.op("%")(query),
             )
         ]

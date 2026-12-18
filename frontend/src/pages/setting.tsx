@@ -23,7 +23,7 @@ type User = {
 
 const ALLOWED_AVATAR_TYPES = new Set(['image/png', 'image/jpeg'])
 const ALLOWED_AVATAR_EXT = /\.(png|jpe?g)$/i
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5 MB (matches backend MAX_FILE_SIZE)
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024
 
 export default function Setting() {
   const { t } = useI18n()

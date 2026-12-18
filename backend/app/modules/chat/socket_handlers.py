@@ -17,11 +17,11 @@ from validation import MAX_INT32
 logger = logging.getLogger(__name__)
 
 
-active_connections: dict[int, set[str]] = {} # user_id -> set of socket session IDs
+active_connections: dict[int, set[str]] = {} 
 
-sid_to_user_id: dict[str, int] = {} # socket session ID -> user_id
+sid_to_user_id: dict[str, int] = {} 
 
-sid_to_session_id: dict[str, str | None] = {} # socket session ID -> auth UserSession.id
+sid_to_session_id: dict[str, str | None] = {} 
 
 
 def get_online_friend_ids(db, user_id: int) -> list[int]:
@@ -83,8 +83,6 @@ async def revoke_user_sockets(
             logger.warning("Failed to broadcast offline presence for user %s: %s", user_id, e)
     return sids
 
-
-# Socket auth requires the access token in the Socket.IO handshake `auth` payload.
 @sio.on("connect")
 async def connect(sid, environ, auth: dict | None = None):
     token = auth.get("token") if isinstance(auth, dict) else None
@@ -144,18 +142,9 @@ async def presence_sync(sid: str, _data: dict | None = None):
         db.close()
     await sio.emit("presence:snapshot", {"online_user_ids": online_friends}, to=sid)
 
-# Every event handler below takes `data=None`: a client may emit an event with no
-# payload at all, and Socket.IO then calls the handler with only `sid`. Without the
-# default that raised TypeError (traceback in the log, and no ack for the client).
-
-# ---------------------------------------------------------------------------
-# Helpers shared by the conversation events
-# ---------------------------------------------------------------------------
 
 READ_ONLY_DETAIL = "Read-only mode: pass the verification interview to send messages."
 
-# Remembers (user_id, client_id) -> (message_id, timestamp) for a few minutes so a
-# client that re-sends after a lost ack does not create the same message twice.
 _CLIENT_ID_TTL_SECONDS = 600
 _CLIENT_ID_MAX_ENTRIES = 5000
 _recent_client_ids: dict[tuple[int, str], tuple[int, float]] = {}
@@ -253,11 +242,6 @@ def _is_authorized_for_conversation(user_id: int, conversation_id: object, *, re
     finally:
         db.close()
 
-
-# ---------------------------------------------------------------------------
-# Conversation rooms (used for typing indicators and read receipts)
-# ---------------------------------------------------------------------------
-
 @sio.on("conversation:join")
 async def join_conversation(sid: str, data: dict | None = None):
     user_id = sid_to_user_id.get(sid)
@@ -281,17 +265,6 @@ async def leave_conversation(sid: str, data: dict | None = None):
     if conversation_id is None:
         return
     await sio.leave_room(sid, f"conversation_{conversation_id}")
-
-
-# ---------------------------------------------------------------------------
-# message:send  — validated, acknowledged, idempotent per client_id
-#
-# Client:  socket.timeout(8000).emitWithAck("message:send",
-#              {conversation_id, content, client_id})
-# Ack:     {"ok": true,  "message": {...payload...}}
-#       or {"ok": false, "code": "...", "detail": "...", ...}
-# Every failure ALSO emits "message:error" to the sender (same shape).
-# ---------------------------------------------------------------------------
 
 @sio.on("message:send")
 async def send_message(sid: str, data: dict | None = None):
@@ -331,7 +304,6 @@ async def send_message(sid: str, data: dict | None = None):
         sender = db.get(User, user_id)
         sender_username = sender.username if sender else None
 
-        # Re-send after a lost ack: answer with the message that already exists.
         if client_id:
             existing_id = _lookup_client_id(user_id, client_id)
             if existing_id is not None:
@@ -345,9 +317,6 @@ async def send_message(sid: str, data: dict | None = None):
 
         payload = _message_payload(message, sender_username, client_id)
 
-        # Deliver to every participant's personal room (all their tabs), not only to
-        # sockets that currently have this conversation open. That lets the chat
-        # list update the right row live even when the conversation is closed.
         participant_ids = MessageService.participant_ids(db, conversation_id)
         for participant_id in participant_ids:
             await sio.emit("message:new", payload, room=f"user_{participant_id}")
@@ -357,7 +326,7 @@ async def send_message(sid: str, data: dict | None = None):
             if participant_id != user_id:
                 try:
                     await notify_user(db, participant_id, f"New message from {sender_username or 'someone'}: {preview}")
-                except Exception as e:  # a notification failure must not fail the send
+                except Exception as e: 
                     db.rollback()
                     logger.warning("notify_user failed for user %s: %s", participant_id, e)
 
@@ -370,9 +339,6 @@ async def send_message(sid: str, data: dict | None = None):
         db.close()
 
 
-# ---------------------------------------------------------------------------
-# Typing indicators — participant + interview gate before any emit
-# ---------------------------------------------------------------------------
 
 async def _emit_typing(sid: str, data: dict | None, is_typing: bool) -> None:
     if not isinstance(data, dict):
@@ -401,16 +367,6 @@ async def typing_stop(sid: str, data: dict | None = None):
     await _emit_typing(sid, data, False)
 
 
-# ---------------------------------------------------------------------------
-# message:read — persists MessageRead rows, then updates the reader's tabs.
-#
-# Client:  emit("message:read", {conversation_id, last_message_id?})
-# Ack:     {"ok": true, "unread_count": 0, "marked": <n>}
-#
-# Only the participant check applies here (no interview gate): read-only users
-# can still open conversations over REST, which also marks them read.
-# ---------------------------------------------------------------------------
-
 @sio.on("message:read")
 async def message_read(sid: str, data: dict | None = None):
     if not isinstance(data, dict):
@@ -435,6 +391,5 @@ async def message_read(sid: str, data: dict | None = None):
         db.close()
 
     update = {"conversation_id": conversation_id, "user_id": user_id, "unread_count": unread}
-    # Reader's own tabs + sidebar badge.
     await sio.emit("unread:update", update, room=f"user_{user_id}")
     return {"ok": True, "unread_count": unread, "marked": marked}

@@ -9,7 +9,7 @@ from time_utils import ensure_utc, utc_now
 
 
 BASE_COOLDOWN_HOURS = 24
-MAX_DOUBLING_EXPONENT = 10  # Caps single wait calculation against integer/timedelta overflow
+MAX_DOUBLING_EXPONENT = 10
 
 FIELD_TO_EXPERTISE: dict[str, str] = {
     "engineering": "engineering",

@@ -12,7 +12,6 @@ export default function Home() {
   const user = useAuth()
   const ready = useAuthReady()
   const { hash } = useLocation()
-  // SPA navigations from other pages don't trigger the browser's hash scroll
   useEffect(() => {
     if (hash) document.querySelector(hash)?.scrollIntoView()
   }, [hash])

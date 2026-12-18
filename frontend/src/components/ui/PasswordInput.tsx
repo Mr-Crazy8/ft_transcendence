@@ -6,7 +6,6 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   onToggleVisibility?: () => void
 }
 
-/** Password input with an inline visibility toggle button. */
 export default function PasswordInput({
   className = '',
   visible: controlledVisible,

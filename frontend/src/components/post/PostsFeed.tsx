@@ -1,5 +1,3 @@
-// Profile post list. Uses the same PostCard as feed / explore / search
-// (components/post/PostCard.tsx), with variant="profile" so the full body shows.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PostCard from "./PostCard";

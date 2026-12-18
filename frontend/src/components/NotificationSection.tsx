@@ -59,9 +59,7 @@ type ParsedNotification = {
     quote?: string
 }
 
-// Actions another user did to you. The text after the username must match the
-// strings the backend writes (posts/router.py, public_api/router.py, friends/router.py,
-// chat/router.py, auth/router.py), and each one has a translation in i18n.tsx.
+
 const ACTIVITY_ACTIONS = [
     'liked your post',
     'unliked your post',
@@ -84,7 +82,6 @@ const ACTIVITY_ACTIONS = [
 
 type SelfContext = 'account' | 'security' | 'activity'
 
-// Your own events ("You changed your password", "You published a post").
 const SELF_ACTIONS: Record<string, SelfContext> = {
     'created your account': 'account',
     'updated your bio': 'account',
@@ -95,7 +92,6 @@ const SELF_ACTIONS: Record<string, SelfContext> = {
     'reset your password': 'security',
     'enabled two-factor authentication': 'security',
     'disabled two-factor authentication': 'security',
-    // Your own posts and comments (posts/router.py, public_api/router.py).
     'published a post': 'activity',
     'edited your post': 'activity',
     'deleted your post': 'activity',
@@ -107,7 +103,6 @@ const SELF_ACTIONS: Record<string, SelfContext> = {
     'deleted your reply': 'activity',
 }
 
-// Self events that carry a value (new username, API key name) shown as a quote.
 const SELF_ACTIONS_WITH_VALUE: Record<string, SelfContext> = {
     'changed your username': 'account',
     'created an API key': 'security',
@@ -118,9 +113,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const anyOf = (items: string[]) => items.map(escapeRegExp).join('|')
 
 const MESSAGE_RE = /^New message from ([^:]+): ([\s\S]*)$/
-// The backend writes "edited their comment on your post" / "deleted their reply to
-// your comment" / "edited their reply on your post" (to the post's owner); older rows
-// may say "a" instead of "their". Both are accepted.
+
 const COMMENT_CHANGE_RE = /^(\S+) (edited|deleted) (?:a|their) (comment on your post|reply to your comment|reply on your post)$/
 const ACTIVITY_RE = new RegExp(`^(\\S+) (${anyOf(ACTIVITY_ACTIONS)})$`)
 const SELF_RE = new RegExp(`^You (${anyOf(Object.keys(SELF_ACTIONS))})$`)
@@ -147,7 +140,6 @@ function parseNotification(content: string): ParsedNotification {
 
     match = content.match(COMMENT_CHANGE_RE)
     if (match) {
-        // Same wording as the i18n keys: "edited a comment on your post", ...
         return { actorName: match[1], actionText: `${match[2]} a ${match[3]}`, context: "notification" }
     }
 
@@ -203,8 +195,6 @@ export default function NotificationSection() {
 
     const sectionRef = useRef<HTMLElement | null>(null)
 
-    // For the live listener: ids already received over the socket, and the
-    // latest total (read inside the socket callback without re-subscribing).
     const liveSeenIds = useRef(new Set<number>())
     const totalRef = useRef(0)
     const requestKey = `${currentPage}:${filter}:${reloadKey}`
@@ -237,15 +227,10 @@ export default function NotificationSection() {
     }, [currentPage, filter, reloadKey, requestKey, t])
 
 
-    // Live updates: the server pushes "notification:new" to the user's socket room
-    // (the sidebar badge already listened; now the list does too). A new item goes
-    // on top of page 1; on other pages only the counters move, so the rows the user
-    // is reading do not jump.
     useEffect(() => {
         const handleNew = (payload: NotificationResponse) => {
             if (!payload || typeof payload.id !== 'number') return
             if (user && payload.user_id !== user.id) return
-            // The same event can arrive twice (socket reconnect); count it once.
             if (liveSeenIds.current.has(payload.id)) return
             liveSeenIds.current.add(payload.id)
 
@@ -336,7 +321,6 @@ export default function NotificationSection() {
         if (context !== 'message') return
 
         try {
-            // A message notification is recent, so its conversation is near the top of the inbox.
             const conversations = await chatApi.fetchConversations(100)
             const match =
                 conversations.find((c) =>

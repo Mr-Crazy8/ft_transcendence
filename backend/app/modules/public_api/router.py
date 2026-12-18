@@ -30,7 +30,6 @@ from modules.public_api.schemas import (
 )
 from validation import MAX_OFFSET, PositiveId
 
-# 1) JWT-authenticated routes for users to manage their own API keys
 keys_router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 
 
@@ -125,7 +124,7 @@ def revoke_api_key(
     notify_in_background(db, background, current_user.id, f"You revoked an API key: {key_name}")
 
 
-# 2) Public API routes (API-key authenticated + rate-limited)
+
 public_router = APIRouter(prefix="/api/v1", tags=["Public API"])
 
 
@@ -234,12 +233,11 @@ def api_update_post(
     changed = payload.content != post.content
     post.content = payload.content
     post.edited_at = datetime.now(timezone.utc)
-    # Response built before the commit: the post can be deleted right after it.
     try:
         db.flush()
         response = PublicPostResponse.model_validate(post)
         db.commit()
-    except StaleDataError as err:  # deleted since it was loaded
+    except StaleDataError as err:
         db.rollback()
         raise HTTPException(status_code=404, detail="Post not found") from err
     if changed:

@@ -1,4 +1,3 @@
-# define the shape of data returned by an API.
 from pydantic import BaseModel, Field, EmailStr, field_validator, AfterValidator
 from typing import Annotated
 import re
@@ -28,7 +27,7 @@ class UserCreate(BaseModel):
         if v not in ("engineering", "product", "datascience", "business"):
             raise ValueError("expertise must be one of: engineering, product, datascience, business")
         return v
-    # check about bcrypt max password
+    
 
 class UpdateUsername(BaseModel):
     username: Username

@@ -6,8 +6,7 @@ type CooldownOptions = {
     overrideFailCount?: number
 }
 
-// Shared 1-second clock store so multiple mounted components (Shell banner,
-// Sidebar, FailurePage) share a single timer and run zero timers when idle.
+
 let currentNowMs = Date.now()
 let intervalId: number | null = null
 const listeners = new Set<() => void>()

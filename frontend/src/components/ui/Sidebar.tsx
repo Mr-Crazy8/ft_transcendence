@@ -46,9 +46,7 @@ export default function Sidebar() {
     const { isFailed, isLocked, compactCountdown } = useInterviewCooldown()
     const [unreadMessages, setUnreadMessages] = useState(0)
     const [unreadNotifications, setUnreadNotifications] = useState(0)
-    // The sidebar renders before the session is restored. Firing the chat calls
-    // (or opening the socket) before then produced two 401s and an empty
-    // "Socket error:" in the console on every load, so wait for auth.
+
     const authReady = useAuthReady()
     const user = useAuth()
     const signedIn = authReady && user !== null
@@ -80,7 +78,6 @@ export default function Sidebar() {
         socketManager.connect()
 
         const handleMessageUpdate = () => refreshUnreadMessages()
-        // Our own sends also arrive as message:new; they never change our unread count.
         const handleNewMessage = (payload: { sender_id?: number }) => {
             if (payload?.sender_id !== userId) refreshUnreadMessages()
         }
@@ -90,7 +87,6 @@ export default function Sidebar() {
             refreshUnreadMessages()
         }
 
-        // Catch up on events missed while the connection was down.
         socketManager.on('connect', handleSocketNotification)
         socketManager.on('message:new', handleNewMessage)
         socketManager.on('unread:update', handleMessageUpdate)

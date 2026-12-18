@@ -7,7 +7,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from rate_limit import limiter
 from socket_manager import sio
-from modules.chat import socket_handlers  # noqa: F401  (registers the Socket.IO event handlers)
+from modules.chat import socket_handlers  
 from modules.chat.router import router as chat_router
 from modules.auth.router import router as auth, UPLOAD_DIR
 from modules.posts.router import router as posts
@@ -37,8 +37,6 @@ async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
     logger.exception("Unhandled database error on %s %s", request.method, request.url.path)
     return JSONResponse(status_code=500, content={"detail": "Database error"})
 
-# /docs documents only the Public API. The other routers serve the web app itself (they need a
-# signed-in session, not an API key), so they are left out of the schema; they still work.
 for internal_router in (auth, posts, chat_router, search_router, interview_router, friends_router, keys_router):
     app.include_router(internal_router, include_in_schema=False)
 app.include_router(public_router)

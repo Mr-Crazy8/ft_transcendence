@@ -96,7 +96,7 @@ class ConversationService:
             db.rollback()
             existing = ConversationService._find_by_pair(db, user_low_id, user_high_id)
             if existing is None:
-                raise  # not a duplicate pair (e.g. unknown recipient): let the caller see the real error
+                raise 
             return existing
         db.refresh(new_conversation)
         return new_conversation

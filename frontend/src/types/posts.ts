@@ -26,6 +26,5 @@ export interface Post {
     likes: number
     likedByMe?: boolean
     comments: number
-    /** true when the author edited the post after publishing */
     edited?: boolean
 }

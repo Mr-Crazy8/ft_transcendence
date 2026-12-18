@@ -51,7 +51,7 @@ def get_current_user(
 
 def get_optional_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> User | None:
     if authorization is None:
-        return None  # real guest
+        return None
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Invalid authorization header")
     payload = decode_token(authorization.removeprefix("Bearer "), "access")
@@ -69,7 +69,7 @@ def require_not_failed(current_user: User = Depends(get_current_user)) -> User:
 def delete_session(response: Response) -> None:
     response.delete_cookie("refresh", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite="lax")
    
-GRACE = timedelta(seconds=10)  # how long the previous refresh version stays valid
+GRACE = timedelta(seconds=10)
 
 
 def set_refresh_cookie(resp, db_user: User, sess: UserSession) -> None:
@@ -93,14 +93,14 @@ def lock_user(
         user = db.execute(
             select(User)
             .where(User.id == user_id)
-            .with_for_update(key_share=True)  # does not block inserts that reference the user
+            .with_for_update(key_share=True)  
             .execution_options(populate_existing=True)
         ).scalar_one_or_none()
         if user is None or (token_version is not None and user.token != token_version):
             raise HTTPException(status_code=401, detail=detail)
         yield user
     finally:
-        db.rollback()  # no-op after a commit
+        db.rollback() 
 
 
 def start_session(db: Session, resp, db_user: User) -> str:
@@ -110,7 +110,6 @@ def start_session(db: Session, resp, db_user: User) -> str:
     sess = UserSession(user_id=db_user.id, expires_at=now + REFRESH_TTL)
     db.add(sess)
     db.flush()
-    # Built before the commit: afterwards db_user would reload and could pick up a newer token version.
     set_refresh_cookie(resp, db_user, sess)
     access = ac_token(db_user.id, db_user.token, cr=True, sid=sess.id)
     db.commit()

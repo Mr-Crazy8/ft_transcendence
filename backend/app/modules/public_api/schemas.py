@@ -16,7 +16,6 @@ def _strip_non_empty(value: str, field_name: str) -> str:
     return cleaned
 
 
-# --- API Key Schemas ---
 
 
 class ApiKeyCreate(BaseModel):
@@ -51,7 +50,7 @@ class ApiKeyInfo(BaseModel):
     expires_at: datetime | None
 
 
-# --- Public Post Schemas ---
+
 
 
 class PublicPostCreate(BaseModel):

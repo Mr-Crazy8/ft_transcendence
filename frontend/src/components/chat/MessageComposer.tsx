@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { useI18n } from '../../i18n'
 
-// Keep in sync with MESSAGE_MAX_LENGTH in backend/app/modules/chat/schemas.py
 const MESSAGE_MAX_LENGTH = 4000
 
 
 type MessageComposerProps = {
     onSendMessage: (text: string) => void
-    /** Called on each keystroke that leaves non-empty text. */
     onTyping?: () => void
-    /** Called on send, blur, or when the input is cleared. */
     onStopTyping?: () => void
 }
 

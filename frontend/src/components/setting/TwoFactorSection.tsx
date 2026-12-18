@@ -73,7 +73,6 @@ export default function TwoFactorSection({
         setMsg({ type: 'err', text: () => apiError(body, translate('Invalid verification code.')) })
         return
       }
-      // Enabling 2FA rotates the session: keep this tab signed in with the new token.
       if (typeof body.access_token === 'string') {
         setAccessToken(body.access_token)
       }

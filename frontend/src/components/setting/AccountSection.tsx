@@ -169,7 +169,6 @@ export default function AccountSection({
         <textarea
           id="settings-bio"
           value={newBio}
-          // eslint-disable-next-line no-control-regex
           onChange={(e) => setNewBio(e.target.value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''))}
           maxLength={300}
           rows={3}

@@ -58,7 +58,7 @@ def _conversation_responses(db: Session, conversations, user_id: int) -> list[Co
 @router.get("/conversations", response_model=list[ConversationResponse])
 def get_conversations(
     limit: int = Query(30, ge=1, le=100),
-    offset: int = Query(0, ge=0, le=1_000_000),  # upper bound stops BIGINT overflow at the DB
+    offset: int = Query(0, ge=0, le=1_000_000), 
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -88,14 +88,13 @@ def get_conversation(conversation_id: PositiveId, db: Session = Depends(get_db),
 def get_conversation_messages(
     conversation_id: PositiveId,
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0, le=MAX_OFFSET),  # upper bound stops BIGINT overflow at the DB
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     if not ConversationService.is_participant(db, conversation_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a participant in this conversation")
     messages = MessageService.get_history(db, conversation_id, limit, offset)
-    # Only what is being returned: a message saved since then has not been seen yet.
     if messages:
         MessageService.mark_read(db, conversation_id, current_user.id, max(m.id for m in messages))
     return messages
@@ -143,8 +142,6 @@ def mark_notification_as_read(request: Request, notification_id: PositiveId, db:
 @router.post("/conversations", response_model=ConversationResponse)
 @limiter.limit("20/minute")
 async def create_conversation(request: Request, payload: ConversationCreate, db: Session = Depends(get_db), current_user: User = Depends(require_not_failed)):
-    # Validate before touching the conversations table: without these checks a self-chat
-    # raised ValueError and an unknown id raised a foreign-key IntegrityError, both 500s.
     if payload.recipient_id == current_user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot start a conversation with yourself")
     if db.get(User, payload.recipient_id) is None:
@@ -157,7 +154,7 @@ async def create_conversation(request: Request, payload: ConversationCreate, db:
     if not already_existed:
         try:
             await notify_user(db, payload.recipient_id, f"{current_user.username} started a conversation with you")
-        except Exception:  # a notification failure must not fail the create
+        except Exception: 
             db.rollback()
     conversation = ConversationService.get_with_participants(db, conversation.id)
     return _conversation_responses(db, [conversation], current_user.id)[0]

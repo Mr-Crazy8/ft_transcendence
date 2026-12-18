@@ -7,11 +7,8 @@ import { translate, useI18n } from '../../i18n'
 
 export type CommentItemProps = {
     comment: CommentNode
-    /** 0 = top-level card */
     depth?: number
-    /** how many levels get their own indented rail; deeper replies stay on the last rail */
     maxDepth?: number
-    /** set for replies deeper than maxDepth: shows "Replying to @username" */
     replyingTo?: string
     currentUser: Author | null
     postAuthorId: number
@@ -171,7 +168,6 @@ export default function CommentItem({
     const [showAll, setShowAll] = useState(false)
     const [editing, setEditing] = useState(false)
     const [actionError, setActionError] = useState<string | null>(null)
-    // Optimistic like: shown until onLike settles, then the parent's data takes over again.
     const [likeOverride, setLikeOverride] = useState<{ liked: boolean; count: number } | null>(null)
     const repliesId = useId()
 
@@ -197,7 +193,7 @@ export default function CommentItem({
         } catch (err) {
             setActionError(errorMessage(err, translate('Could not update the like.')))
         } finally {
-            setLikeOverride(null) // success: parent state is now the truth; error: rolls back
+            setLikeOverride(null)
         }
     }
 
@@ -211,7 +207,7 @@ export default function CommentItem({
     }
 
     const handleReply = async (content: string) => {
-        await onCreate(content, comment.id) // rejects -> composer shows the error
+        await onCreate(content, comment.id)
         setCollapsed(false)
         setShowAll(true)
         onOpenReply(null)
@@ -239,7 +235,6 @@ export default function CommentItem({
             aria-label={t('Comment by {name}', { name: comment.author.username })}
             className={isTop ? 'space-y-3 rounded-lg border border-border-subtle bg-bg-base p-3.5 sm:p-5' : 'space-y-3'}
         >
-            {/* Header */}
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                     <CommentAvatar author={comment.author} small={!isTop} />
@@ -288,7 +283,6 @@ export default function CommentItem({
                 )}
             </div>
 
-            {/* Body */}
             {replyingTo && (
                 <p className="text-[12px] text-text-muted break-words [overflow-wrap:anywhere]">
                     {t('Replying to')} <span className="font-medium text-brand">@{replyingTo}</span>
@@ -316,7 +310,6 @@ export default function CommentItem({
                 </p>
             )}
 
-            {/* Actions */}
             <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-text-secondary ${actionText} ${isTop ? 'pt-1' : ''}`}>
                 <button
                     type="button"
@@ -374,7 +367,6 @@ export default function CommentItem({
 
             {actionError && <p role="alert" className="text-[12px] text-red-400">{actionError}</p>}
 
-            {/* Reply composer */}
             {isReplyOpen && canInteract && (
                 <div
                     className={
@@ -393,7 +385,6 @@ export default function CommentItem({
                 </div>
             )}
 
-            {/* Replies */}
             {replies.length > 0 && !collapsed && (
                 <div id={repliesId} className={indentChildren ? `${RAIL} space-y-5` : 'space-y-5 pt-2'}>
                     {visibleReplies.map((reply) => (

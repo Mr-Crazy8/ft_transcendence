@@ -135,7 +135,6 @@ def remove_friend(
     payloads = create_notifications(
         db, [other_user_id], f"{current_user.username} removed you from their friends"
     )
-    # Same order as before: presence updates first, then the notification push.
     background.add_task(
         sio.emit,
         "presence:update",

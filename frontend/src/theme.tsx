@@ -17,7 +17,6 @@ export function getInitialTheme(): Theme {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (stored === 'dark' || stored === 'light') return stored
   } catch {
-    // ignore storage errors
   }
   return 'dark'
 }

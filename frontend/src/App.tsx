@@ -32,9 +32,6 @@ import { PostCardSkeleton } from './components/ui/Skeleton'
 import Footer from './components/footer'
 
 
-// Shared chrome for the logged-in app pages: one top bar and one sidebar,
-// with the current page rendered by the nested route.
-
 function OnboardingShell() {
   return (
     <div className="min-h-screen bg-bg-base text-text-primary flex flex-col">
@@ -97,8 +94,6 @@ function Shell() {
               </Link>
             </div>
           )}
-          {/* Pages fire their own API calls; wait for the cookie session so they
-              don't all answer 401 on a fresh load. */}
           {ready ? (
             <div className="flex-1 flex flex-col">
               <Outlet />

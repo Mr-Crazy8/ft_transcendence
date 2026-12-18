@@ -17,7 +17,6 @@ export type DiscussionSectionProps = {
     onLike: (commentId: number) => Promise<void>
     onEdit: (commentId: number, content: string) => Promise<void>
     onDelete: (commentId: number) => Promise<void>
-    /** e.g. failed-interview users: can read, cannot post/like/reply */
     readOnly?: boolean
 }
 
@@ -111,7 +110,6 @@ export default function DiscussionSection({
     readOnly = false,
 }: DiscussionSectionProps) {
     const { t } = useI18n()
-    // Only one reply composer open in the whole discussion.
     const [openReplyId, setOpenReplyId] = useState<number | null>(null)
 
     return (
@@ -121,7 +119,6 @@ export default function DiscussionSection({
             data-purpose="discussion-container"
             className="mx-auto max-w-3xl space-y-8 text-text-primary"
         >
-            {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                     <h3 id="discussion-heading" className="text-lg font-medium text-text-primary">
@@ -137,12 +134,10 @@ export default function DiscussionSection({
                 <SortDropdown value={sort} onChange={onSortChange} />
             </div>
 
-            {/* Top-level composer */}
             {currentUser && !readOnly && (
                 <CommentComposer variant="root" currentUser={currentUser} onSubmit={(content) => onCreate(content, null)} />
             )}
 
-            {/* Comments */}
             {comments.length === 0 ? (
                 <div className="rounded-lg border border-border-subtle bg-bg-base p-8 text-center text-[13px] text-text-secondary">
                     {t('No comments yet. Start the discussion.')}

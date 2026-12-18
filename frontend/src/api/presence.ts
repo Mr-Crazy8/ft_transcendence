@@ -70,7 +70,6 @@ export function startPresence(currentUserId: number): () => void {
         handleConnect()
     }
 
-    // Hydrate immediately via REST in case socket handshake is still completing.
     api('/chat/presence')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -79,15 +78,14 @@ export function startPresence(currentUserId: number): () => void {
             if (!ids.includes(currentUserId)) ids.push(currentUserId)
             setOnlineIds(ids)
         })
-        .catch(() => { /* socket snapshot will still populate presence */ })
+        .catch(() => {  })
 
     return () => {
         active = false
         socketManager.off('presence:snapshot', handleSnapshot)
         socketManager.off('presence:update', handleUpdate)
         socketManager.off('connect', handleConnect)
-        // Deferred: StrictMode runs this cleanup and then startPresence again at
-        // once, and the second connect() cancels it (no half-open socket closed).
+
         socketManager.release()
         onlineUserIds = new Set<number>()
         emitChange()

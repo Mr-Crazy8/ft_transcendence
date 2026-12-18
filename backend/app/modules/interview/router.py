@@ -126,7 +126,6 @@ def save_answer(
       question_id=payload.question_id,
       answer_text=payload.answer_text,
    )
-   # passed is None until the 3rd answer is graded (or when the AI grade is unavailable).
    if result.get("passed") is True:
       notify_in_background(db, background, current_user.id, "You passed the verification interview")
    elif result.get("passed") is False:

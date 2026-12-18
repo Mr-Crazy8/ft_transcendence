@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 MAX_PIXELS = 25_000_000
-# main.py mounts this same folder at /uploads
+
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 UPLOAD_AVATAR = UPLOAD_DIR / "avatars"
 UPLOAD_AVATAR.mkdir(parents=True, exist_ok=True)
@@ -77,7 +77,7 @@ def login(request: Request, payload: UserLogin, response: Response, db:Session =
     ok = check_pass(payload.password, stored)
     if check is None or not ok:
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    # The password may have been reset, or 2FA turned on, while it was being checked.
+   
     with lock_user(db, check.id, token_version, detail="Invalid email or password") as db_user:
         if db_user.totp_enabled:
             return {
@@ -91,9 +91,6 @@ def login(request: Request, payload: UserLogin, response: Response, db:Session =
 @router.post("/refresh")
 @limiter.limit("30/minute")
 def refresh(request: Request, response: Response, refresh: str | None = Cookie(None), db: Session = Depends(get_db)):
-    # A dead session is answered like "no session": a 401 here logged a console error on
-    # every reload. The cookie is left alone on purpose: another tab may have just received
-    # a new one (login, password change), and clearing it here would sign that tab out.
     def signed_out():
         return {"authenticated": False, "access_token": None}
 
@@ -117,7 +114,7 @@ def refresh(request: Request, response: Response, refresh: str | None = Cookie(N
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
 def register(request: Request,data: UserCreate, db: Session = Depends(get_db), background: BackgroundTasks = None):
-    hashed = hash_pass(data.password)  # before the lookup, so a taken account doesn't answer measurably faster
+    hashed = hash_pass(data.password)  
     seeing = db.execute(select(User).where(or_(User.email == data.email, func.lower(User.username) == data.username))).scalars().first()
     if seeing:
         raise HTTPException(status_code=409, detail=REGISTRATION_FAILED)
@@ -315,8 +312,6 @@ async def delete(
             avatar_file.unlink(missing_ok=True)
         except OSError as e:
             logger.warning("Could not delete avatar file: %s", type(e).__name__)
-    # The account's own notifications are gone with it (ON DELETE CASCADE), so the
-    # deletion event goes to the people who could see the account: its friends.
     payloads = create_notifications(db, sorted(friend_ids), f"{deleted_username} deleted their account")
     await push_notifications(payloads)
     await revoke_user_sockets(deleted_user_id, friend_ids=friend_ids)
@@ -329,7 +324,7 @@ def reset_password(request: Request,data: ResetPasswordPayload, background: Back
     found , row = Checker(db, data.email, data.code)
     hashed = hash_pass(data.password)
     with lock_user(db, found.id) as db_user:
-        # Single use: a second request with the same code finds the row gone.
+        
         used = db.execute(sa_delete(ResetPassword).where(ResetPassword.id == row.id))
         if used.rowcount != 1:
             raise HTTPException(status_code=400, detail="Invalid")
@@ -442,7 +437,7 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
                 if not db_user.totp_enabled:
                     return oauth_success(db, db_user)
                 temp_token = make_2fa_token(db_user.id, db_user.token)
-        except HTTPException:  # the account was deleted meanwhile
+        except HTTPException:  
             return oauth_fail("oauth_failed")
         resp = RedirectResponse(f"{FRONTEND_URL}/login?2fa=1")
         resp.set_cookie(
@@ -485,7 +480,6 @@ def oath_callback(code: str | None = Query(None, max_length=512), state: str | N
         db.rollback()
         return oauth_fail("created_failed")
     db.refresh(new_user)
-    # Saved only: the user has no socket yet, they see it on their first visit.
     notify_in_background(db, None, new_user.id, "You created your account")
 
     return oauth_success(db, new_user)
@@ -561,7 +555,7 @@ def chenge_pass(request: Request, data: ChangePassword, response: Response, back
         db_user.token += 1
         revoke_all_sessions(db, db_user.id)
         new_access = start_session(db, response, db_user)
-    # Pushed before the socket kick; it is saved either way, so other devices see it on next login.
+    
     notify_in_background(db, background, current_user.id, "You changed your password")
     background.add_task(revoke_user_sockets, current_user.id)
     return {"access_token": new_access, "token_type": "bearer"}
@@ -737,7 +731,7 @@ def verify_2fa_setup(
 
         reset_totp_failures(db_user)
         db_user.totp_enabled = True
-        # Turning 2FA on ends every other session (they never passed the second factor)
+        
         db_user.token += 1
         revoke_all_sessions(db, db_user.id)
         new_access = start_session(db, response, db_user)

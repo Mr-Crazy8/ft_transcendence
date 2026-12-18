@@ -42,7 +42,6 @@ export default function SearchBar() {
     const posts = isValidQuery && suggestions.query === trimmedQuery ? suggestions.posts : []
     const loading = isValidQuery && suggestions.query !== trimmedQuery
 
-    // Sync input value when navigating to /search?q=...
     const searchLocationKey = location.pathname === '/search' ? location.search : null
     const [prevSearchLocationKey, setPrevSearchLocationKey] = useState(searchLocationKey)
     if (searchLocationKey !== prevSearchLocationKey) {
@@ -54,7 +53,6 @@ export default function SearchBar() {
         }
     }
 
-    // Focus shortcut: "/" or Cmd/Ctrl+K
     useEffect(() => {
         const handleGlobalKey = (event: KeyboardEvent) => {
             const target = event.target as HTMLElement | null
@@ -77,7 +75,6 @@ export default function SearchBar() {
         return () => window.removeEventListener('keydown', handleGlobalKey)
     }, [])
 
-    // Click outside to close
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -88,7 +85,6 @@ export default function SearchBar() {
         return () => document.removeEventListener('mousedown', handleClickOutside)
     }, [])
 
-    // Debounced live suggestions with AbortController
     useEffect(() => {
         if (!isValidQuery) {
             return

@@ -6,13 +6,10 @@ import { ShieldCheckIcon } from './icons'
 import { translate, useI18n } from '../../i18n'
 
 type CommentComposerProps = {
-    /** root = top-level "Contribute" box, reply = inline reply box, edit = inline edit of my own comment */
     variant: 'root' | 'reply' | 'edit'
     onSubmit: (content: string) => Promise<void>
     onCancel?: () => void
-    /** root: shown as "Posting as {initials} (Verified)" */
     currentUser?: Author | null
-    /** reply: shown as "Reply to {name}..." */
     replyToName?: string
     initialValue?: string
     autoFocus?: boolean
@@ -54,7 +51,6 @@ export default function CommentComposer({
         const el = textareaRef.current
         if (!el) return
         el.focus()
-        // put the caret at the end (useful for edit)
         el.setSelectionRange(el.value.length, el.value.length)
     }, [autoFocus])
 
